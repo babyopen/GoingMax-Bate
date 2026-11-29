@@ -1,9 +1,49 @@
 /**
- * 底部胶囊导航（迁移自「导航栏」组件）
+ * 底部胶囊导航
  * 结构：.app-dock 容器 → .app-dock-bar（4 个 tab + 滑块）+ .app-dock-fab（圆形按钮）
  * 交互：点击 tab 由事件层 data-action="switchBottomNav" 处理；
  *      滑块位置由 --dock-i 控制，选中态由 aria-selected 控制。
  */
+
+/* ========== 主题变量：自适应浅色 / 深色 ========== */
+:root{
+  --dock-bar-bg:linear-gradient(180deg, #FFFFFF, #F2F2F6);
+  --dock-bar-inset:inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(0,0,0,.06);
+  --dock-bar-shadow:0 10px 30px rgba(0,0,0,.12);
+  --dock-well-bg:#E6E6EB;
+  --dock-well-shadow:inset 0 2px 6px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.04);
+  --dock-text:#3A3A3C;
+  --dock-accent:#0065DB;
+  --dock-icon-line:#FFFFFF;
+  --dock-ball:#E8E8ED;
+  --dock-focus:#0065DB;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --dock-bar-bg:linear-gradient(180deg, #303337, #27292C);
+    --dock-bar-inset:inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(255,255,255,.06);
+    --dock-bar-shadow:0 10px 30px rgba(0,0,0,.55);
+    --dock-well-bg:#131517;
+    --dock-well-shadow:inset 0 2px 6px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.07);
+    --dock-text:#F7FBFF;
+    --dock-accent:#3D6F8E;
+    --dock-icon-line:#2A2D30;
+    --dock-ball:#F7FBFF;
+    --dock-focus:#3D6F8E;
+  }
+}
+[data-theme="dark"]{
+  --dock-bar-bg:linear-gradient(180deg, #303337, #27292C);
+  --dock-bar-inset:inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(255,255,255,.06);
+  --dock-bar-shadow:0 10px 30px rgba(0,0,0,.55);
+  --dock-well-bg:#131517;
+  --dock-well-shadow:inset 0 2px 6px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.07);
+  --dock-text:#F7FBFF;
+  --dock-accent:#3D6F8E;
+  --dock-icon-line:#2A2D30;
+  --dock-ball:#F7FBFF;
+  --dock-focus:#3D6F8E;
+}
 
 /* 容器：底部固定，左右留白，适配安全区 */
 .app-dock{
@@ -32,10 +72,8 @@
   border-radius:999px;
   display:grid;
   grid-template-columns:repeat(4, 1fr);
-  background:linear-gradient(180deg, #303337, #27292c);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),
-             inset 0 0 0 1px rgba(255,255,255,.06),
-             0 10px 30px rgba(0,0,0,.55);
+  background:var(--dock-bar-bg);
+  box-shadow:var(--dock-bar-inset), var(--dock-bar-shadow);
   box-sizing:border-box;
 }
 
@@ -47,8 +85,8 @@
   left:6px;
   width:calc((100% - 12px) / 4);
   border-radius:999px;
-  background:#131517;
-  box-shadow:inset 0 2px 6px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.07);
+  background:var(--dock-well-bg);
+  box-shadow:var(--dock-well-shadow);
   transform:translateX(calc(var(--dock-i, 0) * 100%));
   transition:transform .5s cubic-bezier(.3, 1.35, .5, 1);
 }
@@ -59,7 +97,7 @@
   z-index:1;
   background:none;
   border:0;
-  color:#f7fbff;
+  color:var(--dock-text);
   font:inherit;
   font-size:11px;
   font-weight:600;
@@ -80,13 +118,16 @@
   transition:transform .35s cubic-bezier(.3, 1.5, .5, 1);
 }
 .app-dock-tab:active svg{transform:scale(.88)}
-.app-dock-tab[aria-selected="true"]{color:#3d6f8e}
+.app-dock-tab[aria-selected="true"]{color:var(--dock-accent)}
 .app-dock-tab[aria-selected="true"] svg{transform:translateY(-1px)}
 .app-dock-tab:focus-visible,
 .app-dock-fab:focus-visible{
-  outline:2px solid #3d6f8e;
+  outline:2px solid var(--dock-focus);
   outline-offset:2px;
 }
+
+/* 图标内的写死描边随主题切换（浅色白线切割深色图标，深色保持原样） */
+.app-dock-bar svg [stroke="#2a2d30"]{stroke:var(--dock-icon-line)}
 
 /* 右侧圆形按钮 */
 .app-dock-fab{
@@ -99,10 +140,8 @@
   display:grid;
   place-items:center;
   padding:0;
-  background:linear-gradient(180deg, #303337, #27292c);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),
-             inset 0 0 0 1px rgba(255,255,255,.06),
-             0 10px 30px rgba(0,0,0,.55);
+  background:var(--dock-bar-bg);
+  box-shadow:var(--dock-bar-inset), var(--dock-bar-shadow);
   transition:transform .2s;
   -webkit-tap-highlight-color:transparent;
 }
@@ -112,6 +151,8 @@
   height:34px;
   transition:transform .6s cubic-bezier(.3, 1.4, .5, 1);
 }
+/* 圆形按钮内的球体随主题调整，浅色下用浅灰避免与白色按钮融合 */
+.app-dock-fab svg circle{fill:var(--dock-ball)}
 .app-dock-fab.spin svg{transform:rotate(360deg)}
 
 /* 内容区底部留白：避免被更高的新导航遮挡 */
