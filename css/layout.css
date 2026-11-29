@@ -9,6 +9,9 @@
 .top-nums{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:160px;overflow-y:auto;overflow-x:hidden;padding-right:4px}
 .top-nums::-webkit-scrollbar{width:4px}
 .top-nums::-webkit-scrollbar-thumb{background:var(--sub-text);border-radius:2px;opacity:0.3}
+/* 顶部球号放大 */
+.top-nums .num-ball{width:32px;height:32px;font-size:14px;line-height:1}
+.top-nums .tag-zodiac{font-size:10px}
 
 /* 主体内容区 */
 .body-box{margin-top:calc(var(--top-offset) + var(--safe-top));padding:0 16px;padding-bottom:calc(80px + var(--safe-bottom))}
@@ -270,6 +273,8 @@
   .top-card{padding:12px}
   .top-nums{gap:4px;max-height:140px}
   .num-ball{width:calc(var(--ball-size) - 2px);height:calc(var(--ball-size) - 2px);font-size:12px}
+  .top-nums .num-ball{width:30px;height:30px;font-size:13px}
+  .top-nums .tag-zodiac{font-size:9px}
   .tag-zodiac{font-size:8px}
 }
 @media (max-width: 320px) {
