@@ -16,7 +16,7 @@
   gap:10px;
   justify-content:center;
   align-items:center;
-  padding:0 16px calc(8px + env(safe-area-inset-bottom, 0px));
+  padding:0 16px calc(4px + env(safe-area-inset-bottom, 0px));
   box-sizing:border-box;
   pointer-events:none;
 }
@@ -130,15 +130,17 @@
 }
 
 /* 小屏适配 */
-@media (max-width:420px){
+@media (max-width:480px){
+  /* 手机端进一步贴底：安全区只保留约 40%，减少底部空白 */
+  .app-dock{padding-bottom:calc(4px + env(safe-area-inset-bottom, 0px) * 0.4)}
   .app-dock-bar{height:48px;max-width:300px}
   .app-dock-fab{width:48px;height:48px}
   .app-dock-fab svg{width:24px;height:24px}
   .app-dock-tab svg{width:20px;height:20px}
   .app-dock-tab{font-size:10px}
-  .page-scroll .body-box{padding-bottom:calc(72px + var(--safe-bottom))}
-  .quick-nav{bottom:calc(64px + var(--safe-bottom))}
-  .back-top-btn{bottom:calc(64px + var(--safe-bottom))}
+  .page-scroll .body-box{padding-bottom:calc(64px + var(--safe-bottom))}
+  .quick-nav{bottom:calc(56px + var(--safe-bottom))}
+  .back-top-btn{bottom:calc(56px + var(--safe-bottom))}
 }
 
 /* 尊重系统减弱动态效果 */
