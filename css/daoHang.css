@@ -13,10 +13,10 @@
   bottom:0;
   z-index:1001;
   display:flex;
-  gap:14px;
+  gap:10px;
   justify-content:center;
   align-items:center;
-  padding:0 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  padding:0 16px calc(8px + env(safe-area-inset-bottom, 0px));
   box-sizing:border-box;
   pointer-events:none;
 }
@@ -26,9 +26,9 @@
 .app-dock-bar{
   position:relative;
   flex:1;
-  max-width:520px;
-  height:84px;
-  padding:8px;
+  max-width:340px;
+  height:56px;
+  padding:6px;
   border-radius:999px;
   display:grid;
   grid-template-columns:repeat(4, 1fr);
@@ -42,10 +42,10 @@
 /* 选中滑块 */
 .app-dock-well{
   position:absolute;
-  top:8px;
-  bottom:8px;
-  left:8px;
-  width:calc((100% - 16px) / 4);
+  top:6px;
+  bottom:6px;
+  left:6px;
+  width:calc((100% - 12px) / 4);
   border-radius:999px;
   background:#131517;
   box-shadow:inset 0 2px 6px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.07);
@@ -61,13 +61,13 @@
   border:0;
   color:#f7fbff;
   font:inherit;
-  font-size:13px;
+  font-size:11px;
   font-weight:600;
   display:flex;
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:5px;
+  gap:4px;
   cursor:pointer;
   border-radius:999px;
   padding:0;
@@ -75,8 +75,8 @@
   -webkit-tap-highlight-color:transparent;
 }
 .app-dock-tab svg{
-  width:34px;
-  height:34px;
+  width:22px;
+  height:22px;
   transition:transform .35s cubic-bezier(.3, 1.5, .5, 1);
 }
 .app-dock-tab:active svg{transform:scale(.88)}
@@ -90,8 +90,8 @@
 
 /* 右侧圆形按钮 */
 .app-dock-fab{
-  width:84px;
-  height:84px;
+  width:56px;
+  height:56px;
   flex:none;
   border-radius:50%;
   border:0;
@@ -108,35 +108,37 @@
 }
 .app-dock-fab:active{transform:scale(.93)}
 .app-dock-fab svg{
-  width:44px;
-  height:44px;
+  width:28px;
+  height:28px;
   transition:transform .6s cubic-bezier(.3, 1.4, .5, 1);
 }
 .app-dock-fab.spin svg{transform:rotate(360deg)}
 
 /* 内容区底部留白：避免被更高的新导航遮挡 */
 .page-scroll .body-box{
-  padding-bottom:calc(128px + var(--safe-bottom));
+  padding-bottom:calc(84px + var(--safe-bottom));
 }
 
 /* 快捷导航栏上移，避免与新导航重叠 */
 .quick-nav{
-  bottom:calc(112px + var(--safe-bottom));
+  bottom:calc(72px + var(--safe-bottom));
 }
 
 /* 返回顶部按钮上移，避免被新导航遮挡 */
 .back-top-btn{
-  bottom:calc(112px + var(--safe-bottom));
+  bottom:calc(72px + var(--safe-bottom));
 }
 
 /* 小屏适配 */
 @media (max-width:420px){
-  .app-dock-bar{height:72px}
-  .app-dock-fab{width:72px;height:72px}
-  .app-dock-tab svg{width:28px;height:28px}
-  .app-dock-tab{font-size:12px}
-  .page-scroll .body-box{padding-bottom:calc(116px + var(--safe-bottom))}
-  .quick-nav{bottom:calc(100px + var(--safe-bottom))}
+  .app-dock-bar{height:48px;max-width:300px}
+  .app-dock-fab{width:48px;height:48px}
+  .app-dock-fab svg{width:24px;height:24px}
+  .app-dock-tab svg{width:20px;height:20px}
+  .app-dock-tab{font-size:10px}
+  .page-scroll .body-box{padding-bottom:calc(72px + var(--safe-bottom))}
+  .quick-nav{bottom:calc(64px + var(--safe-bottom))}
+  .back-top-btn{bottom:calc(64px + var(--safe-bottom))}
 }
 
 /* 尊重系统减弱动态效果 */
