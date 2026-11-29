@@ -114,6 +114,17 @@ const ViewFilter = {
   },
 
   /**
+   * 将「导航」按钮文字替换为指南针图标（2026-11-29 新增）
+   * 说明：按钮 DOM / class / id / 尺寸样式保持不变，仅在运行时替换内容
+   */
+  applyNavToggleIcon: () => {
+    if (!DOM.navToggle) return;
+    DOM.navToggle.innerHTML = '<i class="fa-solid fa-compass" aria-hidden="true"></i>';
+    DOM.navToggle.setAttribute('aria-label', '打开我的');
+    DOM.navToggle.style.fontSize = 'clamp(18px,4vw,22px)';
+  },
+
+  /**
    * 返回顶部
    * v2.0.9 修复：html/body 都被设为 overflow:hidden，真正的滚动容器是 .page-scroll
    * 改用 .page-scroll.scrollTo 而不是 window.scrollTo（window 不能滚动）
@@ -193,5 +204,31 @@ const ViewFilter = {
     } else {
       btnGroup.appendChild(btn);
     }
+  },
+
+  /**
+   * 给主页生肖卡片(#mod-zodiac) 施加 CSS 液态玻璃质感
+   * - 不改 index.html 已有 DOM / 不改只读 CSS：动态注入 <style> + 加 class
+   * - 复用 --nav-glass-* token，深浅色自动跟随
+   * - 含 low-performance / reduced-transparency / contrast 无障碍降级
+   * 幂等：多次调用只注入一次样式、只加一次 class
+   */
+  applyZodiacGlass: () => {
+    const card = document.getElementById('mod-zodiac');
+    if (!card || card.classList.contains('zodiac-glass')) return;
+    if (!document.getElementById('zodiac-glass-style')) {
+      const s = document.createElement('style');
+      s.id = 'zodiac-glass-style';
+      s.textContent =
+        '#mod-zodiac.zodiac-glass{background:var(--nav-glass-bg);' +
+        '-webkit-backdrop-filter:blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));' +
+        'backdrop-filter:blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));' +
+        'border:1px solid var(--nav-glass-border);box-shadow:0 4px 24px var(--nav-glass-shadow),0 0 0 0.5px var(--nav-glass-border);}' +
+        'body.low-performance-mode #mod-zodiac.zodiac-glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--card)!important;}' +
+        '@media (prefers-reduced-transparency:reduce){#mod-zodiac.zodiac-glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--card)!important;}}' +
+        '@media (prefers-contrast:more){#mod-zodiac.zodiac-glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--card)!important;border:1px solid var(--text)!important;}}';
+      document.head.appendChild(s);
+    }
+    card.classList.add('zodiac-glass');
   }
 };

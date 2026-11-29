@@ -80,6 +80,14 @@ const EventBinder = {
     document.addEventListener('dblclick', EventBinder.handleDoubleClick);
     // 键盘回车/空格事件（无障碍支持）
     document.addEventListener('keydown', EventBinder.handleKeyDown);
+    // 「我的」独立窗口：书签搜索输入（2026-11-29 新增）
+    document.addEventListener('input', function(e) {
+      if (e.target && e.target.id === 'profileWindowSearch') {
+        if (typeof ViewProfile !== 'undefined' && ViewProfile.renderWindowBookmarkList) {
+          ViewProfile.renderWindowBookmarkList(e.target.value);
+        }
+      }
+    });
     // 滚动事件（已节流）
     // v2.0.9 修复：html/body 都被设为 overflow:hidden，window 永远不滚动
     // 真实滚动容器是 .page-scroll，scroll 监听必须挂到它上面
@@ -309,9 +317,12 @@ const EventBinder = {
       return;
     }
 
-    // 4. 快捷导航开关
+    // 4. 「指南针」按钮：打开「我的」内嵌页面（保留底部导航栏）
+    //    2026-11-29 迁移：原「切换快捷导航栏展开/收起」逻辑已移除
     if(DOM.navToggle && DOM.navToggle.contains(target)){
-      Business.toggleQuickNav();
+      if (typeof ViewProfile !== 'undefined' && ViewProfile.openWindow) {
+        ViewProfile.openWindow();
+      }
       return;
     }
 
@@ -462,6 +473,21 @@ const EventBinder = {
         Business.copyMainZodiacs(tails);
       }
       // ============================================================
+      // 2026-11-29 新增：「我的」独立页面窗口动作
+      // ============================================================
+      // 刷新窗口书签列表
+      else if(action === 'refreshProfileWindow') {
+        if (typeof ViewProfile !== 'undefined' && ViewProfile.refreshWindow) {
+          ViewProfile.refreshWindow();
+        }
+      }
+      // 窗口内新增书签（复用原有双输入弹窗）
+      else if(action === 'addProfileBookmark') {
+        if (typeof ViewBookmark !== 'undefined') {
+          ViewBookmark.showInputModal();
+        }
+      }
+      // ============================================================
       // 2026-07-04 新增：书签相关 action（个人中心页）
       // ============================================================
       // 显示书签输入弹窗（双输入：标题 + URL）
@@ -480,6 +506,10 @@ const EventBinder = {
       else if(action === 'bookmarkInputConfirm') {
         if (typeof ViewBookmark !== 'undefined') {
           ViewBookmark._submitInput();
+        }
+        // 新增后同步刷新「我的」窗口列表与统计
+        if (typeof ViewProfile !== 'undefined' && ViewProfile.refreshWindow) {
+          ViewProfile.refreshWindow();
         }
       }
       // 打开已保存的书签（点击列表项）
@@ -500,6 +530,9 @@ const EventBinder = {
         const delId = Number(actionBtn.dataset.bookmarkId);
         if (delId && typeof ViewBookmark !== 'undefined') {
           ViewBookmark.deleteBookmarkWithConfirm(delId);
+          if (typeof ViewProfile !== 'undefined' && ViewProfile.refreshWindow) {
+            ViewProfile.refreshWindow();
+          }
         }
       }
       // 长按书签标签菜单触发的删除（payload 存放 bookmarkId）
@@ -508,6 +541,9 @@ const EventBinder = {
         if (delId && typeof ViewBookmark !== 'undefined') {
           ViewBookmark.closeLongPressMenu();
           ViewBookmark.deleteBookmarkWithConfirm(delId);
+          if (typeof ViewProfile !== 'undefined' && ViewProfile.refreshWindow) {
+            ViewProfile.refreshWindow();
+          }
         }
       }
       // 关闭 iframe 容器
@@ -561,8 +597,19 @@ const EventBinder = {
           Utils.copyToClipboard(nums, { successMsg: '预测号码已复制' });
         }
       }
-      // 导航操作
-      else if(action === CONFIG.ACTIONS.SWITCH_NAV) Business.switchBottomNav(Number(index));
+      // 导航操作（若「我的」内嵌页打开，先关闭再切换）
+      else if(action === CONFIG.ACTIONS.SWITCH_NAV) {
+        if (typeof ViewProfile !== 'undefined' && ViewProfile.isWindowOpen && ViewProfile.isWindowOpen()) {
+          ViewProfile.closeWindow();
+        }
+        Business.switchBottomNav(Number(index));
+      }
+      // 「我的」独立页面窗口：返回（2026-11-29 新增）
+      else if(action === 'closeProfileWindow') {
+        if (typeof ViewProfile !== 'undefined' && ViewProfile.closeWindow) {
+          ViewProfile.closeWindow();
+        }
+      }
       // 分析页面操作
       else if(action === 'refreshHistory') Business.refreshHistory();
       else if(action === 'openLive') {

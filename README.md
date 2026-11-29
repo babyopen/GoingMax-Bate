@@ -1,4 +1,4 @@
-# Gemini 彩票预测分析前端
+# Gemini
 
 > Gomini 架构标准实现 / 多层单向依赖 / 严格分层
 
@@ -26,21 +26,7 @@
 | 事件层 `event.js` | 事件委托（data-action） | 渲染代码 |
 | 入口层 `app.js` | 初始化 / 注册路由 | 业务逻辑 |
 
-## 工程化命令
 
-```bash
-# 安装依赖
-npm install
-
-# 代码规范检查
-npm run lint
-
-# 自动修复
-npm run lint:fix
-
-# 仅检查业务层（核心规则）
-npm run lint:business
-```
 
 ## 目录结构
 
@@ -87,16 +73,7 @@ npm run lint:business
 │   └── modals/             # 弹窗视图
 │
 ├── docs/                   # 项目文档
-│   ├── 项目优化完整指南.md  # ⭐ 推荐起点
-│   ├── 事件总线使用说明.md  # API参考
-│   ├── 优化验证清单.md      # 验证步骤
-│   ├── 项目优化建议.md      # 历史参考
-│   └── 文档清理报告.md      # 清理审计
-│
-├── scripts/                # 离线脚本工具（Node.js / 控制台）
-│   ├── integration-test-v2.6.7.js  # 最新版集成测试
-│   ├── audit-color-hit.js          # colorHit 离线审计
-│   └── calibrate-impossible.js     # impossible 参数校准
+│   └── 事件总线使用说明.md  # API参考
 │
 ├── .trae/rules/            # 架构宪法与规则
 ├── .eslintrc.js            # ESLint 强制校验
@@ -114,11 +91,7 @@ npm run lint:business
 ## 文档
 
 ### 核心文档
-- [项目优化完整指南](file:///Users/macbook/Documents/Gemini-app/Bate/1.2版本/-3-1/docs/项目优化完整指南.md) ⭐ **v2.0.9 推荐**
-- [事件总线使用说明](file:///Users/macbook/Documents/Gemini-app/Bate/1.2版本/-3-1/docs/事件总线使用说明.md) - API参考
-- [优化验证清单](file:///Users/macbook/Documents/Gemini-app/Bate/1.2版本/-3-1/docs/优化验证清单.md) - 验证步骤
+- [事件总线使用说明](file:///Users/macbook/Documents/Gemini-app/MiniMax/Safil%20UI/docs/事件总线使用说明.md) - API参考
 
 ### 参考资料
-- [架构宪法](file:///Users/macbook/Documents/Gemini-app/Bate/1.2版本/-3-1/.trae/rules/Going.md)
-- [项目优化建议](file:///Users/macbook/Documents/Gemini-app/Bate/1.2版本/-3-1/docs/项目优化建议.md)
-- [文档清理报告](file:///Users/macbook/Documents/Gemini-app/Bate/1.2版本/-3-1/docs/文档清理报告.md)
+- [架构宪法](file:///Users/macbook/Documents/Gemini-app/MiniMax/Safil%20UI/.trae/rules/Going.md)
