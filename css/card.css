@@ -3581,7 +3581,7 @@
 
 /* =====================================================
    最不可能出现 卡片（v2.1.0 重构为表格版）
-   容器 #impossibleCard 挂在 views/exclude/view-impossible.js
+   容器 #impossibleCard 挂在 views/PaiChu/BuKeNeng.js
    布局：1 行"下一期预测" + N 行回测表（期数/杀码/开奖/状态）
    ===================================================== */
 .impossible-card {
@@ -6257,20 +6257,6 @@
   transform:translate(-50%,-50%);
   width:44px;
   height:44px;
-  pointer-events:auto;
-}
-
-/* ---- 导航折叠按钮 ---- */
-.bottom-nav-toggle{
-  position:relative;
-}
-.bottom-nav-toggle::after{
-  content:"";
-  position:absolute;
-  top:50%;left:50%;
-  transform:translate(-50%,-50%);
-  width:max(100%,44px);
-  height:max(100%,44px);
   pointer-events:auto;
 }
 

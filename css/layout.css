@@ -186,7 +186,6 @@
 @media (orientation: landscape) {
   .quick-nav{bottom:calc(90px + var(--safe-bottom))}
   .back-top-btn{bottom:calc(90px + var(--safe-bottom))}
-  .bottom-nav-wrapper{padding:0 40px calc(16px + var(--safe-bottom))}
   :root{--top-card-height:180px;--top-offset:210px}
 }
 

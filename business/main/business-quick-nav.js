@@ -70,7 +70,7 @@ const BusinessQuickNav = {
    * 切换快捷导航栏展开/收起（同步；防反弹：自动清掉待执行任务）
    * @param {boolean|null} isOpen - true 展开，false 收起，null 反转
    *
-   * 任何调用入口（navToggle 点击 / nav-tab 跳转 / 切换页面收起 / 延迟任务到期）都会走这里
+   * 任何调用入口（底部导航按钮 / nav-tab 跳转 / 切换页面收起 / 延迟任务到期）都会走这里
    * 入口先清掉待执行的 setTimeout，避免"反弹"竞态
    */
   toggle: (isOpen = null) => {
@@ -82,7 +82,7 @@ const BusinessQuickNav = {
   /**
    * 延迟切换（用于避开 handleClickOutside 立即收起）
    * 适用场景：底部导航栏重复点击时，setTimeout 50ms 后才执行 toggle
-   *           让 handleClickOutside 先走完（被 .bottom-nav-item 守卫拦下）
+   *           让 handleClickOutside 先走完（被 .app-dock-tab 守卫拦下）
    * @param {number} [delay=50] - 延迟毫秒数
    *
    * 防反弹机制：

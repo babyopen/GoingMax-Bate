@@ -1,0 +1,145 @@
+/**
+ * 底部胶囊导航（迁移自「导航栏」组件）
+ * 结构：.app-dock 容器 → .app-dock-bar（4 个 tab + 滑块）+ .app-dock-fab（圆形按钮）
+ * 交互：点击 tab 由事件层 data-action="switchBottomNav" 处理；
+ *      滑块位置由 --dock-i 控制，选中态由 aria-selected 控制。
+ */
+
+/* 容器：底部固定，左右留白，适配安全区 */
+.app-dock{
+  position:fixed;
+  left:0;
+  right:0;
+  bottom:0;
+  z-index:1001;
+  display:flex;
+  gap:14px;
+  justify-content:center;
+  align-items:center;
+  padding:0 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  box-sizing:border-box;
+  pointer-events:none;
+}
+.app-dock > *{pointer-events:auto}
+
+/* 胶囊主体 */
+.app-dock-bar{
+  position:relative;
+  flex:1;
+  max-width:520px;
+  height:84px;
+  padding:8px;
+  border-radius:999px;
+  display:grid;
+  grid-template-columns:repeat(4, 1fr);
+  background:linear-gradient(180deg, #303337, #27292c);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),
+             inset 0 0 0 1px rgba(255,255,255,.06),
+             0 10px 30px rgba(0,0,0,.55);
+  box-sizing:border-box;
+}
+
+/* 选中滑块 */
+.app-dock-well{
+  position:absolute;
+  top:8px;
+  bottom:8px;
+  left:8px;
+  width:calc((100% - 16px) / 4);
+  border-radius:999px;
+  background:#131517;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.07);
+  transform:translateX(calc(var(--dock-i, 0) * 100%));
+  transition:transform .5s cubic-bezier(.3, 1.35, .5, 1);
+}
+
+/* 导航项 */
+.app-dock-tab{
+  position:relative;
+  z-index:1;
+  background:none;
+  border:0;
+  color:#f7fbff;
+  font:inherit;
+  font-size:13px;
+  font-weight:600;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  cursor:pointer;
+  border-radius:999px;
+  padding:0;
+  transition:color .3s, transform .2s;
+  -webkit-tap-highlight-color:transparent;
+}
+.app-dock-tab svg{
+  width:34px;
+  height:34px;
+  transition:transform .35s cubic-bezier(.3, 1.5, .5, 1);
+}
+.app-dock-tab:active svg{transform:scale(.88)}
+.app-dock-tab[aria-selected="true"]{color:#3d6f8e}
+.app-dock-tab[aria-selected="true"] svg{transform:translateY(-1px)}
+.app-dock-tab:focus-visible,
+.app-dock-fab:focus-visible{
+  outline:2px solid #3d6f8e;
+  outline-offset:2px;
+}
+
+/* 右侧圆形按钮 */
+.app-dock-fab{
+  width:84px;
+  height:84px;
+  flex:none;
+  border-radius:50%;
+  border:0;
+  cursor:pointer;
+  display:grid;
+  place-items:center;
+  padding:0;
+  background:linear-gradient(180deg, #303337, #27292c);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),
+             inset 0 0 0 1px rgba(255,255,255,.06),
+             0 10px 30px rgba(0,0,0,.55);
+  transition:transform .2s;
+  -webkit-tap-highlight-color:transparent;
+}
+.app-dock-fab:active{transform:scale(.93)}
+.app-dock-fab svg{
+  width:44px;
+  height:44px;
+  transition:transform .6s cubic-bezier(.3, 1.4, .5, 1);
+}
+.app-dock-fab.spin svg{transform:rotate(360deg)}
+
+/* 内容区底部留白：避免被更高的新导航遮挡 */
+.page-scroll .body-box{
+  padding-bottom:calc(128px + var(--safe-bottom));
+}
+
+/* 快捷导航栏上移，避免与新导航重叠 */
+.quick-nav{
+  bottom:calc(112px + var(--safe-bottom));
+}
+
+/* 返回顶部按钮上移，避免被新导航遮挡 */
+.back-top-btn{
+  bottom:calc(112px + var(--safe-bottom));
+}
+
+/* 小屏适配 */
+@media (max-width:420px){
+  .app-dock-bar{height:72px}
+  .app-dock-fab{width:72px;height:72px}
+  .app-dock-tab svg{width:28px;height:28px}
+  .app-dock-tab{font-size:12px}
+  .page-scroll .body-box{padding-bottom:calc(116px + var(--safe-bottom))}
+  .quick-nav{bottom:calc(100px + var(--safe-bottom))}
+}
+
+/* 尊重系统减弱动态效果 */
+@media (prefers-reduced-motion:reduce){
+  .app-dock *{transition:none !important}
+}

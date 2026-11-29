@@ -25,37 +25,6 @@ const ViewBookmark = {
   // ============================================================
 
   /**
-   * 构造书签管理卡片主体 HTML
-   * 2026-08-14 调整：去除 .card / .card-body 嵌套，只保留 #bookmarkIframeWrap 一个容器
-   * @returns {string}
-   */
-  _buildCardBodyHtml: function() {
-    // 悬浮按钮通用样式：右上角圆形半透明背景，绝对定位
-    const floatBtnBase = 'position:absolute;top:8px;width:36px;height:36px;border:none;border-radius:50%;' +
-      'background:rgba(0,0,0,0.55);color:#fff;cursor:pointer;z-index:10;' +
-      'display:flex;align-items:center;justify-content:center;font-size:16px;' +
-      'box-shadow:0 2px 6px rgba(0,0,0,0.3);';
-    return '<div id="bookmarkIframeWrap" style="display:none;width:100%;height:100%;min-height:0;position:relative;">' +
-      '<iframe id="bookmarkIframe" ' +
-        'sandbox="allow-scripts allow-forms allow-popups allow-same-origin" ' +
-        'style="position:absolute;top:0;left:0;width:100%;height:100%;border:1px solid var(--border);border-radius:8px;background:#fff;">' +
-      '</iframe>' +
-      // 2026-08-14 新增：刷新悬浮按钮（右上角偏左）
-      '<button data-action="refreshBookmarkIframe" ' +
-        'title="刷新当前页面" aria-label="刷新" ' +
-        'style="' + floatBtnBase + 'right:52px;">' +
-        '<i class="fa-solid fa-rotate-right"></i>' +
-      '</button>' +
-      // 2026-08-14 新增：关闭悬浮按钮（右上角）
-      '<button data-action="closeBookmarkIframe" ' +
-        'title="关闭" aria-label="关闭" ' +
-        'style="' + floatBtnBase + 'right:8px;">' +
-        '<i class="fa-solid fa-xmark"></i>' +
-      '</button>' +
-    '</div>';
-  },
-
-  /**
    * 构造单个书签标签 HTML
    * @param {Object} b - 书签对象 { id, title, url }
    * @returns {string}
@@ -209,22 +178,6 @@ const ViewBookmark = {
         }
       }
     }
-  },
-
-  /**
-   * 渲染书签管理卡片到 #profileMinePanel（动态注入，幂等）
-   * 2026-08-14 变更：去除 .card / .card-body 嵌套，直接把 #bookmarkIframeWrap 挂到面板下
-   */
-  renderBookmarkCard: function() {
-    const panel = document.getElementById('profileMinePanel');
-    if (!panel) return;
-    if (document.getElementById('bookmarkIframeWrap')) return;
-
-    // 直接创建 #bookmarkIframeWrap 容器并挂到面板下（无 card / card-body 包装）
-    const tmp = document.createElement('div');
-    tmp.innerHTML = ViewBookmark._buildCardBodyHtml().trim();
-    const wrap = tmp.firstElementChild;
-    if (wrap) panel.appendChild(wrap);
   },
 
   /**

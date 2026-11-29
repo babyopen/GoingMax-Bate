@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="css/card.css">
 <link rel="stylesheet" href="css/layout.css">
 <link rel="stylesheet" href="css/ios-style.css">
+<link rel="stylesheet" href="css/daoHang.css">
 
 <!-- 图标层：FontAwesome 开源图标库（替代所有图片图标） -->
 <!-- 使用 bootcdn 国内CDN -->
@@ -785,22 +786,30 @@
 <button class="back-top-btn" id="backTopBtn" aria-label="返回顶部">↑</button>
 
 <!-- 固定底部导航栏 -->
-<div class="bottom-nav-wrapper">
-  <div class="bottom-nav" role="navigation" aria-label="底部主导航">
-    <div class="bottom-nav-item active" data-action="switchBottomNav" data-index="0">
-      <span>主页</span>
-    </div>
-    <div class="bottom-nav-item" data-action="switchBottomNav" data-index="1">
-      <span>广播</span>
-    </div>
-    <div class="bottom-nav-item" data-action="switchBottomNav" data-index="2">
-      <span>资料</span>
-    </div>
-    <div class="bottom-nav-item" data-action="switchBottomNav" data-index="3">
-      <span>我的</span>
-    </div>
-  </div>
-  <button class="nav-toggle-btn bottom-nav-toggle" id="navToggle" aria-label="展开快捷导航">导航</button>
+<!-- 底部胶囊导航（迁移自「导航栏」组件） -->
+<div class="app-dock" id="appDock" style="--dock-i:0">
+  <nav class="app-dock-bar" role="tablist" aria-label="底部主导航">
+    <div class="app-dock-well"></div>
+    <button class="app-dock-tab" role="tab" aria-selected="true" data-action="switchBottomNav" data-index="0" aria-label="主页">
+      <svg viewBox="0 0 32 32" fill="currentColor"><path d="M16 2.5 4 8.6v14.8l12 6.1 12-6.1V8.6z"/><path d="M16 15.6 4.6 9.8M16 15.6 27.4 9.8M16 15.6v13.6" stroke="#2a2d30" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="m9.5 5.4 11.6 6.1" stroke="#2a2d30" stroke-width="2" stroke-linecap="round"/></svg>
+      主页
+    </button>
+    <button class="app-dock-tab" role="tab" aria-selected="false" data-action="switchBottomNav" data-index="1" aria-label="广播">
+      <svg viewBox="0 0 32 32" fill="currentColor"><path d="M8 4h16l5 10.5V24a3.5 3.5 0 0 1-3.5 3.5h-19A3.5 3.5 0 0 1 3 24v-9.5z"/><path d="M9 9h14M10 12.5h12" stroke="#2a2d30" stroke-width="1.8" stroke-linecap="round"/><path d="M3.5 15.5h8c.6 0 1 .5 1.1 1.1.2 1.6 1.5 2.4 3.4 2.4s3.2-.8 3.4-2.4c.1-.6.5-1.1 1.1-1.1h8.5" stroke="#2a2d30" stroke-width="1.8" fill="none"/></svg>
+      广播
+    </button>
+    <button class="app-dock-tab" role="tab" aria-selected="false" data-action="switchBottomNav" data-index="2" aria-label="资料">
+      <svg viewBox="0 0 32 32" fill="currentColor"><path d="M3 8.5A3.5 3.5 0 0 1 6.5 5H12c1 0 1.6.5 2.2 1.2L15.5 7.5h10A3.5 3.5 0 0 1 29 11v13.5a3.5 3.5 0 0 1-3.5 3.5h-19A3.5 3.5 0 0 1 3 24.5z"/><path d="M3.5 11.5h25" stroke="#2a2d30" stroke-width="1.8"/></svg>
+      资料
+    </button>
+    <button class="app-dock-tab" role="tab" aria-selected="false" data-action="switchBottomNav" data-index="3" aria-label="我的">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor"><circle cx="16" cy="16" r="7" stroke-width="5.5"/><circle cx="16" cy="16" r="10.5" stroke-width="4.5" stroke-dasharray="4.1 4.1"/></svg>
+      我的
+    </button>
+  </nav>
+  <button class="app-dock-fab" id="appDockFab" data-action="openBrowserPage" aria-label="发现">
+    <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="16" fill="#f7fbff"/><path d="M29 15 24.5 24.5 15 29l4.5-9.5z" fill="#2a2d30"/><circle cx="22" cy="22" r="1.8" fill="#f7fbff"/></svg>
+  </button>
 </div>
 
 <!-- 轻提示 -->
@@ -876,7 +885,7 @@
 <!-- 视图辅助工具（v2.0.9 新增：从视图层抽取业务计算） -->
 <script src="business/main/business-view-helper.js"></script>
 <!-- 视图层通用工具 - Giong 综合分析（2026-06-24 新增） -->
-<script src="views/common/view-common-giong.js"></script>
+<script src="views/TongYong/TongYongGiong.js"></script>
 <!-- 快捷导航 + 底部导航统一管理（2026-06-13 拆分自 business-main.js），需在 business-main.js 之前加载 -->
 <script src="business/main/business-quick-nav.js"></script>
 <script src="business/main/business-cross-exclusion.js"></script>
@@ -901,39 +910,39 @@
 <!-- 滑动窗口（2026-06-05 整理到 business/sliding-window/） -->
 <script src="business/sliding-window/business-sliding-window.js"></script>
 <script src="business/sliding-window/business-sliding-window-history.js"></script>
-<script src="views/sliding-window/view-sliding-window-history.js"></script>
+<script src="views/HuaDongChuangKou/HuaDongChuangKouLiShi.js"></script>
 
 <!-- 视图层 -->
 
-<script src="views/common/view-common.js"></script>
-    <script src="views/filter/view-filter.js"></script>
+<script src="views/TongYong/TongYong.js"></script>
+    <script src="views/ZhuYe/ZhuYe.js"></script>
     <!-- 方案分组视图（2026-06-20 新增） -->
-    <script src="views/filter/view-filter-group.js"></script>
+    <script src="views/ZhuYe/ZhuYeFenZu.js"></script>
 <!-- 兼容路径：view-filter.js 拆分出的子模块（2026-06-05），自动挂载到 ViewFilter 上 -->
-<!-- 弹窗视图子模块（2026-06-05 整理到 views/modals/） -->
-<script src="views/modals/view-batch-modal.js"></script>
-<script src="views/quick-nav/view-quick-nav.js"></script>
-<script src="views/modals/view-overlap-modal.js"></script>
+<!-- 弹窗视图子模块（2026-06-05 整理到 views/TanChuang/） -->
+<script src="views/TanChuang/PiLiangTanChuang.js"></script>
+<script src="views/KuaiJieDaoHang/KuaiJieDaoHang.js"></script>
+<script src="views/TanChuang/ChongDieTanChuang.js"></script>
 <!-- v2.0.9 新增：排除页视图（独立标签页） -->
-<script src="views/exclude/view-exclude.js"></script>
-<script src="views/analysis/view-analysis.js"></script>
-<!-- 分析页标签页子模块（2026-06-09 整理到 views/analysis/） -->
-<script src="views/analysis/view-analysis-history.js"></script>
-<script src="views/analysis/view-analysis-full.js"></script>
-<script src="views/analysis/view-analysis-zodiac.js"></script>
-<script src="views/zodiac/view-zodiac-predict.js"></script>
-<script src="views/zodiac/view-zodiac-main.js"></script>
-<script src="views/zodiac/view-zodiac-giong.js"></script>
+<script src="views/PaiChu/PaiChu.js"></script>
+<script src="views/FenXi/FenXi.js"></script>
+<!-- 分析页标签页子模块（2026-06-09 整理到 views/FenXi/） -->
+<script src="views/FenXi/FenXiLiShi.js"></script>
+<script src="views/FenXi/FenXiQuanWeiDu.js"></script>
+<script src="views/FenXi/FenXiShengXiaoGuanLian.js"></script>
+<script src="views/ShengXiao/TuiJian.js"></script>
+<script src="views/ShengXiao/ZhuTui.js"></script>
+<script src="views/ShengXiao/Giong.js"></script>
 <!-- Giong 综合分析子标签页（2026-06-09 拆分） -->
-<script src="views/zodiac/view-zodiac-giong-size.js"></script>
-<script src="views/zodiac/view-zodiac-giong-oddeven.js"></script>
-<script src="views/zodiac/view-zodiac-giong-wuxing.js"></script>
-<script src="views/zodiac/view-zodiac-giong-color.js"></script>
-<script src="views/zodiac/view-zodiac-ultimate.js"></script>
-<script src="views/profile/view-profile.js"></script>
+<script src="views/ShengXiao/DaXiao.js"></script>
+<script src="views/ShengXiao/DanShuang.js"></script>
+<script src="views/ShengXiao/WuXing.js"></script>
+<script src="views/ShengXiao/BoSe.js"></script>
+<script src="views/ShengXiao/ZhongJi.js"></script>
+<script src="views/WoDe/WoDe.js"></script>
 <!-- 2026-07-04 新增：书签视图层（依赖 view-profile 与 business-bookmark） -->
-<script src="views/profile/view-bookmark.js"></script>
-<script src="views/zodiac/view-zodiac-tongji.js"></script>
+<script src="views/WoDe/ShuQian.js"></script>
+<script src="views/ShengXiao/TongJi.js"></script>
 
 <!-- 事件层：统一事件委托 -->
 <script src="event.js"></script>

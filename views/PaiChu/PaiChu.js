@@ -34,7 +34,7 @@ const ViewExclude = {
 
     self._impossibleLoaderPromise = new Promise(function(resolve, reject) {
       const s = document.createElement('script');
-      s.src = 'views/exclude/view-impossible.js';
+      s.src = 'views/PaiChu/BuKeNeng.js';
       s.async = true;
       s.onload = function() {
         resolve();
@@ -65,8 +65,8 @@ const ViewExclude = {
     });
 
     // 2) 取消底部 nav 高亮（excludePage 不在底部 nav 里）
-    const bottomNavItems = document.querySelectorAll('.bottom-nav-item');
-    bottomNavItems.forEach(function(el) { el.classList.remove('active'); });
+    const dockTabs = document.querySelectorAll('.app-dock-tab');
+    dockTabs.forEach(function(el) { el.setAttribute('aria-selected', 'false'); });
 
     // 3) 隐藏 topBox（顶部操作栏）
     const topBox = document.getElementById('topBox');

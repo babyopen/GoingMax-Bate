@@ -6,11 +6,11 @@
  *
  * 子模块拆分（2026-06-05 兼容性重构，零行为变更）：
  * - 批量选择弹窗（adjustModalPosition / showBatchModal / closeBatchModal / confirmBatchSelect）
- *   → views/modals/view-batch-modal.js
+ *   → views/TanChuang/PiLiangTanChuang.js
  * - 快捷导航栏（refreshQuickNav + _navConfigs）
  *   → views/view-quick-nav.js
  * - 重叠号码弹窗（showOverlapModal）
- *   → views/modals/view-overlap-modal.js
+ *   → views/TanChuang/ChongDieTanChuang.js
  * 子模块加载完毕后通过 Object.assign 自动挂载到 ViewFilter 上，
  * event.js / app.js 中的 ViewFilter.xxx() 调用方式完全不变。
  */
@@ -20,9 +20,11 @@ const ViewFilter = {
    * @param {number} index - 导航索引 (0=筛选,1=机选,2=分析,3=我的)
    */
   switchBottomNavUI: (index) => {
-    document.querySelectorAll('.bottom-nav-item').forEach(function(el, i) {
-      el.classList.toggle('active', i === index);
+    document.querySelectorAll('.app-dock-tab').forEach(function(el, i) {
+      el.setAttribute('aria-selected', i === index ? 'true' : 'false');
     });
+    const dock = document.getElementById('appDock');
+    if (dock) dock.style.setProperty('--dock-i', index);
 
     const pages = ['filterPage', 'analysisPage', 'randomPage', 'profilePage', 'excludePage'];
     pages.forEach(function(pageId, i) {
@@ -32,6 +34,25 @@ const ViewFilter = {
         pageEl.classList.toggle('active', i === index);
       }
     });
+
+    // 离开独立「指南针」页面（任何底部导航切换都会隐藏它）
+    // 2026-11-30 新增
+    const browserPage = document.getElementById('browserPage');
+    if (browserPage) browserPage.style.display = 'none';
+
+    // 「我的」页重建为纯空白页：隐藏 tab 行并清空全部内容（含书签 iframe 容器）
+    // 2026-11-30 调整：移除该页所有现有功能
+    if (index === 3) {
+      const profileTabRow = document.querySelector('#profilePage .zodiac-tab-row');
+      if (profileTabRow) profileTabRow.style.display = 'none';
+      if (typeof ViewBookmark !== 'undefined' && ViewBookmark.closeIframe) {
+        ViewBookmark.closeIframe();
+      }
+      const minePanel = document.getElementById('profileMinePanel');
+      if (minePanel) {
+        minePanel.innerHTML = '';
+      }
+    }
 
     const topBox = document.getElementById('topBox');
     if(topBox) {
@@ -71,6 +92,45 @@ const ViewFilter = {
   },
 
   /**
+   * 打开独立「指南针」页面（不属于底部导航的 4 个 tab）
+   * 2026-11-30 新增：空白页，仅由指南针按钮进入；切换底部导航即离开
+   */
+  openBrowserPage: () => {
+    const bodyBox = document.querySelector('.body-box');
+    if (!bodyBox) return;
+
+    let page = document.getElementById('browserPage');
+    if (!page) {
+      page = document.createElement('div');
+      page.id = 'browserPage';
+      page.className = 'page';
+      page.style.display = 'none';
+      bodyBox.appendChild(page);
+    }
+
+    // 隐藏底部导航对应的 5 个页面
+    ['filterPage', 'analysisPage', 'randomPage', 'profilePage', 'excludePage'].forEach(function(id) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+    page.style.display = 'block';
+
+    // 与其它非主页一致：隐藏顶部结果条、调整内容区上边距
+    const topBox = document.getElementById('topBox');
+    if (topBox) topBox.style.display = 'none';
+    bodyBox.style.marginTop = 'calc(12px + var(--safe-top))';
+
+    // 独立页面：不参与底部导航高亮，隐藏快捷导航栏
+    document.querySelectorAll('.app-dock-tab').forEach(function(el) {
+      el.setAttribute('aria-selected', 'false');
+    });
+    const quickNav = document.getElementById('quickNav');
+    if (quickNav) quickNav.style.display = 'none';
+    const navTabs = document.getElementById('navTabs');
+    if (navTabs) navTabs.innerHTML = '';
+  },
+
+  /**
    * 滚动到指定模块
    * @param {string} targetId - 模块ID
    */
@@ -96,12 +156,10 @@ const ViewFilter = {
       DOM.quickNav.classList.remove('collapsed');
       DOM.quickNav.classList.add('expanded');
       DOM.navTabs.style.display = 'flex';
-      DOM.navToggle.classList.add('active');
     } else {
       DOM.quickNav.classList.remove('expanded');
       DOM.quickNav.classList.add('collapsed');
       DOM.navTabs.style.display = 'none';
-      DOM.navToggle.classList.remove('active');
     }
   },
 
@@ -111,17 +169,6 @@ const ViewFilter = {
    */
   isQuickNavExpanded: () => {
     return DOM.quickNav.classList.contains('expanded');
-  },
-
-  /**
-   * 将「导航」按钮文字替换为指南针图标（2026-11-29 新增）
-   * 说明：按钮 DOM / class / id / 尺寸样式保持不变，仅在运行时替换内容
-   */
-  applyNavToggleIcon: () => {
-    if (!DOM.navToggle) return;
-    DOM.navToggle.innerHTML = '<i class="fa-solid fa-compass" aria-hidden="true"></i>';
-    DOM.navToggle.setAttribute('aria-label', '打开我的');
-    DOM.navToggle.style.fontSize = 'clamp(18px,4vw,22px)';
   },
 
   /**

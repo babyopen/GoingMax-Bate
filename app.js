@@ -64,8 +64,6 @@ async function initApp() {
     ViewFilter.injectZodiacCopyBtn();
     // 10.1.1 给主页生肖卡片施加 CSS 液态玻璃质感（动态注入，不改 HTML / 只读 CSS）
     ViewFilter.applyZodiacGlass();
-    // 10.1.2 底部「导航」按钮改为指南针图标（运行时替换内容，不改 index.html）
-    ViewFilter.applyNavToggleIcon();
     // 10.2 注入分析页的"直播"按钮（在"刷新历史"按钮旁边）
     if (typeof ViewAnalysis !== 'undefined' && typeof ViewAnalysis.injectLiveBtn === 'function') {
       ViewAnalysis.injectLiveBtn();

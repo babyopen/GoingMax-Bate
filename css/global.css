@@ -640,9 +640,7 @@ body.low-performance-mode *{
   animation-duration: 0.01ms !important;
 }
 
-body.low-performance-mode .bottom-nav,
-body.low-performance-mode .quick-nav,
-body.low-performance-mode .bottom-nav-toggle{
+body.low-performance-mode .quick-nav{
   backdrop-filter:none !important;
   -webkit-backdrop-filter:none !important;
   background:rgba(255,255,255,0.95) !important;
@@ -670,11 +668,7 @@ body.low-performance-mode .exclude-tag{
    用户在辅助功能里选了"降低透明度"→ 所有毛玻璃变实底，backdrop-filter 关闭，
    背景色加深保证文字对比度不依赖毛玻璃背后的内容。 */
 @media (prefers-reduced-transparency: reduce) {
-  .bottom-nav,
   .quick-nav,
-  .bottom-nav-toggle,
-  .bottom-nav-item,
-  .bottom-nav-item span,
   .db-card,
   .back-top-btn,
   .modal-overlay,
@@ -692,10 +686,7 @@ body.low-performance-mode .exclude-tag{
    用户选了"增加对比度"→ 毛玻璃彻底变实底 + 加细边框区分层级，
    文本色饱和度提升 20%。 */
 @media (prefers-contrast: more) {
-  .bottom-nav,
   .quick-nav,
-  .bottom-nav-toggle,
-  .bottom-nav-item,
   .db-card,
   .back-top-btn,
   .modal-overlay,

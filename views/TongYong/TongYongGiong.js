@@ -8,7 +8,7 @@
  *   - 综合分析小面板（renderCombinedAnalysisContent）— 与 view-common.js 互补
  *
  * 拆分记录：
- *   - 2026-06-24 从 views/zodiac/view-zodiac-giong-{size,oddeven,wuxing,color}.js
+ *   - 2026-06-24 从 views/ShengXiao/{DaXiao,DanShuang,WuXing,BoSe}.js
  *     4 个文件中抽取 4 组重复函数（共 12 个）→ 4 个通用方法。
  *   - 原文件保留，每个文件中的具体方法改为 wrapper 调用通用函数。
  *
@@ -18,7 +18,7 @@
  *   - 调用 ViewCommon.renderCombinedAnalysisContent 显示综合分析小面板
  *   - 不写死 DOM 元素
  *
- * 依赖方向：被 views/zodiac/view-zodiac-giong-{size,oddeven,wuxing,color}.js 调用
+ * 依赖方向：被 views/ShengXiao/{DaXiao,DanShuang,WuXing,BoSe}.js 调用
  * 依赖底层：ViewCommon.showBacktestModal（views/view-common.js）
  */
 // eslint-disable-next-line no-unused-vars -- 顶层模块定义，供跨文件通过 window.ViewCommonGiong 引用

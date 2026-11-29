@@ -25,77 +25,13 @@
   --zone-wait:#AF52DE;--zone-wait-bg:rgba(175,82,222,0.12);
 }
 
-/* 固定底部导航栏 */
-.bottom-nav-wrapper{
-  position:fixed;left:0;right:0;bottom:0;z-index:1001;
-  display:flex;justify-content:center;align-items:center;
-  padding:0 clamp(10px,2.5vw,16px) clamp(14px,2.5vw,18px) clamp(10px,2.5vw,16px);gap:clamp(10px,2.5vw,14px);
-  width:100%;box-sizing:border-box;
-}
-.bottom-nav{
-  display:flex;justify-content:center;align-items:center;
-  background:var(--nav-glass-bg);
-  -webkit-backdrop-filter:blur(20px) saturate(180%);
-  backdrop-filter:blur(20px) saturate(180%);
-  border-radius:clamp(28px,5vw,32px);
-  padding:clamp(8px,2vw,14px) clamp(10px,2.5vw,20px);
-  height:clamp(54px,9vw,70px);
-  box-sizing:border-box;
-  box-shadow:0 4px 24px var(--nav-glass-shadow),0 0 0 0.5px var(--nav-glass-border);
-  gap:clamp(8px,2vw,16px);
-  max-width:calc(100% - clamp(20px,5vw,32px));
-  width:auto;
-}
-
 /* 低端设备降级：降低模糊强度以提升滚动性能 */
 @media (max-width: 375px), (max-height: 667px) {
-  .bottom-nav{
-    -webkit-backdrop-filter:blur(10px) saturate(150%);
-    backdrop-filter:blur(10px) saturate(150%);
-  }
-  .bottom-nav-toggle{
-    -webkit-backdrop-filter:blur(8px) saturate(150%);
-    backdrop-filter:blur(8px) saturate(150%);
-  }
   .quick-nav{
     -webkit-backdrop-filter:blur(8px) saturate(150%);
     backdrop-filter:blur(8px) saturate(150%);
   }
 }
-.bottom-nav-toggle{
-  display:flex;justify-content:center;align-items:center;
-  width:clamp(48px,9vw,58px);height:clamp(48px,9vw,58px);
-  min-width:clamp(48px,9vw,58px);
-  border-radius:clamp(28px,5vw,32px);background:var(--nav-glass-bg);
-  -webkit-backdrop-filter:blur(20px) saturate(180%);
-  backdrop-filter:blur(20px) saturate(180%);
-  border:1px solid var(--nav-glass-border);cursor:pointer;touch-action:manipulation;
-  transition:all var(--anim-fast);box-shadow:0 4px 12px var(--nav-glass-shadow);
-  font-size:clamp(13px,2.8vw,15px);font-weight:500;color:var(--nav-item-text);padding:0;font-family:inherit;
-  box-sizing:border-box;
-}
-.bottom-nav-toggle.active{
-  background:var(--nav-item-active-bg);border-color:var(--nav-item-active-text);
-  box-shadow:0 4px 16px rgba(255,107,138,0.3);color:var(--nav-item-active-text);font-weight:700;
-}
-.bottom-nav-toggle:active{transform:scale(0.95)}
-.bottom-nav-item{
-  display:flex;align-items:center;justify-content:center;
-  flex:1;min-width:0;
-  height:clamp(46px,8vw,58px);
-  border-radius:clamp(28px,5vw,32px);
-  padding:0 clamp(10px,2.5vw,22px);
-  transition:all var(--anim-fast);cursor:pointer;
-  touch-action:manipulation;-webkit-user-select:none;user-select:none;position:relative;
-}
-.bottom-nav-item span{
-  font-size:clamp(14px,3vw,16px);font-weight:500;color:var(--nav-item-text);
-  transition:color var(--anim-fast), font-weight var(--anim-fast);line-height:1.2;
-  white-space:nowrap;
-}
-.bottom-nav-item.active{background:var(--nav-item-active-bg)}
-.bottom-nav-item.active span{color:var(--nav-item-active-text);font-weight:700}
-.bottom-nav-item:active{transform:scale(0.95)}
 
 /* 快捷导航 - 毛玻璃 */
 .quick-nav{
@@ -300,98 +236,6 @@
 /* ===============================================
    v2.0.9 iOS 风格优化补丁（仅追加，不修改任何原有规则）
    =============================================== */
-
-/* ========== 底部导航栏优化 ========== */
-.bottom-nav-wrapper{
-  position:fixed;
-  left:0;right:0;bottom:0;
-  z-index:1001;
-  display:flex;justify-content:center;align-items:center;
-  padding:0 clamp(10px,2.5vw,16px) clamp(14px,2.5vw,18px) clamp(10px,2.5vw,16px);
-  gap:clamp(10px,2.5vw,14px);
-  width:100%;box-sizing:border-box;
-  /* v2.0.9：底部栏整体增强阴影 */
-  filter:drop-shadow(0 -2px 12px rgba(0,0,0,0.04));
-}
-.bottom-nav{
-  display:flex;justify-content:center;align-items:center;
-  background:var(--nav-glass-bg);
-  -webkit-backdrop-filter:blur(28px) saturate(200%);
-  backdrop-filter:blur(28px) saturate(200%);
-  border-radius:clamp(28px,5vw,32px);
-  padding:clamp(8px,2vw,14px) clamp(10px,2.5vw,20px);
-  height:clamp(54px,9vw,70px);
-  box-sizing:border-box;
-  /* v2.0.9：阴影层次 + 边框 */
-  box-shadow:0 6px 28px var(--nav-glass-shadow),0 0 0 0.5px var(--nav-glass-border);
-  gap:clamp(8px,2vw,16px);
-  max-width:calc(100% - clamp(20px,5vw,32px));
-  width:auto;
-  /* v2.0.9：色彩过渡 */
-  transition:background-color var(--anim-normal) var(--ease-out),
-             box-shadow var(--anim-normal) var(--ease-out);
-}
-
-.bottom-nav-toggle{
-  display:flex;justify-content:center;align-items:center;
-  width:clamp(48px,9vw,58px);height:clamp(48px,9vw,58px);
-  min-width:clamp(48px,9vw,58px);
-  border-radius:clamp(28px,5vw,32px);
-  background:var(--nav-glass-bg);
-  -webkit-backdrop-filter:blur(28px) saturate(200%);
-  backdrop-filter:blur(28px) saturate(200%);
-  border:1px solid var(--nav-glass-border);
-  cursor:pointer;
-  touch-action:manipulation;
-  /* v2.0.9：增强反馈 */
-  transition:all var(--anim-fast) var(--ease-out);
-  box-shadow:0 4px 14px var(--nav-glass-shadow);
-  font-size:clamp(13px,2.8vw,15px);
-  font-weight:var(--fw-semibold);
-  color:var(--nav-item-text);
-  padding:0;font-family:inherit;
-  box-sizing:border-box;
-  -webkit-tap-highlight-color:transparent;
-}
-.bottom-nav-toggle.active{
-  background:var(--nav-item-active-bg);
-  border-color:var(--nav-item-active-text);
-  box-shadow:0 4px 16px rgba(255,107,138,0.30);
-  color:var(--nav-item-active-text);
-  font-weight:var(--fw-bold);
-}
-.bottom-nav-toggle:active{transform:scale(0.92)}
-.bottom-nav-item{
-  display:flex;align-items:center;justify-content:center;
-  flex:1;min-width:0;
-  height:clamp(46px,8vw,58px);
-  border-radius:clamp(28px,5vw,32px);
-  padding:0 clamp(10px,2.5vw,22px);
-  transition:all var(--anim-fast) var(--ease-out);
-  cursor:pointer;
-  touch-action:manipulation;
-  -webkit-user-select:none;user-select:none;
-  position:relative;
-  -webkit-tap-highlight-color:transparent;
-}
-.bottom-nav-item span{
-  font-size:clamp(14px,3vw,16px);
-  font-weight:var(--fw-medium);
-  color:var(--nav-item-text);
-  transition:color var(--anim-fast) var(--ease-out),
-             font-weight var(--anim-fast) var(--ease-out);
-  line-height:1.2;
-  white-space:nowrap;
-  letter-spacing:var(--letter-tight);
-}
-.bottom-nav-item.active{
-  background:var(--nav-item-active-bg);
-}
-.bottom-nav-item.active span{
-  color:var(--nav-item-active-text);
-  font-weight:var(--fw-bold);
-}
-.bottom-nav-item:active{transform:scale(0.92)}
 
 /* ========== 快捷导航 ========== */
 .quick-nav{
@@ -660,33 +504,6 @@
    Apple 标准：大表面 blur 28~32px / 不透明度 65~70% / 顶部细分割线
    =============================================== */
 
-/* ====== 底部导航栏 · 大表面毛玻璃 ====== */
-.bottom-nav{
-  /* 用 design-token 替换硬编码，深浅色自动适配 */
-  -webkit-backdrop-filter:blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));
-  backdrop-filter:blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));
-  /* 为伪元素提供定位基准 */
-  position:relative;
-  isolation:isolate;
-}
-/* Apple 标准：顶部 0.5px 细分割线（不占布局、不拦截触摸） */
-.bottom-nav::before{
-  content:"";
-  position:absolute;
-  top:0;left:12px;right:12px;
-  height:0.5px;
-  background:var(--nav-glass-top-line);
-  pointer-events:none;
-  z-index:1;
-  border-radius:0.5px;
-}
-
-/* ====== 底部切换按钮 · 小毛玻璃 ====== */
-.bottom-nav-toggle{
-  -webkit-backdrop-filter:blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));
-  backdrop-filter:blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));
-}
-
 /* ====== 快捷导航 · 中等表面毛玻璃 ====== */
 .quick-nav{
   -webkit-backdrop-filter:blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));
@@ -695,30 +512,9 @@
 
 /* ====== 低端设备降级 · 弱 blur 保性能 ====== */
 @media (max-width: 375px), (max-height: 667px) {
-  .bottom-nav{
-    -webkit-backdrop-filter:blur(calc(var(--nav-glass-blur) * 0.5)) saturate(150%);
-    backdrop-filter:blur(calc(var(--nav-glass-blur) * 0.5)) saturate(150%);
-  }
-  .bottom-nav-toggle{
-    -webkit-backdrop-filter:blur(calc(var(--nav-glass-blur) * 0.4)) saturate(150%);
-    backdrop-filter:blur(calc(var(--nav-glass-blur) * 0.4)) saturate(150%);
-  }
   .quick-nav{
     -webkit-backdrop-filter:blur(calc(var(--nav-glass-blur) * 0.4)) saturate(150%);
     backdrop-filter:blur(calc(var(--nav-glass-blur) * 0.4)) saturate(150%);
-  }
-}
-
-/* ====== 深色模式下分割线颜色自动切换 ====== */
-@media (prefers-color-scheme: dark) {
-  .bottom-nav::before{
-    /* 深色模式下分割线更亮、更明显 */
-    background:linear-gradient(to bottom, rgba(255,255,255,0.18) 0%, transparent 100%);
-  }
-}
-[data-theme="dark"]{
-  .bottom-nav::before{
-    background:linear-gradient(to bottom, rgba(255,255,255,0.18) 0%, transparent 100%);
   }
 }
 

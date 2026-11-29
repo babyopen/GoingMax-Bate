@@ -17,7 +17,6 @@ const DOM = {
   zodiacTags: document.getElementById('zodiacTags'),
   // 快捷导航
   quickNav: document.getElementById('quickNav'),
-  navToggle: document.getElementById('navToggle'),
   navTabs: document.getElementById('navTabs'),
   // 返回顶部
   backTopBtn: document.getElementById('backTopBtn')

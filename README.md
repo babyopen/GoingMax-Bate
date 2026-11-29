@@ -67,10 +67,16 @@
 │   ├── data-query.js
 │   └── filter.js
 │
-├── views/                  # 视图层
-│   ├── common/             # 通用视图（view-common / view-common-giong）
-│   ├── <页面名>/           # 每页一个子目录
-│   └── modals/             # 弹窗视图
+├── views/                  # 视图层（目录与文件名统一使用中文拼音）
+│   ├── FenXi/              # 分析页（FenXi / FenXiLiShi / FenXiQuanWeiDu / FenXiShengXiaoGuanLian）
+│   ├── TongYong/           # 通用视图（TongYong / TongYongGiong）
+│   ├── PaiChu/             # 排除页（PaiChu / BuKeNeng）
+│   ├── ZhuYe/              # 主页（ZhuYe / ZhuYeFenZu）
+│   ├── TanChuang/          # 弹窗（PiLiangTanChuang / ChongDieTanChuang）
+│   ├── WoDe/               # 我的（WoDe / ShuQian）
+│   ├── KuaiJieDaoHang/     # 快捷导航（KuaiJieDaoHang）
+│   ├── HuaDongChuangKou/   # 滑动窗口（HuaDongChuangKouLiShi）
+│   └── ShengXiao/          # 生肖页（TuiJian / ZhuTui / Giong / DaXiao / DanShuang / WuXing / BoSe / TongJi / ZhongJi）
 │
 ├── docs/                   # 项目文档
 │   └── 事件总线使用说明.md  # API参考

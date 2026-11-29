@@ -104,30 +104,4 @@ const BusinessBookmark = {
     }
   },
 
-  /**
-   * 书签统计（2026-11-29 新增，供「我的」窗口顶部统计卡使用）
-   * @returns {Object} { total: 书签总数, openable: 可打开数量 }
-   */
-  getStats: () => {
-    const list = BusinessBookmark.getBookmarks();
-    const openable = list.filter(function(b) {
-      return BusinessBookmark.isOpenableUrl(b.url);
-    }).length;
-    return { total: list.length, openable: openable };
-  },
-
-  /**
-   * 按关键字搜索书签（标题或 URL 包含即命中，忽略大小写）
-   * @param {string} keyword - 搜索关键字
-   * @returns {Array} 匹配的书签数组
-   */
-  searchBookmarks: (keyword) => {
-    const kw = String(keyword || '').trim().toLowerCase();
-    const list = BusinessBookmark.getBookmarks();
-    if (!kw) return list;
-    return list.filter(function(b) {
-      return String(b.title || '').toLowerCase().indexOf(kw) >= 0 ||
-             String(b.url || '').toLowerCase().indexOf(kw) >= 0;
-    });
-  }
 };
