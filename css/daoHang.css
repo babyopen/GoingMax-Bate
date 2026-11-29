@@ -7,11 +7,13 @@
 
 /* ========== 主题变量：自适应浅色 / 深色 ========== */
 :root{
-  --dock-bar-bg:linear-gradient(180deg, #FFFFFF, #F2F2F6);
-  --dock-bar-inset:inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(0,0,0,.06);
-  --dock-bar-shadow:0 10px 30px rgba(0,0,0,.12);
-  --dock-well-bg:#E6E6EB;
-  --dock-well-shadow:inset 0 2px 6px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.04);
+  --dock-bar-bg:rgba(255,255,255,.52);
+  --dock-bar-inset:inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 .5px rgba(255,255,255,.65);
+  --dock-bar-shadow:0 10px 30px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.06);
+  --dock-well-bg:rgba(255,255,255,.78);
+  --dock-well-shadow:inset 0 1px 2px rgba(0,0,0,.08), 0 0 0 .5px rgba(255,255,255,.7);
+  --dock-blur:blur(22px) saturate(180%);
+  --dock-gloss:linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0) 45%, rgba(255,255,255,.16));
   --dock-text:#3A3A3C;
   --dock-accent:#0065DB;
   --dock-icon-line:#FFFFFF;
@@ -20,11 +22,13 @@
 }
 @media (prefers-color-scheme:dark){
   :root{
-    --dock-bar-bg:linear-gradient(180deg, #303337, #27292C);
-    --dock-bar-inset:inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(255,255,255,.06);
-    --dock-bar-shadow:0 10px 30px rgba(0,0,0,.55);
-    --dock-well-bg:#131517;
-    --dock-well-shadow:inset 0 2px 6px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.07);
+    --dock-bar-bg:rgba(44,46,50,.5);
+    --dock-bar-inset:inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 .5px rgba(255,255,255,.1);
+    --dock-bar-shadow:0 12px 32px rgba(0,0,0,.5);
+    --dock-well-bg:rgba(255,255,255,.13);
+    --dock-well-shadow:inset 0 1px 2px rgba(0,0,0,.35), 0 0 0 .5px rgba(255,255,255,.12);
+    --dock-blur:blur(22px) saturate(160%);
+    --dock-gloss:linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0) 45%, rgba(255,255,255,.06));
     --dock-text:#F7FBFF;
     --dock-accent:#3D6F8E;
     --dock-icon-line:#2A2D30;
@@ -33,11 +37,13 @@
   }
 }
 [data-theme="dark"]{
-  --dock-bar-bg:linear-gradient(180deg, #303337, #27292C);
-  --dock-bar-inset:inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(255,255,255,.06);
-  --dock-bar-shadow:0 10px 30px rgba(0,0,0,.55);
-  --dock-well-bg:#131517;
-  --dock-well-shadow:inset 0 2px 6px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.07);
+  --dock-bar-bg:rgba(44,46,50,.5);
+  --dock-bar-inset:inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 .5px rgba(255,255,255,.1);
+  --dock-bar-shadow:0 12px 32px rgba(0,0,0,.5);
+  --dock-well-bg:rgba(255,255,255,.13);
+  --dock-well-shadow:inset 0 1px 2px rgba(0,0,0,.35), 0 0 0 .5px rgba(255,255,255,.12);
+  --dock-blur:blur(22px) saturate(160%);
+  --dock-gloss:linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0) 45%, rgba(255,255,255,.06));
   --dock-text:#F7FBFF;
   --dock-accent:#3D6F8E;
   --dock-icon-line:#2A2D30;
@@ -74,7 +80,20 @@
   grid-template-columns:repeat(4, 1fr);
   background:var(--dock-bar-bg);
   box-shadow:var(--dock-bar-inset), var(--dock-bar-shadow);
+  -webkit-backdrop-filter:var(--dock-blur);
+  backdrop-filter:var(--dock-blur);
   box-sizing:border-box;
+}
+
+/* 液态玻璃光泽层 */
+.app-dock-bar::before,
+.app-dock-fab::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:var(--dock-gloss);
+  pointer-events:none;
 }
 
 /* 选中滑块 */
@@ -131,6 +150,7 @@
 
 /* 右侧圆形按钮 */
 .app-dock-fab{
+  position:relative;
   width:66px;
   height:66px;
   flex:none;
@@ -142,13 +162,17 @@
   padding:0;
   background:var(--dock-bar-bg);
   box-shadow:var(--dock-bar-inset), var(--dock-bar-shadow);
+  -webkit-backdrop-filter:var(--dock-blur);
+  backdrop-filter:var(--dock-blur);
   transition:transform .2s;
   -webkit-tap-highlight-color:transparent;
 }
 .app-dock-fab:active{transform:scale(.93)}
 .app-dock-fab svg{
-  width:34px;
-  height:34px;
+  position:relative;
+  z-index:1;
+  width:38px;
+  height:38px;
   transition:transform .6s cubic-bezier(.3, 1.4, .5, 1);
 }
 /* 圆形按钮内的球体随主题调整，浅色下用浅灰避免与白色按钮融合 */
@@ -176,7 +200,7 @@
   .app-dock{padding-bottom:calc(4px + env(safe-area-inset-bottom, 0px) * 0.4)}
   .app-dock-bar{height:58px;max-width:300px}
   .app-dock-fab{width:58px;height:58px}
-  .app-dock-fab svg{width:28px;height:28px}
+  .app-dock-fab svg{width:32px;height:32px}
   .app-dock-tab svg{width:24px;height:24px}
   .app-dock-tab{font-size:10px}
   .page-scroll .body-box{padding-bottom:calc(76px + var(--safe-bottom))}
