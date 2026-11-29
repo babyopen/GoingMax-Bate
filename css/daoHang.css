@@ -27,7 +27,7 @@
   position:relative;
   flex:1;
   max-width:340px;
-  height:62px;
+  height:66px;
   padding:6px;
   border-radius:999px;
   display:grid;
@@ -75,8 +75,8 @@
   -webkit-tap-highlight-color:transparent;
 }
 .app-dock-tab svg{
-  width:24px;
-  height:24px;
+  width:26px;
+  height:26px;
   transition:transform .35s cubic-bezier(.3, 1.5, .5, 1);
 }
 .app-dock-tab:active svg{transform:scale(.88)}
@@ -90,8 +90,8 @@
 
 /* 右侧圆形按钮 */
 .app-dock-fab{
-  width:62px;
-  height:62px;
+  width:66px;
+  height:66px;
   flex:none;
   border-radius:50%;
   border:0;
@@ -108,39 +108,39 @@
 }
 .app-dock-fab:active{transform:scale(.93)}
 .app-dock-fab svg{
-  width:32px;
-  height:32px;
+  width:34px;
+  height:34px;
   transition:transform .6s cubic-bezier(.3, 1.4, .5, 1);
 }
 .app-dock-fab.spin svg{transform:rotate(360deg)}
 
 /* 内容区底部留白：避免被更高的新导航遮挡 */
 .page-scroll .body-box{
-  padding-bottom:calc(90px + var(--safe-bottom));
+  padding-bottom:calc(94px + var(--safe-bottom));
 }
 
 /* 快捷导航栏上移，避免与新导航重叠 */
 .quick-nav{
-  bottom:calc(78px + var(--safe-bottom));
+  bottom:calc(84px + var(--safe-bottom));
 }
 
 /* 返回顶部按钮上移，避免被新导航遮挡 */
 .back-top-btn{
-  bottom:calc(78px + var(--safe-bottom));
+  bottom:calc(84px + var(--safe-bottom));
 }
 
 /* 小屏适配 */
 @media (max-width:480px){
   /* 手机端进一步贴底：安全区只保留约 40%，减少底部空白 */
   .app-dock{padding-bottom:calc(4px + env(safe-area-inset-bottom, 0px) * 0.4)}
-  .app-dock-bar{height:54px;max-width:300px}
-  .app-dock-fab{width:54px;height:54px}
-  .app-dock-fab svg{width:26px;height:26px}
-  .app-dock-tab svg{width:22px;height:22px}
+  .app-dock-bar{height:58px;max-width:300px}
+  .app-dock-fab{width:58px;height:58px}
+  .app-dock-fab svg{width:28px;height:28px}
+  .app-dock-tab svg{width:24px;height:24px}
   .app-dock-tab{font-size:10px}
-  .page-scroll .body-box{padding-bottom:calc(70px + var(--safe-bottom))}
-  .quick-nav{bottom:calc(62px + var(--safe-bottom))}
-  .back-top-btn{bottom:calc(62px + var(--safe-bottom))}
+  .page-scroll .body-box{padding-bottom:calc(76px + var(--safe-bottom))}
+  .quick-nav{bottom:calc(68px + var(--safe-bottom))}
+  .back-top-btn{bottom:calc(68px + var(--safe-bottom))}
 }
 
 /* 尊重系统减弱动态效果 */
