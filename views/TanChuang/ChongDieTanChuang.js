@@ -9,25 +9,7 @@
  * - 内部实现保持与拆分前等价（动态创建 modal、暗色模式样式、复制按钮处理等）
  */
 const ViewOverlapModal = {
-  /**
-   * 显示重叠号码弹窗
-   */
-  showOverlapModal: () => {
-    const overlapData = Business.calcOverlapNumbers();
-
-    if (overlapData.totalSchemes === 0) {
-      Toast.show('暂无保存的方案');
-      return;
-    }
-
-    if (overlapData.overlapNums.length === 0) {
-      Toast.show('没有重叠的号码');
-      return;
-    }
-
-    // 2026-06-21 架构修复：分组/排序逻辑抽到业务层（Business.groupOverlapNums）
-    const { groupedNums, sortedCounts } = Business.groupOverlapNums(overlapData.overlapNums);
-
+  _createModal: (overlapData) => {
     const modal = document.createElement('div');
     modal.id = 'overlapModal';
     modal.style.cssText = `
@@ -45,7 +27,11 @@ const ViewOverlapModal = {
       visibility: hidden;
       transition: all 0.3s ease;
     `;
-    modal.innerHTML = `
+    modal.innerHTML = ViewOverlapModal._getModalHtml(overlapData);
+    return modal;
+  },
+
+  _getModalHtml: (overlapData) => `
       <div style="
         background: #fff;
         border-radius: 12px;
@@ -60,6 +46,19 @@ const ViewOverlapModal = {
         display: flex;
         flex-direction: column;
       ">
+        ${ViewOverlapModal._getModalHeaderHtml(overlapData)}
+        <div style="
+          flex: 1;
+          overflow-y: auto;
+          padding: 8px 0;
+        ">
+          <div id="overlapContent"></div>
+        </div>
+        ${ViewOverlapModal._getModalFooterHtml()}
+      </div>
+    `,
+
+  _getModalHeaderHtml: (overlapData) => `
         <div style="
           font-size: 16px;
           font-weight: 600;
@@ -73,13 +72,9 @@ const ViewOverlapModal = {
           margin-bottom: 12px;
           text-align: center;
         ">基于${overlapData.totalSchemes}个方案计算</div>
-        <div style="
-          flex: 1;
-          overflow-y: auto;
-          padding: 8px 0;
-        ">
-          <div id="overlapContent"></div>
-        </div>
+    `,
+
+  _getModalFooterHtml: () => `
         <div style="
           display: flex;
           gap: 12px;
@@ -97,26 +92,30 @@ const ViewOverlapModal = {
             transition: background 0.2s;
           ">关闭</button>
         </div>
+    `,
+
+  _renderContent: (content, groupedNums, sortedCounts) => {
+    content.innerHTML = sortedCounts.map(count => {
+      return ViewOverlapModal._renderGroup(count, groupedNums[count]);
+    }).join('');
+  },
+
+  _renderGroup: (count, nums) => {
+    const numStr = nums.map(item => item.s).join(' ');
+    return `<div style="margin-bottom: 16px; padding: 12px; background: #f5f5f5; border-radius: 8px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <div style="font-size: 13px; font-weight: 600; color: #007aff;">${count}次 (${nums.length}个号码)</div>
+        <button class="copy-nums-btn" data-nums="${numStr}" style="padding: 4px 10px; border: none; border-radius: 4px; background: #007bff; color: #fff; font-size: 11px; cursor: pointer;">复制</button>
       </div>
-    `;
-    document.body.appendChild(modal);
+      <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+        ${nums.map(item => ViewOverlapModal._renderNumber(item)).join('')}
+      </div>
+    </div>`;
+  },
 
-    const content = modal.querySelector('#overlapContent');
-    let html = '';
-
-    sortedCounts.forEach(count => {
-      const nums = groupedNums[count];
-      const numStr = nums.map(item => item.s).join(' ');
-      html += `<div style="margin-bottom: 16px; padding: 12px; background: #f5f5f5; border-radius: 8px;">`;
-      html += `<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">`;
-      html += `<div style="font-size: 13px; font-weight: 600; color: #007aff;">${count}次 (${nums.length}个号码)</div>`;
-      html += `<button class="copy-nums-btn" data-nums="${numStr}" style="padding: 4px 10px; border: none; border-radius: 4px; background: #007bff; color: #fff; font-size: 11px; cursor: pointer;">复制</button>`;
-      html += `</div>`;
-      html += `<div style="display: flex; flex-wrap: wrap; gap: 6px;">`;
-
-      nums.forEach(item => {
-        const color = item.color === '红' ? '#ff3b30' : item.color === '蓝' ? '#007aff' : '#34c759';
-        html += `
+  _renderNumber: (item) => {
+    const color = item.color === '红' ? '#ff3b30' : item.color === '蓝' ? '#007aff' : '#34c759';
+    return `
           <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 6px; background: #fff; border-radius: 6px;">
             <div style="
               width: 24px;
@@ -133,57 +132,56 @@ const ViewOverlapModal = {
             <div style="font-size: 10px; color: #666;">${item.zodiac}</div>
           </div>
         `;
-      });
+  },
 
-      html += `</div></div>`;
-    });
-
-    content.innerHTML = html;
-
+  _showModal: (modal) => {
     setTimeout(() => {
       modal.style.opacity = '1';
       modal.style.visibility = 'visible';
       modal.querySelector('div').style.transform = 'scale(1)';
     }, 10);
+  },
 
-    const closeModal = () => {
-      modal.style.opacity = '0';
-      modal.style.visibility = 'hidden';
-      modal.querySelector('div').style.transform = 'scale(0.9)';
-      setTimeout(() => {
-        if (modal.parentNode) {
-          modal.parentNode.removeChild(modal);
-        }
-        // 修复内存泄漏：关闭时清理暗色样式（防止多次打开累积 <style> 元素）
-        const existingDarkStyle = document.getElementById('overlapModal-dark-style');
-        if (existingDarkStyle && existingDarkStyle.parentNode) {
-          existingDarkStyle.parentNode.removeChild(existingDarkStyle);
-        }
-      }, 300);
-    };
+  _closeModal: (modal) => {
+    modal.style.opacity = '0';
+    modal.style.visibility = 'hidden';
+    modal.querySelector('div').style.transform = 'scale(0.9)';
+    setTimeout(() => ViewOverlapModal._removeModal(modal), 300);
+  },
 
+  _removeModal: (modal) => {
+    if (modal.parentNode) {
+      modal.parentNode.removeChild(modal);
+    }
+    const existingDarkStyle = document.getElementById('overlapModal-dark-style');
+    if (existingDarkStyle && existingDarkStyle.parentNode) {
+      existingDarkStyle.parentNode.removeChild(existingDarkStyle);
+    }
+  },
+
+  _bindModalEvents: (modal) => {
+    const closeModal = () => ViewOverlapModal._closeModal(modal);
     modal.querySelector('#overlapCloseBtn').addEventListener('click', closeModal);
     modal.addEventListener('click', (e) => {
-      if (e.target === modal) {
-        closeModal();
-      }
+      if (e.target === modal) closeModal();
     });
-
     modal.querySelectorAll('.copy-nums-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const nums = btn.dataset.nums;
-        Utils.copyToClipboard(nums, {
-          successMsg: `已复制: ${nums}`
-        });
+        Utils.copyToClipboard(nums, { successMsg: `已复制: ${nums}` });
       });
     });
+  },
 
-    // 修复内存泄漏：若暗色样式已存在则复用（去重），避免重复创建
-    let darkStyle = document.getElementById('overlapModal-dark-style');
-    if (!darkStyle) {
-      darkStyle = document.createElement('style');
-      darkStyle.id = 'overlapModal-dark-style';
-      darkStyle.textContent = `
+  _ensureDarkStyle: () => {
+    if (document.getElementById('overlapModal-dark-style')) return;
+    const darkStyle = document.createElement('style');
+    darkStyle.id = 'overlapModal-dark-style';
+    darkStyle.textContent = ViewOverlapModal._getDarkStyle();
+    document.head.appendChild(darkStyle);
+  },
+
+  _getDarkStyle: () => `
         @media (prefers-color-scheme: dark) {
           #overlapModal > div {
             background: #1C1C1E !important;
@@ -208,9 +206,28 @@ const ViewOverlapModal = {
             background: #0A84FF !important;
           }
         }
-      `;
-      document.head.appendChild(darkStyle);
+      `,
+
+  /**
+   * 显示重叠号码弹窗
+   */
+  showOverlapModal: () => {
+    const overlapData = Business.calcOverlapNumbers();
+    if (overlapData.totalSchemes === 0) {
+      Toast.show('暂无保存的方案');
+      return;
     }
+    if (overlapData.overlapNums.length === 0) {
+      Toast.show('没有重叠的号码');
+      return;
+    }
+    const { groupedNums, sortedCounts } = Business.groupOverlapNums(overlapData.overlapNums);
+    const modal = ViewOverlapModal._createModal(overlapData);
+    document.body.appendChild(modal);
+    ViewOverlapModal._renderContent(modal.querySelector('#overlapContent'), groupedNums, sortedCounts);
+    ViewOverlapModal._showModal(modal);
+    ViewOverlapModal._bindModalEvents(modal);
+    ViewOverlapModal._ensureDarkStyle();
   }
 };
 

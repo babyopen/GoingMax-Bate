@@ -11,7 +11,6 @@
  *   - view-analysis-full.js     ：全维度分析标签页
  *   - view-analysis-zodiac.js   ：生肖关联分析标签页
  */
-// eslint-disable-next-line no-unused-vars -- 顶层模块定义，供跨文件通过 window.ViewAnalysis 引用
 const ViewAnalysis = {
 
   /**
@@ -41,34 +40,41 @@ const ViewAnalysis = {
     if(!isVisible) {
       const wrap = document.getElementById('numStatisticsTable');
       const stats = (typeof Business !== 'undefined' && Business.calcFullAnalysis) ? Business.calcFullAnalysis().numStatistics : null;
-      if(wrap && stats && stats.length) {
-        let html = '<div class="num-stat-row num-stat-head">'
-          + '<div class="num-stat-cell">号码</div>'
-          + '<div class="num-stat-cell">出现次数</div>'
-          + '<div class="num-stat-cell">出现概率</div>'
-          + '<div class="num-stat-cell">平均间隔</div>'
-          + '<div class="num-stat-cell">最大间隔</div>'
-          + '<div class="num-stat-cell">最小间隔</div>'
-          + '<div class="num-stat-cell">当前遗漏</div>'
-          + '</div>';
-        for(let i = 0; i < stats.length; i++) {
-          const ns = stats[i];
-          const colorClass = (ns.count >= 4) ? 'hot' : (ns.count >= 2) ? 'warm' : (ns.count >= 1) ? 'normal' : 'cold';
-          html += '<div class="num-stat-row num-stat-' + colorClass + '">'
-            + '<div class="num-stat-cell num-stat-num">' + ns.num + '</div>'
-            + '<div class="num-stat-cell">' + ns.count + '</div>'
-            + '<div class="num-stat-cell">' + ns.rate + '%</div>'
-            + '<div class="num-stat-cell">' + ns.avgGap + '</div>'
-            + '<div class="num-stat-cell">' + ns.maxGap + '</div>'
-            + '<div class="num-stat-cell">' + ns.minGap + '</div>'
-            + '<div class="num-stat-cell">' + ns.currentMiss + '</div>'
-            + '</div>';
-        }
-        wrap.innerHTML = html;
-      } else {
-        wrap.innerHTML = '<div class="num-stat-empty">号码统计未生成，请在控制台运行: Business.calcFullAnalysis().numStatistics 查看</div>';
-      }
+      ViewAnalysis._renderNumStatistics(wrap, stats);
     }
+  },
+
+  _renderNumStatistics: function(wrap, stats) {
+    if(wrap && stats && stats.length) {
+      let html = '<div class="num-stat-row num-stat-head">'
+        + '<div class="num-stat-cell">号码</div>'
+        + '<div class="num-stat-cell">出现次数</div>'
+        + '<div class="num-stat-cell">出现概率</div>'
+        + '<div class="num-stat-cell">平均间隔</div>'
+        + '<div class="num-stat-cell">最大间隔</div>'
+        + '<div class="num-stat-cell">最小间隔</div>'
+        + '<div class="num-stat-cell">当前遗漏</div>'
+        + '</div>';
+      stats.forEach(function(ns) {
+        html += ViewAnalysis._buildNumStatRowHtml(ns);
+      });
+      wrap.innerHTML = html;
+    } else {
+      wrap.innerHTML = '<div class="num-stat-empty">号码统计未生成，请在控制台运行: Business.calcFullAnalysis().numStatistics 查看</div>';
+    }
+  },
+
+  _buildNumStatRowHtml: function(ns) {
+    const colorClass = (ns.count >= 4) ? 'hot' : (ns.count >= 2) ? 'warm' : (ns.count >= 1) ? 'normal' : 'cold';
+    return '<div class="num-stat-row num-stat-' + colorClass + '">'
+      + '<div class="num-stat-cell num-stat-num">' + ns.num + '</div>'
+      + '<div class="num-stat-cell">' + ns.count + '</div>'
+      + '<div class="num-stat-cell">' + ns.rate + '%</div>'
+      + '<div class="num-stat-cell">' + ns.avgGap + '</div>'
+      + '<div class="num-stat-cell">' + ns.maxGap + '</div>'
+      + '<div class="num-stat-cell">' + ns.minGap + '</div>'
+      + '<div class="num-stat-cell">' + ns.currentMiss + '</div>'
+      + '</div>';
   },
 
   /**
@@ -93,11 +99,17 @@ const ViewAnalysis = {
    * @param {Object} vals
    */
   syncSelectors: function(vals) {
-    if(vals.zodiacAnalyzeSelect) { const el = document.getElementById('zodiacAnalyzeSelect'); if(el) el.value = vals.zodiacAnalyzeSelect; }
-    if(vals.zodiacCustomNum !== undefined) { const el = document.getElementById('zodiacCustomNum'); if(el) el.value = vals.zodiacCustomNum; }
-    if(vals.analyzeSelect) { const el = document.getElementById('analyzeSelect'); if(el) el.value = vals.analyzeSelect; }
-    if(vals.customNum !== undefined) { const el = document.getElementById('customNum'); if(el) el.value = vals.customNum; }
+    ViewAnalysis._syncSelectorValue('zodiacAnalyzeSelect', vals.zodiacAnalyzeSelect, false);
+    ViewAnalysis._syncSelectorValue('zodiacCustomNum', vals.zodiacCustomNum, true);
+    ViewAnalysis._syncSelectorValue('analyzeSelect', vals.analyzeSelect, false);
+    ViewAnalysis._syncSelectorValue('customNum', vals.customNum, true);
     if(vals.customNumCountVisible !== undefined) { const el = document.getElementById('customNumCount'); if(el) el.style.display = vals.customNumCountVisible ? 'inline-block' : 'none'; }
+  },
+
+  _syncSelectorValue: function(id, value, allowFalsy) {
+    if(allowFalsy ? value === undefined : !value) return;
+    const el = document.getElementById(id);
+    if(el) el.value = value;
   },
 
   /**

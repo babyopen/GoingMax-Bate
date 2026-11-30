@@ -293,11 +293,8 @@ const EventBinder = {
           Business.switchAnalysisTab(tabName);
         } else if (page === 'random') {
           Business.switchZodiacTab(tabName);
-        } else if (page === 'profile') {
+        } else if (page === 'settings') {
           EventBinder._switchProfileTab(tabName);
-        } else if (page === 'exclude') {
-          // v2.0.9 新增：主页面快捷导航里的"排除"按钮，切换到独立标签页 excludePage
-          Business.switchExcludePage();
         }
       } else if (navType === 'bookmark') {
         // 2026-08-14 新增：快捷导航栏「+书签」按钮，单击直接弹出输入框
@@ -516,6 +513,12 @@ const EventBinder = {
       else if(action === 'refreshBookmarkIframe') {
         if (typeof ViewBookmark !== 'undefined' && ViewBookmark.refreshIframe) {
           ViewBookmark.refreshIframe();
+        }
+      }
+      // 2026-11-30 新增：浏览器页 hero 卡「刷新」按钮，重新读取并渲染书签列表
+      else if(action === 'refreshBrowserBookmarks') {
+        if (typeof ViewBookmark !== 'undefined' && ViewBookmark.refreshBrowserList) {
+          ViewBookmark.refreshBrowserList();
         }
       }
       // 关闭长按菜单
@@ -1018,10 +1021,9 @@ const EventBinder = {
     if (typeof ViewProfile !== 'undefined' && ViewProfile.switchProfileTabUI) {
       ViewProfile.switchProfileTabUI(tab);
     }
-    // 2026-07-04 适配：原"使用说明"卡片已随空 card 一起移除，不再注入
-    // 保留书签管理卡片的注入（由 ViewProfile.switchProfileTabUI 内部触发）
+    // 2026-11-30：「我的」页为空白预留页，书签功能已迁移至圆形按钮的浏览器页
     // 记录『我的』页面当前子 tab（用于再次进入『我的』时恢复）
-    Storage.saveLastTab('profile', tab);
+    Storage.saveLastTab('settings', tab);
   },
 
   /**

@@ -60,81 +60,72 @@ const ViewCommonGiong = {
   renderLatestBinaryStats: function(data, config) {
     const container = document.getElementById(config.containerId);
     if (!container) return;
-
     if (!data) {
       container.innerHTML = '';
       return;
     }
+    container.innerHTML = ViewCommonGiong._renderAnalysisCard(data, config,
+      ViewCommonGiong._renderBinarySequence(data, config) +
+      ViewCommonGiong._renderBinaryStats(data, config) +
+      ViewCommonGiong._renderBinaryPatterns(data, config) +
+      ViewCommonGiong._renderBinaryTrend(data, config));
+  },
 
+  _renderAnalysisCard: function(data, config, contentHtml) {
     const p = config.classPrefix;
-    let html = '';
-    html += '<div class="' + p + '-analysis-card">';
-    html += '<div class="' + p + '-analysis-header">';
-    html += '<div class="' + p + '-analysis-title">最近' + data.period + '期' + config.title + '</div>';
-    html += '</div>';
+    return '<div class="' + p + '-analysis-card">' +
+      '<div class="' + p + '-analysis-header">' +
+      '<div class="' + p + '-analysis-title">最近' + data.period + '期' + config.title + '</div>' +
+      '</div><div class="' + p + '-analysis-content">' + contentHtml + '</div></div>';
+  },
 
-    html += '<div class="' + p + '-analysis-content">';
-
-    // 序列行
-    html += '<div class="' + p + '-sequence-row">';
-    const reversedSequence = data.sequence.slice().reverse();
-    reversedSequence.forEach(function(item) {
+  _renderBinarySequence: function(data, config) {
+    const p = config.classPrefix;
+    return '<div class="' + p + '-sequence-row">' + data.sequence.slice().reverse().map(function(item) {
       const itemClass = item[config.dataKey] === config.labelA ? config.cssClassA : config.cssClassB;
-      html += '<span class="' + p + '-seq-item ' + itemClass + '">' + item[config.dataKey] + '</span>';
-    });
-    html += '</div>';
+      return '<span class="' + p + '-seq-item ' + itemClass + '">' + item[config.dataKey] + '</span>';
+    }).join('') + '</div>';
+  },
 
-    // 统计 grid
-    html += '<div class="' + p + '-stats-grid">';
+  _renderBinaryStats: function(data, config) {
+    const p = config.classPrefix;
+    let html = '<div class="' + p + '-stats-grid">';
     html += '<div class="' + p + '-stat-item ' + config.statClassA + '">';
     html += '<div class="' + p + '-stat-label">' + config.statLabelA + '</div>';
     html += '<div class="' + p + '-stat-value">' + data[config.countKeyA] + '期</div>';
-    html += '<div class="' + p + '-stat-percent">' + data[config.percentKeyA] + '%</div>';
-    html += '</div>';
+    html += '<div class="' + p + '-stat-percent">' + data[config.percentKeyA] + '%</div></div>';
     html += '<div class="' + p + '-stat-item ' + config.statClassB + '">';
     html += '<div class="' + p + '-stat-label">' + config.statLabelB + '</div>';
     html += '<div class="' + p + '-stat-value">' + data[config.countKeyB] + '期</div>';
-    html += '<div class="' + p + '-stat-percent">' + data[config.percentKeyB] + '%</div>';
-    html += '</div>';
-    html += '</div>';
+    html += '<div class="' + p + '-stat-percent">' + data[config.percentKeyB] + '%</div></div>';
+    return html + '</div>';
+  },
 
-    // 规律特征
-    if (data.patterns && data.patterns.length > 0) {
-      html += '<div class="' + p + '-patterns-section">';
-      html += '<div class="' + p + '-patterns-title">规律特征</div>';
-      html += '<div class="' + p + '-patterns-list">';
-      data.patterns.forEach(function(pattern) {
-        const patternClass = pattern.type.indexOf('连') !== -1 ? config.patternStreakClass : config.patternAltClass;
-        html += '<div class="' + p + '-pattern-tag ' + patternClass + '">';
-        html += pattern.type;
-        if (pattern.count > 1) {
-          html += '<span class="pattern-count">' + pattern.count + '次</span>';
-        }
-        html += '</div>';
-      });
+  _renderBinaryPatterns: function(data, config) {
+    if (!data.patterns || data.patterns.length === 0) return '';
+    const p = config.classPrefix;
+    let html = '<div class="' + p + '-patterns-section"><div class="' + p + '-patterns-title">规律特征</div>';
+    html += '<div class="' + p + '-patterns-list">';
+    data.patterns.forEach(function(pattern) {
+      const patternClass = pattern.type.indexOf('连') !== -1 ? config.patternStreakClass : config.patternAltClass;
+      html += '<div class="' + p + '-pattern-tag ' + patternClass + '">' + pattern.type;
+      if (pattern.count > 1) html += '<span class="pattern-count">' + pattern.count + '次</span>';
       html += '</div>';
-      html += '</div>';
-    }
+    });
+    return html + '</div></div>';
+  },
 
-    // 趋势预测
-    if (data.trend && data.trend.prediction !== '-') {
-      const trendClass = data.trend.prediction === config.labelA ? config.trendClassA : config.trendClassB;
-      html += '<div class="' + p + '-trend-section" data-action="' + config.trendAction + '" style="cursor:pointer;transition:opacity 0.2s;" title="点击查看回测追踪">';
-      html += '<div class="' + p + '-trend-label">趋势预测 <span style="font-size:10px;opacity:0.6;">📊 点击查看</span></div>';
-      html += '<div class="' + p + '-trend-prediction">';
-      html += '<span class="trend-result ' + trendClass + '">' + data.trend.prediction + '</span>';
-      html += '<span class="trend-confidence">' + data.trend.confidence + '%可信度</span>';
-      html += '</div>';
-      if (data.trend.reason) {
-        html += '<div class="' + p + '-trend-reason">' + data.trend.reason + '</div>';
-      }
-      html += '</div>';
-    }
-
-    html += '</div>'; // analysis-content
-    html += '</div>'; // analysis-card
-
-    container.innerHTML = html;
+  _renderBinaryTrend: function(data, config) {
+    if (!data.trend || data.trend.prediction === '-') return '';
+    const p = config.classPrefix;
+    const trendClass = data.trend.prediction === config.labelA ? config.trendClassA : config.trendClassB;
+    let html = '<div class="' + p + '-trend-section" data-action="' + config.trendAction + '" style="cursor:pointer;transition:opacity 0.2s;" title="点击查看回测追踪">';
+    html += '<div class="' + p + '-trend-label">趋势预测 <span style="font-size:10px;opacity:0.6;">📊 点击查看</span></div>';
+    html += '<div class="' + p + '-trend-prediction">';
+    html += '<span class="trend-result ' + trendClass + '">' + data.trend.prediction + '</span>';
+    html += '<span class="trend-confidence">' + data.trend.confidence + '%可信度</span></div>';
+    if (data.trend.reason) html += '<div class="' + p + '-trend-reason">' + data.trend.reason + '</div>';
+    return html + '</div>';
   },
 
   // ============================================================
@@ -160,92 +151,72 @@ const ViewCommonGiong = {
   renderLatestMultiStats: function(data, config) {
     const container = document.getElementById(config.containerId);
     if (!container) return;
-
     if (!data) {
       container.innerHTML = '';
       return;
     }
+    container.innerHTML = ViewCommonGiong._renderAnalysisCard(data, config,
+      ViewCommonGiong._renderMultiSequence(data, config) +
+      ViewCommonGiong._renderMultiStats(data, config) +
+      ViewCommonGiong._renderMultiPatterns(data, config) +
+      ViewCommonGiong._renderMultiTrend(data, config));
+  },
 
+  _renderMultiSequence: function(data, config) {
     const p = config.classPrefix;
     const fallback = config.fallbackColor || config.colors[config.categories[0]];
-
-    let html = '';
-    html += '<div class="' + p + '-analysis-card">';
-    html += '<div class="' + p + '-analysis-header">';
-    html += '<div class="' + p + '-analysis-title">最近' + data.period + '期' + config.title + '</div>';
-    html += '</div>';
-
-    html += '<div class="' + p + '-analysis-content">';
-
-    // 序列行
-    html += '<div class="' + p + '-sequence-row">';
-    const reversedSequence = data.sequence.slice().reverse();
-    reversedSequence.forEach(function(item) {
+    return '<div class="' + p + '-sequence-row">' + data.sequence.slice().reverse().map(function(item) {
       const itemColor = config.colors[item[config.dataKey]] || fallback;
       const itemFg = Utils.getAccessibleTextColor(itemColor.bg);
-        html += '<span class="' + p + '-seq-item" style="background:' + itemColor.bg + ';color:' + itemFg + ';">' + item[config.dataKey] + '</span>';
-    });
-    html += '</div>';
+      return '<span class="' + p + '-seq-item" style="background:' + itemColor.bg + ';color:' + itemFg + ';">' + item[config.dataKey] + '</span>';
+    }).join('') + '</div>';
+  },
 
-    // 统计 grid
-    html += '<div class="' + p + '-stats-grid">';
+  _renderMultiStats: function(data, config) {
+    const p = config.classPrefix;
+    let html = '<div class="' + p + '-stats-grid">';
     config.categories.forEach(function(cat) {
       const count = data.count[cat] || 0;
       const percent = data.period > 0 ? Math.round((count / data.period) * 100) : 0;
       const catColor = config.colors[cat];
       html += '<div class="' + p + '-stat-item">';
       html += '<div class="' + p + '-stat-header" style="color:' + catColor.text + ';border-left:3px solid ' + catColor.text + ';">';
-      html += '<span class="' + p + '-stat-name">' + cat + '</span>';
-      html += '<span class="' + p + '-stat-count">' + count + '期</span>';
-      html += '</div>';
+      html += '<span class="' + p + '-stat-name">' + cat + '</span><span class="' + p + '-stat-count">' + count + '期</span></div>';
       html += '<div class="' + p + '-stat-bar-bg">';
-      html += '<div class="' + p + '-stat-bar-fill" style="width:' + percent + '%;background:' + catColor.bg + ';"></div>';
-      html += '</div>';
-      html += '<div class="' + p + '-stat-percent" style="color:' + catColor.text + ';">' + percent + '%</div>';
+      html += '<div class="' + p + '-stat-bar-fill" style="width:' + percent + '%;background:' + catColor.bg + ';"></div></div>';
+      html += '<div class="' + p + '-stat-percent" style="color:' + catColor.text + ';">' + percent + '%</div></div>';
+    });
+    return html + '</div>';
+  },
+
+  _renderMultiPatterns: function(data, config) {
+    if (!data.patterns || data.patterns.length === 0) return '';
+    const p = config.classPrefix;
+    let html = '<div class="' + p + '-patterns-section"><div class="' + p + '-patterns-title">规律特征</div>';
+    html += '<div class="' + p + '-patterns-list">';
+    data.patterns.forEach(function(pattern) {
+      const patternColor = config.colors[pattern.type.charAt(0)] || { bg: '#666' };
+      html += '<div class="' + p + '-pattern-tag" style="background:' + patternColor.bg + ';">' + pattern.type;
+      if (pattern.count > 1) html += '<span class="pattern-count">' + pattern.count + '次</span>';
       html += '</div>';
     });
-    html += '</div>';
+    return html + '</div></div>';
+  },
 
-    // 规律特征
-    if (data.patterns && data.patterns.length > 0) {
-      html += '<div class="' + p + '-patterns-section">';
-      html += '<div class="' + p + '-patterns-title">规律特征</div>';
-      html += '<div class="' + p + '-patterns-list">';
-      data.patterns.forEach(function(pattern) {
-        const patternCat = pattern.type.charAt(0);
-        const patternColor = config.colors[patternCat] || { bg: '#666' };
-        html += '<div class="' + p + '-pattern-tag" style="background:' + patternColor.bg + ';">';
-        html += pattern.type;
-        if (pattern.count > 1) {
-          html += '<span class="pattern-count">' + pattern.count + '次</span>';
-        }
-        html += '</div>';
-      });
-      html += '</div>';
-      html += '</div>';
-    }
-
-    // 趋势预测
-    if (data.trend && data.trend.prediction !== '-') {
-      const predCat = data.trend.prediction;
-      const predColor = config.colors[predCat] || fallback;
-      html += '<div class="' + p + '-trend-section" data-action="' + config.trendAction + '" style="cursor:pointer;transition:opacity 0.2s;" title="点击查看回测追踪">';
-      html += '<div class="' + p + '-trend-label">趋势预测 <span style="font-size:10px;opacity:0.6;">📊 点击查看</span></div>';
-      html += '<div class="' + p + '-trend-prediction">';
-      const predFg = Utils.getAccessibleTextColor('#FFD700');
-      html += '<span class="trend-result" style="background:' + predColor.bg + ';font-size:18px;font-weight:700;padding:4px 16px;border-radius:6px;color:' + predFg + ';">' + predCat + '</span>';
-      html += '<span class="trend-confidence">' + data.trend.confidence + '%可信度</span>';
-      html += '</div>';
-      if (data.trend.reason) {
-        html += '<div class="' + p + '-trend-reason">' + data.trend.reason + '</div>';
-      }
-      html += '</div>';
-    }
-
-    html += '</div>'; // analysis-content
-    html += '</div>'; // analysis-card
-
-    container.innerHTML = html;
+  _renderMultiTrend: function(data, config) {
+    if (!data.trend || data.trend.prediction === '-') return '';
+    const p = config.classPrefix;
+    const predCat = data.trend.prediction;
+    const fallback = config.fallbackColor || config.colors[config.categories[0]];
+    const predColor = config.colors[predCat] || fallback;
+    const predFg = Utils.getAccessibleTextColor('#FFD700');
+    let html = '<div class="' + p + '-trend-section" data-action="' + config.trendAction + '" style="cursor:pointer;transition:opacity 0.2s;" title="点击查看回测追踪">';
+    html += '<div class="' + p + '-trend-label">趋势预测 <span style="font-size:10px;opacity:0.6;">📊 点击查看</span></div>';
+    html += '<div class="' + p + '-trend-prediction">';
+    html += '<span class="trend-result" style="background:' + predColor.bg + ';font-size:18px;font-weight:700;padding:4px 16px;border-radius:6px;color:' + predFg + ';">' + predCat + '</span>';
+    html += '<span class="trend-confidence">' + data.trend.confidence + '%可信度</span></div>';
+    if (data.trend.reason) html += '<div class="' + p + '-trend-reason">' + data.trend.reason + '</div>';
+    return html + '</div>';
   },
 
   // ============================================================

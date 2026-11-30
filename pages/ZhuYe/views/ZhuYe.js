@@ -20,13 +20,22 @@ const ViewFilter = {
    * @param {number} index - 导航索引 (0=筛选,1=机选,2=分析,3=我的)
    */
   switchBottomNavUI: (index) => {
+    ViewFilter._syncDockAndPages(index);
+    ViewFilter._leaveBrowserPage();
+    ViewFilter._resetProfilePage(index);
+    ViewFilter._syncTopAndBody(index);
+    ViewFilter._syncQuickNavVisibility(index);
+    ViewFilter._refreshQuickNavForIndex(index);
+  },
+
+  _syncDockAndPages: (index) => {
     document.querySelectorAll('.app-dock-tab').forEach(function(el, i) {
       el.setAttribute('aria-selected', i === index ? 'true' : 'false');
     });
     const dock = document.getElementById('appDock');
     if (dock) dock.style.setProperty('--dock-i', index);
 
-    const pages = ['filterPage', 'analysisPage', 'randomPage', 'profilePage', 'excludePage'];
+    const pages = ['filterPage', 'analysisPage', 'randomPage', 'settingsPage'];
     pages.forEach(function(pageId, i) {
       const pageEl = document.getElementById(pageId);
       if(pageEl) {
@@ -34,26 +43,32 @@ const ViewFilter = {
         pageEl.classList.toggle('active', i === index);
       }
     });
+  },
 
+  _leaveBrowserPage: () => {
     // 离开独立「指南针」页面（任何底部导航切换都会隐藏它）
-    // 2026-11-30 新增
     const browserPage = document.getElementById('browserPage');
     if (browserPage) browserPage.style.display = 'none';
-
-    // 「我的」页重建为纯空白页：隐藏 tab 行并清空全部内容（含书签 iframe 容器）
-    // 2026-11-30 调整：移除该页所有现有功能
-    if (index === 3) {
-      const profileTabRow = document.querySelector('#profilePage .zodiac-tab-row');
-      if (profileTabRow) profileTabRow.style.display = 'none';
-      if (typeof ViewBookmark !== 'undefined' && ViewBookmark.closeIframe) {
-        ViewBookmark.closeIframe();
-      }
-      const minePanel = document.getElementById('profileMinePanel');
-      if (minePanel) {
-        minePanel.innerHTML = '';
-      }
+    // 离开浏览器页时关闭内嵌 iframe（fixed 容器，避免残留覆盖其它页面）
+    if (typeof ViewBookmark !== 'undefined' && ViewBookmark.closeIframe) {
+      ViewBookmark.closeIframe();
     }
+  },
 
+  _resetProfilePage: (index) => {
+    if (index !== 3) return;
+    const profileTabRow = document.querySelector('#settingsPage .zodiac-tab-row');
+    if (profileTabRow) profileTabRow.style.display = 'none';
+    if (typeof ViewBookmark !== 'undefined' && ViewBookmark.closeIframe) {
+      ViewBookmark.closeIframe();
+    }
+    const minePanel = document.getElementById('profileMinePanel');
+    if (minePanel) {
+      minePanel.innerHTML = '';
+    }
+  },
+
+  _syncTopAndBody: (index) => {
     const topBox = document.getElementById('topBox');
     if(topBox) {
       topBox.style.display = index === 0 ? 'block' : 'none';
@@ -67,16 +82,21 @@ const ViewFilter = {
         bodyBox.style.marginTop = 'calc(12px + var(--safe-top))';
       }
     }
+  },
 
+  _syncQuickNavVisibility: (index) => {
     const quickNav = document.getElementById('quickNav');
     if(quickNav) {
-      if (index === 0 || index === 1 || index === 2 || index === 3) {
+      if (index === 0 || index === 1 || index === 2) {
         quickNav.style.display = 'block';
       } else {
+        // 「我的」（index 3）为空白预留页，不显示快捷导航
         quickNav.style.display = 'none';
       }
     }
+  },
 
+  _refreshQuickNavForIndex: (index) => {
     if (index === 0) {
       ViewFilter.refreshQuickNav('filter');
     } else if (index === 1) {
@@ -84,7 +104,7 @@ const ViewFilter = {
     } else if (index === 2) {
       ViewFilter.refreshQuickNav('random');
     } else if (index === 3) {
-      ViewFilter.refreshQuickNav('profile');
+      ViewFilter.refreshQuickNav('settings');
     } else {
       const navTabs = document.getElementById('navTabs');
       if (navTabs) navTabs.innerHTML = '';
@@ -99,6 +119,23 @@ const ViewFilter = {
     const bodyBox = document.querySelector('.body-box');
     if (!bodyBox) return;
 
+    const page = ViewFilter._ensureBrowserPage(bodyBox);
+
+    // 隐藏底部导航对应的 5 个页面
+    ['filterPage', 'analysisPage', 'randomPage', 'settingsPage'].forEach(function(id) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+    page.style.display = 'block';
+
+    // 渲染书签功能（列表 / 添加 / 内嵌 iframe 浏览）
+    if (typeof ViewBookmark !== 'undefined' && ViewBookmark.renderBrowserPage) {
+      ViewBookmark.renderBrowserPage(page);
+    }
+    ViewFilter._hideBrowserPageChrome(bodyBox);
+  },
+
+  _ensureBrowserPage: (bodyBox) => {
     let page = document.getElementById('browserPage');
     if (!page) {
       page = document.createElement('div');
@@ -107,14 +144,10 @@ const ViewFilter = {
       page.style.display = 'none';
       bodyBox.appendChild(page);
     }
+    return page;
+  },
 
-    // 隐藏底部导航对应的 5 个页面
-    ['filterPage', 'analysisPage', 'randomPage', 'profilePage', 'excludePage'].forEach(function(id) {
-      const el = document.getElementById(id);
-      if (el) el.style.display = 'none';
-    });
-    page.style.display = 'block';
-
+  _hideBrowserPageChrome: (bodyBox) => {
     // 与其它非主页一致：隐藏顶部结果条、调整内容区上边距
     const topBox = document.getElementById('topBox');
     if (topBox) topBox.style.display = 'none';

@@ -739,11 +739,11 @@
     <div class="disclaimer">仅供娱乐，非投注建议</div>
   </div>
 
-  <!-- 我的页面 -->
-  <div class="page" id="profilePage" style="display:none">
+  <!-- 设置页面 -->
+  <div class="page" id="settingsPage" style="display:none">
     <!-- Tab按钮 -->
     <div class="zodiac-tab-row">
-      <button class="zodiac-tab-btn active" data-profile-tab="mine">我的</button>
+      <button class="zodiac-tab-btn active" data-profile-tab="mine">设置</button>
     </div>
     <!-- 我的面板 -->
     <!-- 2026-07-04 移除原空 card 容器（"我的" 标题 + 空 card-body），改由 ViewBookmark 动态注入书签管理卡片 -->
@@ -753,18 +753,6 @@
 </div>
 
 <!-- v2.0.9 新增：排除页（独立标签页，入口在主页面快捷导航） -->
-<!-- 内容暂时为空，后续在此页面内部扩展排除功能（号码排除 / 多维排除 / 智能排除） -->
-<div class="page" id="excludePage" style="display:none">
-  <div class="card">
-    <div class="card-header">
-      <h2>排除</h2>
-    </div>
-    <div class="card-body">
-      <p style="text-align:center;color:var(--text-secondary);padding:60px 20px;">功能即将上线</p>
-    </div>
-  </div>
-</div>
-
 <!-- 快捷导航 -->
 <div class="quick-nav collapsed" id="quickNav" role="navigation" aria-label="模块快捷导航">
   <div class="nav-tabs" id="navTabs" style="display:none" role="tablist">
@@ -802,12 +790,12 @@
       <svg viewBox="0 0 32 32" fill="currentColor"><path d="M3 8.5A3.5 3.5 0 0 1 6.5 5H12c1 0 1.6.5 2.2 1.2L15.5 7.5h10A3.5 3.5 0 0 1 29 11v13.5a3.5 3.5 0 0 1-3.5 3.5h-19A3.5 3.5 0 0 1 3 24.5z"/><path d="M3.5 11.5h25" stroke="#2a2d30" stroke-width="1.8"/></svg>
       资料
     </button>
-    <button class="app-dock-tab" role="tab" aria-selected="false" data-action="switchBottomNav" data-index="3" aria-label="我的">
+    <button class="app-dock-tab" role="tab" aria-selected="false" data-action="switchBottomNav" data-index="3" aria-label="设置">
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor"><circle cx="16" cy="16" r="7" stroke-width="5.5"/><circle cx="16" cy="16" r="10.5" stroke-width="4.5" stroke-dasharray="4.1 4.1"/></svg>
-      我的
+      设置
     </button>
   </nav>
-  <button class="app-dock-fab" id="appDockFab" data-action="openBrowserPage" aria-label="发现">
+  <button class="app-dock-fab" id="appDockFab" data-action="openBrowserPage" aria-label="浏览">
     <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="16" fill="#f7fbff"/><path d="M29 15 24.5 24.5 15 29l4.5-9.5z" fill="#2a2d30"/><circle cx="22" cy="22" r="1.8" fill="#f7fbff"/></svg>
   </button>
 </div>
@@ -879,9 +867,9 @@
 <!-- 事件总线（2026-06-30 新增：解耦核心层与平台层） -->
 <script src="business/main/business-event-bus.js"></script>
 <!-- 业务层模块化拆分（v2.0.9 新增） -->
-<script src="business/exclude/business-exclude.js"></script>
-<script src="business/analysis/business-analysis.js"></script>
-<script src="business/filter/business-filter.js"></script>
+<script src="pages/ZhuYe/business/business-exclude.js"></script>
+<script src="pages/GuangBo/business/business-analysis.js"></script>
+<script src="pages/ZhuYe/business/business-filter.js"></script>
 <!-- 视图辅助工具（v2.0.9 新增：从视图层抽取业务计算） -->
 <script src="business/main/business-view-helper.js"></script>
 <!-- 视图层通用工具 - Giong 综合分析（2026-06-24 新增） -->
@@ -891,58 +879,58 @@
 <script src="business/main/business-cross-exclusion.js"></script>
 <script src="business/main/business-main.js"></script>
 <!-- 2026-07-04 新增：用户书签业务层（依赖 state/storage/utils） -->
-<script src="business/bookmark/business-bookmark.js"></script>
+<script src="pages/LiuLan/business/business-bookmark.js"></script>
 <!-- 方案分组管理（2026-06-20 新增，依赖 business-main.js 之后挂载到 Business 命名空间） -->
-<script src="business/filter/business-filter-group.js"></script>
+<script src="pages/ZhuYe/business/business-filter-group.js"></script>
 <!-- 生肖预测（门面 + 5 个子模块，2026-06-05 按文件夹整理到 business/zodiac/） -->
-<script src="business/zodiac/business-zodiac-prediction.js"></script>
+<script src="pages/ZiLiao/business/business-zodiac-prediction.js"></script>
 <!-- 兼容路径：business-zodiac-prediction.js 拆分出的子模块（2026-06-05），自动挂载到 ZodiacPrediction 上 -->
 <!-- 子模块按依赖顺序加载：scores → miss → zones → stats → backtest -->
-<script src="business/zodiac/business-zodiac-scores.js"></script>
-<script src="business/zodiac/business-zodiac-miss.js"></script>
-<script src="business/zodiac/business-zodiac-zones.js"></script>
-<script src="business/zodiac/business-zodiac-stats.js"></script>
-<script src="business/zodiac/business-zodiac-backtest.js"></script>
+<script src="pages/ZiLiao/business/business-zodiac-scores.js"></script>
+<script src="pages/ZiLiao/business/business-zodiac-miss.js"></script>
+<script src="pages/ZiLiao/business/business-zodiac-zones.js"></script>
+<script src="pages/ZiLiao/business/business-zodiac-stats.js"></script>
+<script src="pages/ZiLiao/business/business-zodiac-backtest.js"></script>
 <!-- TongJi 资料页统计（2026-06-20 新增） -->
-<script src="business/zodiac/business-zodiac-tongji.js"></script>
-<script src="business/ultimate/business-ultimate.js"></script>
-<script src="business/giong/business-giong.js"></script>
+<script src="pages/ZiLiao/business/business-zodiac-tongji.js"></script>
+<script src="pages/ZiLiao/business/business-ultimate.js"></script>
+<script src="pages/ZiLiao/business/business-giong.js"></script>
 <!-- 滑动窗口（2026-06-05 整理到 business/sliding-window/） -->
-<script src="business/sliding-window/business-sliding-window.js"></script>
-<script src="business/sliding-window/business-sliding-window-history.js"></script>
-<script src="views/HuaDongChuangKou/HuaDongChuangKouLiShi.js"></script>
+<script src="pages/ZiLiao/business/business-sliding-window.js"></script>
+<script src="pages/ZiLiao/business/business-sliding-window-history.js"></script>
+<script src="pages/ZiLiao/views/HuaDongChuangKouLiShi.js"></script>
 
 <!-- 视图层 -->
 
 <script src="views/TongYong/TongYong.js"></script>
-    <script src="views/ZhuYe/ZhuYe.js"></script>
+    <script src="pages/ZhuYe/views/ZhuYe.js"></script>
     <!-- 方案分组视图（2026-06-20 新增） -->
-    <script src="views/ZhuYe/ZhuYeFenZu.js"></script>
+    <script src="pages/ZhuYe/views/ZhuYeFenZu.js"></script>
 <!-- 兼容路径：view-filter.js 拆分出的子模块（2026-06-05），自动挂载到 ViewFilter 上 -->
 <!-- 弹窗视图子模块（2026-06-05 整理到 views/TanChuang/） -->
 <script src="views/TanChuang/PiLiangTanChuang.js"></script>
 <script src="views/KuaiJieDaoHang/KuaiJieDaoHang.js"></script>
 <script src="views/TanChuang/ChongDieTanChuang.js"></script>
 <!-- v2.0.9 新增：排除页视图（独立标签页） -->
-<script src="views/PaiChu/PaiChu.js"></script>
-<script src="views/FenXi/FenXi.js"></script>
+<script src="pages/ZiLiao/views/PaiChu.js"></script>
+<script src="pages/GuangBo/views/FenXi.js"></script>
 <!-- 分析页标签页子模块（2026-06-09 整理到 views/FenXi/） -->
-<script src="views/FenXi/FenXiLiShi.js"></script>
-<script src="views/FenXi/FenXiQuanWeiDu.js"></script>
-<script src="views/FenXi/FenXiShengXiaoGuanLian.js"></script>
-<script src="views/ShengXiao/TuiJian.js"></script>
-<script src="views/ShengXiao/ZhuTui.js"></script>
-<script src="views/ShengXiao/Giong.js"></script>
+<script src="pages/GuangBo/views/FenXiLiShi.js"></script>
+<script src="pages/GuangBo/views/FenXiQuanWeiDu.js"></script>
+<script src="pages/GuangBo/views/FenXiShengXiaoGuanLian.js"></script>
+<script src="pages/ZiLiao/views/TuiJian.js"></script>
+<script src="pages/ZiLiao/views/ZhuTui.js"></script>
+<script src="pages/ZiLiao/views/Giong.js"></script>
 <!-- Giong 综合分析子标签页（2026-06-09 拆分） -->
-<script src="views/ShengXiao/DaXiao.js"></script>
-<script src="views/ShengXiao/DanShuang.js"></script>
-<script src="views/ShengXiao/WuXing.js"></script>
-<script src="views/ShengXiao/BoSe.js"></script>
-<script src="views/ShengXiao/ZhongJi.js"></script>
-<script src="views/WoDe/WoDe.js"></script>
+<script src="pages/ZiLiao/views/DaXiao.js"></script>
+<script src="pages/ZiLiao/views/DanShuang.js"></script>
+<script src="pages/ZiLiao/views/WuXing.js"></script>
+<script src="pages/ZiLiao/views/BoSe.js"></script>
+<script src="pages/ZiLiao/views/ZhongJi.js"></script>
+<script src="pages/SheZhi/views/WoDe.js"></script>
 <!-- 2026-07-04 新增：书签视图层（依赖 view-profile 与 business-bookmark） -->
-<script src="views/WoDe/ShuQian.js"></script>
-<script src="views/ShengXiao/TongJi.js"></script>
+<script src="pages/LiuLan/views/ShuQian.js"></script>
+<script src="pages/ZiLiao/views/TongJi.js"></script>
 
 <!-- 事件层：统一事件委托 -->
 <script src="event.js"></script>

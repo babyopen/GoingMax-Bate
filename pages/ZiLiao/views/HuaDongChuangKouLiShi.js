@@ -9,7 +9,6 @@
  *
  * 禁止业务计算（仅渲染）
  */
-// eslint-disable-next-line no-unused-vars -- 顶层模块定义，供跨文件通过 window.ViewSlidingWindowHistory 引用
 const ViewSlidingWindowHistory = {
 
   /**
@@ -117,60 +116,51 @@ const ViewSlidingWindowHistory = {
 
     const hitRateStyle = stats.hitRate >= 80 ? 'color:#30D158;' : (stats.hitRate >= 50 ? 'color:#FF9F0A;' : 'color:#FF453A;');
     const top3Style = stats.top3Rate >= 50 ? 'color:#30D158;' : (stats.top3Rate >= 30 ? 'color:#FF9F0A;' : 'color:var(--sub-text);');
-
     let html = '<div class="sw-stats-grid">';
-
-    // 回测命中率
-    html += '<div class="sw-stat-item">';
-    html += '<div class="sw-stat-label">回测命中率</div>';
-    html += '<div class="sw-stat-value" style="' + hitRateStyle + '">' + stats.hitRate.toFixed(1) + '%</div>';
-    html += '<div class="sw-stat-sub">命中' + stats.hit + ' / 回测' + stats.total + '</div>';
+    html += this._renderBacktestStatItem('回测命中率', stats.hitRate.toFixed(1) + '%', '命中' + stats.hit + ' / 回测' + stats.total, hitRateStyle);
+    html += this._renderBacktestStatItem('前三命中率', stats.top3Rate.toFixed(1) + '%', '第1/2/3名命中合计', top3Style);
+    html += this._renderBacktestStatItem('首选命中率', stats.firstRankRate.toFixed(1) + '%', '第1名命中 ' + (stats.rankStats[1] || 0) + ' 次');
+    html += this._renderBacktestStatItem('最大连续命中', stats.maxConsecutiveHit + '期', '回测期最长连胜');
     html += '</div>';
-
-    // 前三命中率
-    html += '<div class="sw-stat-item">';
-    html += '<div class="sw-stat-label">前三命中率</div>';
-    html += '<div class="sw-stat-value" style="' + top3Style + '">' + stats.top3Rate.toFixed(1) + '%</div>';
-    html += '<div class="sw-stat-sub">第1/2/3名命中合计</div>';
-    html += '</div>';
-
-    // 第一名命中率
-    html += '<div class="sw-stat-item">';
-    html += '<div class="sw-stat-label">首选命中率</div>';
-    html += '<div class="sw-stat-value">' + stats.firstRankRate.toFixed(1) + '%</div>';
-    html += '<div class="sw-stat-sub">第1名命中 ' + (stats.rankStats[1] || 0) + ' 次</div>';
-    html += '</div>';
-
-    // 最大连续命中
-    html += '<div class="sw-stat-item">';
-    html += '<div class="sw-stat-label">最大连续命中</div>';
-    html += '<div class="sw-stat-value">' + stats.maxConsecutiveHit + '期</div>';
-    html += '<div class="sw-stat-sub">回测期最长连胜</div>';
-    html += '</div>';
-
-    html += '</div>';
-
-    // 排名分布柱状图
-    if (stats.total > 0) {
-      html += '<div class="sw-rank-distribution">';
-      html += '<div class="sw-rank-dist-title">回测排名分布</div>';
-      html += '<div class="sw-rank-bars">';
-      const maxRank = Math.max(1, stats.rankStats[1] || 0, stats.rankStats[2] || 0, stats.rankStats[3] || 0, stats.rankStats[4] || 0, stats.rankStats[5] || 0, stats.rankStats[6] || 0);
-      for (let r = 1; r <= 6; r++) {
-        const count = stats.rankStats[r] || 0;
-        const pct = stats.total > 0 ? (count / stats.total * 100).toFixed(0) : '0';
-        const barHeight = Math.max(18, (count / maxRank * 100));
-        const barColor = r <= 3 ? '#30D158' : (r <= 4 ? '#FF9F0A' : 'var(--sub-text)');
-        html += '<div class="sw-rank-bar-item">';
-        html += '<div class="sw-rank-bar-count">' + count + '</div>';
-        html += '<div class="sw-rank-bar-track"><div class="sw-rank-bar-fill" style="height:' + barHeight + '%;background:' + barColor + ';"><span class="sw-rank-bar-pct">' + pct + '%</span></div></div>';
-        html += '<div class="sw-rank-bar-label">第' + r + '名</div>';
-        html += '</div>';
-      }
-      html += '</div></div>';
-    }
-
+    html += this._renderRankDistribution(stats);
     container.innerHTML = html;
+  },
+
+  _renderBacktestStatItem: function(label, value, sub, style) {
+    const styleAttr = style ? ' style="' + style + '"' : '';
+    let html = '<div class="sw-stat-item">';
+    html += '<div class="sw-stat-label">' + label + '</div>';
+    html += '<div class="sw-stat-value"' + styleAttr + '>' + value + '</div>';
+    html += '<div class="sw-stat-sub">' + sub + '</div>';
+    return html + '</div>';
+  },
+
+  _getMaxRank: function(rankStats) {
+    return Math.max(1, rankStats[1] || 0, rankStats[2] || 0, rankStats[3] || 0, rankStats[4] || 0, rankStats[5] || 0, rankStats[6] || 0);
+  },
+
+  _renderRankDistribution: function(stats) {
+    if (!(stats.total > 0)) return '';
+    let html = '<div class="sw-rank-distribution">';
+    html += '<div class="sw-rank-dist-title">回测排名分布</div>';
+    html += '<div class="sw-rank-bars">';
+    const maxRank = this._getMaxRank(stats.rankStats);
+    for (let r = 1; r <= 6; r++) {
+      html += this._renderRankBar(stats, r, maxRank);
+    }
+    return html + '</div></div>';
+  },
+
+  _renderRankBar: function(stats, r, maxRank) {
+    const count = stats.rankStats[r] || 0;
+    const pct = stats.total > 0 ? (count / stats.total * 100).toFixed(0) : '0';
+    const barHeight = Math.max(18, (count / maxRank * 100));
+    const barColor = r <= 3 ? '#30D158' : (r <= 4 ? '#FF9F0A' : 'var(--sub-text)');
+    let html = '<div class="sw-rank-bar-item">';
+    html += '<div class="sw-rank-bar-count">' + count + '</div>';
+    html += '<div class="sw-rank-bar-track"><div class="sw-rank-bar-fill" style="height:' + barHeight + '%;background:' + barColor + ';"><span class="sw-rank-bar-pct">' + pct + '%</span></div></div>';
+    html += '<div class="sw-rank-bar-label">第' + r + '名</div>';
+    return html + '</div>';
   },
 
   /**
@@ -215,20 +205,7 @@ const ViewSlidingWindowHistory = {
     }
 
     // 高亮命中的生肖 + 标注降权生肖（视觉：命中优先 > 降权其次）
-    let top6Html;
-    if (isHit && rec.hitRank >= 1 && rec.hitRank <= rec.candidates.length) {
-      const hitIdx = rec.hitRank - 1;
-      top6Html = rec.candidates.map(function(z, i) {
-        if (i === hitIdx) return '<span class="backtest-record-zodiac-hit">' + z + '</span>';
-        if (downweightedSet[z]) return '<span class="backtest-record-zodiac-down" title="Rule2 软降权 ×' + (rec.crossExclusion.downweightFactor || 0) + '">' + z + '</span>';
-        return z;
-      }).join('');
-    } else {
-      top6Html = (rec.candidates || []).map(function(z) {
-        if (downweightedSet[z]) return '<span class="backtest-record-zodiac-down" title="Rule2 软降权 ×' + (rec.crossExclusion.downweightFactor || 0) + '">' + z + '</span>';
-        return z;
-      }).join('');
-    }
+    const top6Html = this._renderBacktestCandidates(rec, isHit, downweightedSet);
 
     // 实际特码数字格式化（如 2 → "02"）
     const actualNumRaw = rec.actualTe !== undefined ? rec.actualTe : (rec.actualNumber !== undefined ? rec.actualNumber : '');
@@ -240,6 +217,25 @@ const ViewSlidingWindowHistory = {
     html += '<span class="backtest-record-result">开:<b>' + rec.actualZodiac + '</b>' + actualNum + '<span class="backtest-record-hittext">' + hitText + '</span></span>';
     html += '</div>';
     return html;
+  },
+
+  _renderBacktestCandidates: function(rec, isHit, downweightedSet) {
+    if (isHit && rec.hitRank >= 1 && rec.hitRank <= rec.candidates.length) {
+      const hitIdx = rec.hitRank - 1;
+      return rec.candidates.map(function(z, i) {
+        if (i === hitIdx) return '<span class="backtest-record-zodiac-hit">' + z + '</span>';
+        if (downweightedSet[z]) return ViewSlidingWindowHistory._renderDownweightedZodiac(z, rec.crossExclusion);
+        return z;
+      }).join('');
+    }
+    return (rec.candidates || []).map(function(z) {
+      if (downweightedSet[z]) return ViewSlidingWindowHistory._renderDownweightedZodiac(z, rec.crossExclusion);
+      return z;
+    }).join('');
+  },
+
+  _renderDownweightedZodiac: function(zodiac, crossExclusion) {
+    return '<span class="backtest-record-zodiac-down" title="Rule2 软降权 ×' + (crossExclusion.downweightFactor || 0) + '">' + zodiac + '</span>';
   },
 
   /**

@@ -133,16 +133,17 @@ const ViewZodiacGiongColor = {
    * 综合分析-波色子标签页内容
    */
   _renderColorContent: function(colorData) {
+    const data = colorData || {};
     return ViewCommon.renderCombinedAnalysisContent({
-      sequence: colorData && colorData.sequence ? colorData.sequence : [],
+      sequence: data.sequence || [],
       typePrefix: 'cl',
       valueKey: 'color',
       colors: { '红': '#EF4444', '蓝': '#3B82F6', '绿': '#22C55E' },
       stats: colorData ? colorData.count : null,
       total: colorData ? colorData.period : 0,
-      patterns: colorData && colorData.patterns ? colorData.patterns : [],
+      patterns: data.patterns || [],
       // 2026-08-15：波色面板底部展示 Top 2 推荐（3选2），与回测一致
-      trendTop2: colorData && colorData.trendTop2 ? colorData.trendTop2 : null,
+      trendTop2: data.trendTop2 || null,
       trendAction: 'showColorBacktest'
     });
   }

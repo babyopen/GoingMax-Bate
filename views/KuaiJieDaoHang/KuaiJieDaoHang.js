@@ -26,9 +26,7 @@ const ViewQuickNav = {
       { id: 'mod-sum', label: '尾合', type: 'scroll' },
       { id: 'mod-bs', label: '大小', type: 'scroll' },
       { id: 'mod-num', label: '号码选择', type: 'scroll' },
-      { id: 'mod-exclude', label: '号码排除', type: 'scroll' },
-      // v2.0.9 新增：独立标签页入口（在主页面快捷导航，type='tab' 切换到独立 page）
-      { label: '排除', type: 'tab', page: 'exclude', tabName: '' }
+      { id: 'mod-exclude', label: '号码排除', type: 'scroll' }
     ],
     analysis: [
       { label: '历史记录', type: 'tab', page: 'analysis', tabName: 'history' },
@@ -42,76 +40,73 @@ const ViewQuickNav = {
       { label: 'Giong', type: 'tab', page: 'random', tabName: 'giong' },
       { label: 'TongJi', type: 'tab', page: 'random', tabName: 'tongji' }
     ],
-    profile: [
-      // 2026-08-14 调整：「我的」tab 已移除（用户要求），书签入口直接承担导航作用
-      { label: '+书签', type: 'bookmark', id: 'bookmarkAddBtn' }
-    ]
+    // 2026-11-30：「我的」为空白预留页，快捷导航不再提供书签入口
+    // 书签功能统一在圆形按钮的浏览器页中
+    settings: []
+  },
+
+  _getActiveTab: (pageKey) => {
+    if (pageKey === 'filter' || typeof Storage === 'undefined' || !Storage.getLastTab) return null;
+    return Storage.getLastTab(pageKey);
+  },
+
+  _createNavButton: (cfg, currentActiveTab) => {
+    const btn = document.createElement('button');
+    btn.className = 'nav-tab';
+    ViewQuickNav._setNavButtonType(btn, cfg, currentActiveTab);
+    if (cfg.type === 'bookmark') {
+      btn.innerHTML = '<i class="fa-solid fa-circle-plus"></i>';
+    } else {
+      btn.textContent = cfg.label;
+    }
+    return btn;
+  },
+
+  _setNavButtonType: (btn, cfg, currentActiveTab) => {
+    if (cfg.type === 'scroll') {
+      btn.dataset.target = cfg.id;
+      btn.dataset.navType = 'scroll';
+    } else if (cfg.type === 'tab') {
+      btn.dataset.navType = 'tab';
+      btn.dataset.page = cfg.page;
+      btn.dataset.tabName = cfg.tabName;
+      if (currentActiveTab && cfg.tabName === currentActiveTab) {
+        btn.classList.add('active');
+      }
+    } else if (cfg.type === 'bookmark') {
+      btn.dataset.navType = 'bookmark';
+      btn.id = cfg.id || 'bookmarkAddBtn';
+      ViewQuickNav._styleBookmarkNavButton(btn);
+    }
+  },
+
+  _styleBookmarkNavButton: (btn) => {
+    btn.setAttribute('title', '添加书签');
+    btn.setAttribute('aria-label', '添加书签');
+    btn.style.padding = '8px 12px';
+    btn.style.minWidth = '40px';
+    btn.style.display = 'inline-flex';
+    btn.style.alignItems = 'center';
+    btn.style.justifyContent = 'center';
+    btn.style.fontSize = '14px';
   },
 
   /**
    * 刷新快捷导航栏内容（根据当前页面）
-   * @param {string} pageKey - 'filter', 'analysis', 'random', 'profile'
+   * @param {string} pageKey - 'filter', 'analysis', 'random', 'settings'
    */
   refreshQuickNav: (pageKey) => {
     const navTabs = document.getElementById('navTabs');
     if (!navTabs) return;
     const configs = ViewFilter._navConfigs[pageKey];
     if (!configs) return;
-
-    // 读取当前激活的子 tab（用于高亮快捷导航按钮）
-    // 仅 analysis/random/profile 需要高亮（filter 页面是滚动定位类型不需要）
-    let currentActiveTab = null;
-    if (pageKey !== 'filter' && typeof Storage !== 'undefined' && Storage.getLastTab) {
-      currentActiveTab = Storage.getLastTab(pageKey);
-    }
-
+    const currentActiveTab = ViewQuickNav._getActiveTab(pageKey);
     const fragment = document.createDocumentFragment();
     configs.forEach(cfg => {
-      const btn = document.createElement('button');
-      btn.className = 'nav-tab';
-      if (cfg.type === 'scroll') {
-        btn.dataset.target = cfg.id;
-        btn.dataset.navType = 'scroll';
-      } else if (cfg.type === 'tab') {
-        btn.dataset.navType = 'tab';
-        btn.dataset.page = cfg.page;
-        btn.dataset.tabName = cfg.tabName;
-        // 如果是当前激活的 tab，添加 active 类
-        if (currentActiveTab && cfg.tabName === currentActiveTab) {
-          btn.classList.add('active');
-        }
-      } else if (cfg.type === 'bookmark') {
-        // 2026-08-14 新增：书签添加按钮（不参与激活高亮逻辑）
-        btn.dataset.navType = 'bookmark';
-        btn.id = cfg.id || 'bookmarkAddBtn';
-        // 2026-08-14 调整：按钮内容改为 Font Awesome 图标（fa-bookmark）
-        // 长按入口仍由事件层识别 #bookmarkAddBtn，单击弹输入框
-        btn.setAttribute('title', '添加书签');
-        btn.setAttribute('aria-label', '添加书签');
-        // 图标按钮更紧凑：方形小尺寸 + 图标居中
-        btn.style.padding = '8px 12px';
-        btn.style.minWidth = '40px';
-        btn.style.display = 'inline-flex';
-        btn.style.alignItems = 'center';
-        btn.style.justifyContent = 'center';
-        btn.style.fontSize = '14px';
-      }
-      // 内容渲染：bookmark 类型使用图标，其他类型用文本
-      if (cfg.type === 'bookmark') {
-        // 2026-08-14 调整：图标改为「圆圈内 + 号」（fa-circle-plus）
-        btn.innerHTML = '<i class="fa-solid fa-circle-plus"></i>';
-      } else {
-        btn.textContent = cfg.label;
-      }
-      fragment.appendChild(btn);
+      fragment.appendChild(ViewQuickNav._createNavButton(cfg, currentActiveTab));
     });
     navTabs.innerHTML = '';
     navTabs.appendChild(fragment);
-
-    // 2026-08-14 新增：profile 页渲染书签标签到快捷导航栏内
-    if (pageKey === 'profile' && typeof ViewBookmark !== 'undefined') {
-      ViewBookmark.renderBookmarkTagsIntoNav(navTabs);
-    }
   }
 };
 

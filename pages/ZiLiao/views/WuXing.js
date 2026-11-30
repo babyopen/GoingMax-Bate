@@ -136,17 +136,18 @@ const ViewZodiacGiongWuxing = {
    * 综合分析-五行子标签页内容
    */
   _renderWuxingContent: function(wuxingData) {
+    const data = wuxingData || {};
     return ViewCommon.renderCombinedAnalysisContent({
-      sequence: wuxingData && wuxingData.sequence ? wuxingData.sequence : [],
+      sequence: data.sequence || [],
       typePrefix: 'wx',
       valueKey: 'wuxing',
       colors: { '金': '#FFD700', '木': '#22C55E', '水': '#0EA5E9', '火': '#EF4444', '土': '#A78BFA' },
       stats: wuxingData ? wuxingData.count : null,
       total: wuxingData ? wuxingData.period : 0,
-      patterns: wuxingData && wuxingData.patterns ? wuxingData.patterns : [],
-      trend: wuxingData && wuxingData.trend ? wuxingData.trend : null,
+      patterns: data.patterns || [],
+      trend: data.trend || null,
       // 2026-08-15 新增：综合分析-五行面板底部展示3个推荐
-      trendTop3: wuxingData && wuxingData.trendTop3 ? wuxingData.trendTop3 : null,
+      trendTop3: data.trendTop3 || null,
       trendAction: 'showWuxingBacktest'
     });
   }

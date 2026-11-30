@@ -723,8 +723,8 @@ _predictOddEvenTrend: function(sequence) {
     // 这里 sequence 按历史从近到远：seq[0]=最新已开, seq[N-1]=最早
     // 我们要预测 seq[-1] 之后（即 seq[-1]），其条件依赖前 2 期 seq[0]=prev, seq[1]=prevPrev
     for (let j = 2; j < N; j++) {
-      const next = sequence[j].wuxing;       // 更早一期
-      const prev = sequence[j - 1].wuxing;   // 中间
+      const next = sequence[j].wuxing; // 更早一期
+      const prev = sequence[j - 1].wuxing; // 中间
       const prevPrev = sequence[j - 2].wuxing; // 较新
       if (prevPrev && prev && next && t2[prevPrev] && t2[prevPrev][prev]) {
         t2[prevPrev][prev][next]++;

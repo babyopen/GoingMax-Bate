@@ -59,7 +59,7 @@ const ViewImpossible = {
 
     self._bizLoading = new Promise(function(resolve, reject) {
       const s = document.createElement('script');
-      s.src = 'business/exclude/business-impossible.js?v=2.6.3';
+      s.src = 'pages/ZiLiao/business/business-impossible.js?v=2.6.3';
       s.async = true;
       s.onload = function() {
         self._bizLoaded = true;
@@ -147,14 +147,7 @@ const ViewImpossible = {
   _render: function(card, nowData, btRows) {
     let html = '';
     html += '<div class="impossible-card">';
-
-    // 标题头
-    html += '<div class="impossible-header">';
-    html += '<div class="impossible-header-left">';
-    html += '<span class="impossible-title">禁</span>';
-    html += '<span class="impossible-subtitle">基于最近 24 期 · 5 维加权评分 · 每期=杀掉该选项</span>'; // v2.6.3: 波色只显示 红/绿/蓝，算法已统一使用纯波色判定
-    html += '</div>';
-    html += '</div>';
+    html += this._renderHeader();
 
     // 下一期预测条
     if (nowData && nowData.zodiac) {
@@ -163,20 +156,7 @@ const ViewImpossible = {
 
     // 回测入口（点击弹窗）
     html += this._renderBacktrackEntry(btRows);
-
-    // 评分规则说明
-    html += '<div class="impossible-footer">';
-    html += '<div class="impossible-footer-title">评分规则（5 维加权）</div>';
-    html += '<div class="impossible-footer-grid">';
-    html += '<div class="footer-cell"><span class="footer-cell-label">频率倒数</span><span class="footer-cell-weight">30%</span></div>';
-    html += '<div class="footer-cell"><span class="footer-cell-label">遗漏衰减</span><span class="footer-cell-weight">25%</span></div>';
-    html += '<div class="footer-cell"><span class="footer-cell-label">近期冷热</span><span class="footer-cell-weight">20%</span></div>';
-    html += '<div class="footer-cell"><span class="footer-cell-label">趋势方向</span><span class="footer-cell-weight">15%</span></div>';
-    html += '<div class="footer-cell"><span class="footer-cell-label">反转信号</span><span class="footer-cell-weight">10%</span></div>';
-    html += '</div>';
-    html += '<div class="impossible-footer-tip">仅供娱乐参考 · 不构成投资建议</div>';
-    html += '</div>';
-
+    html += this._renderFooter();
     html += '</div>';
 
     card.innerHTML = html;
@@ -189,6 +169,29 @@ const ViewImpossible = {
         self._openBacktrackModal();
       });
     }
+  },
+
+  _renderHeader: function() {
+    let html = '<div class="impossible-header">';
+    html += '<div class="impossible-header-left">';
+    html += '<span class="impossible-title">禁</span>';
+    html += '<span class="impossible-subtitle">基于最近 24 期 · 5 维加权评分 · 每期=杀掉该选项</span>'; // v2.6.3: 波色只显示 红/绿/蓝，算法已统一使用纯波色判定
+    html += '</div>';
+    return html + '</div>';
+  },
+
+  _renderFooter: function() {
+    let html = '<div class="impossible-footer">';
+    html += '<div class="impossible-footer-title">评分规则（5 维加权）</div>';
+    html += '<div class="impossible-footer-grid">';
+    html += '<div class="footer-cell"><span class="footer-cell-label">频率倒数</span><span class="footer-cell-weight">30%</span></div>';
+    html += '<div class="footer-cell"><span class="footer-cell-label">遗漏衰减</span><span class="footer-cell-weight">25%</span></div>';
+    html += '<div class="footer-cell"><span class="footer-cell-label">近期冷热</span><span class="footer-cell-weight">20%</span></div>';
+    html += '<div class="footer-cell"><span class="footer-cell-label">趋势方向</span><span class="footer-cell-weight">15%</span></div>';
+    html += '<div class="footer-cell"><span class="footer-cell-label">反转信号</span><span class="footer-cell-weight">10%</span></div>';
+    html += '</div>';
+    html += '<div class="impossible-footer-tip">仅供娱乐参考 · 不构成投资建议</div>';
+    return html + '</div>';
   },
 
   /**
@@ -259,17 +262,12 @@ const ViewImpossible = {
    * 渲染回测入口（点击弹窗）
    */
   _renderBacktrackEntry: function(rows) {
-    if (!rows || !rows.length) {
-      return '<div class="empty-tip">回测数据不足</div>';
-    }
+    if (!rows || !rows.length) return '<div class="empty-tip">回测数据不足</div>';
 
     let fullHit = 0;
     rows.forEach(function(r) { if (r.allHit) fullHit++; });
     const acc = rows.length ? Math.round((fullHit / rows.length) * 100) : 0;
-
-    let accClass = 'impossible-summary-acc-low';
-    if (acc >= 70) { accClass = 'impossible-summary-acc-high'; }
-    else if (acc >= 50) { accClass = 'impossible-summary-acc-mid'; }
+    const accClass = this._getAccuracyClass(acc);
 
     return '<div class="impossible-entry" data-action="open-backtrack">' +
       '<div class="impossible-entry-left">' +
@@ -290,6 +288,12 @@ const ViewImpossible = {
         '<div class="impossible-entry-arrow">›</div>' +
       '</div>' +
     '</div>';
+  },
+
+  _getAccuracyClass: function(acc) {
+    if (acc >= 70) return 'impossible-summary-acc-high';
+    if (acc >= 50) return 'impossible-summary-acc-mid';
+    return 'impossible-summary-acc-low';
   },
 
   /**

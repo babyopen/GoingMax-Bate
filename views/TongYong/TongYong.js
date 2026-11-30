@@ -222,139 +222,14 @@ const ViewCommon = {
     w.dataset.swiperInit = '1';
     const cards = w.querySelectorAll(config.cardSelector);
     if (!cards || !cards.length) return;
-    let idx = config.initialIndex || 0;
-    const total = cards.length;
-    let sx = 0, cx = 0, dragging = false, lastT = 0, lastX = 0, lastY = 0;
-    let animTimer = null;
-
-    function getWidth() {
-      return w.offsetWidth || 0;
-    }
-
-    function setTransform(offsetPercent, animate) {
-      if (animate) {
-        w.style.transition = 'transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
-      } else {
-        w.style.transition = 'none';
-      }
-      w.style.transform = 'translate3d(' + offsetPercent + '%, 0, 0)';
-    }
-
-    function updateDots() {
-      const dc = document.getElementById(config.dotsId);
-      if (dc) {
-        const dots = dc.querySelectorAll('.' + config.dotClass);
-        dots.forEach(function(d, di) { d.classList.toggle('active', di === idx); });
-      }
-    }
-
-    function slide(i, animate) {
-      if (i < 0) i = 0;
-      if (i >= total) i = total - 1;
-      idx = i;
-      if (animTimer) clearTimeout(animTimer);
-      setTransform(-i * 100, animate !== false);
-      updateDots();
-      animTimer = setTimeout(function() {}, 320);
-    }
-
-    function start(e) {
-      const touch = e.touches && e.touches[0];
-      if (!touch) return;
-      const ww = getWidth();
-      if (!ww) return;
-      dragging = true;
-      w.style.transition = 'none';
-      if (animTimer) clearTimeout(animTimer);
-      sx = touch.clientX;
-      cx = sx;
-      lastX = sx;
-      lastY = touch.clientY;
-      lastT = Date.now();
-    }
-
-    const moveHandler = function(e) {
-      if (!dragging) return;
-      const touch = e.touches && e.touches[0];
-      if (!touch) return;
-      const nowX = touch.clientX;
-      const nowY = touch.clientY;
-
-      const dx = Math.abs(nowX - lastX);
-      const dy = Math.abs(nowY - lastY);
-
-      if (e.cancelable !== false && dx > 2 && dx > dy) {
-        e.preventDefault();
-      }
-
-      cx = nowX;
-      lastX = nowX;
-      lastY = nowY;
-      lastT = Date.now();
-      const d = sx - cx;
-      const ww = getWidth();
-      if (!ww) return;
-      const offsetPercent = -(idx * 100) - (d / ww * 100);
-      w.style.transform = 'translate3d(' + offsetPercent + '%, 0, 0)';
-    };
-
-    function end(e) {
-      if (!dragging) return;
-      dragging = false;
-      if (e.changedTouches && e.changedTouches.length) {
-        cx = e.changedTouches[0].clientX;
-      }
-      const d = sx - cx;
-      const ad = Math.abs(d);
-      const now = Date.now();
-      const elapsed = Math.max(now - lastT, 16);
-      const vel = ad / elapsed;
-      const ww = getWidth();
-      if (!ww) { slide(idx, true); return; }
-      const cardW = ww / total;
-      const swipeThreshold = cardW * 0.04;
-      const velThreshold = 0.12;
-
-      if (ad > swipeThreshold || (ad > cardW * 0.02 && vel > velThreshold)) {
-        if (d > 0 && idx < total - 1) {
-          idx++;
-        } else if (d < 0 && idx > 0) {
-          idx--;
-        }
-      }
-
-      slide(idx, true);
-    }
-
-    w.addEventListener('touchstart', start, { passive: true });
-    w.addEventListener('touchmove', moveHandler, { passive: false });
-    w.addEventListener('touchend', end, { passive: true });
-    w.addEventListener('touchcancel', end, { passive: true });
-
-    // 性能优化：提供清理方法，避免内存泄漏
-    const cleanup = function() {
-      w.removeEventListener('touchstart', start);
-      w.removeEventListener('touchmove', moveHandler);
-      w.removeEventListener('touchend', end);
-      w.removeEventListener('touchcancel', end);
-      if (animTimer) clearTimeout(animTimer);
-      delete w.dataset.swiperInit;
-    };
-    w._cleanupSwiper = cleanup;
-
-    if (config.dataAttr) w.setAttribute(config.dataAttr[0], config.dataAttr[1]);
-    const updateRef = config.updateRef;
-    if (updateRef) {
-      if (updateRef.indexOf('.') !== -1) {
-        const parts = updateRef.split('.');
-        let target = window;
-        for (let i = 0; i < parts.length - 1; i++) target = target[parts[i]];
-        target[parts[parts.length - 1]] = slide;
-      } else {
-        window[updateRef] = slide;
-      }
-    }
-    setTimeout(function() { slide(idx, false); }, 50);
+    const state = ViewCommon._createSwiperState(w, config, cards.length);
+    const slide = ViewCommon._slideSwiper.bind(null, state);
+    const start = ViewCommon._touchSwiperStart.bind(null, state);
+    const moveHandler = ViewCommon._touchSwiperMove.bind(null, state);
+    const end = ViewCommon._touchSwiperEnd.bind(null, state);
+    ViewCommon._bindTouchSwiper(w, start, moveHandler, end);
+    w._cleanupSwiper = ViewCommon._cleanupTouchSwiper.bind(null, state, start, moveHandler, end);
+    ViewCommon._setupSwiper(state, slide);
   },
 
   /**
@@ -363,143 +238,233 @@ const ViewCommon = {
    * 默认不调用此函数
    */
   _createLegacySwiper: function(config) {
-    // 与原 _createSwiper 实现一致，仅作历史兜底
     const w = document.getElementById(config.wrapperId);
     if (!w) return;
     if (w.dataset.swiperInit) return;
     w.dataset.swiperInit = '1';
     const cards = w.querySelectorAll(config.cardSelector);
     if (!cards || !cards.length) return;
-    let idx = config.initialIndex || 0;
-    const total = cards.length;
-    let sx = 0, cx = 0, dragging = false, lastT = 0, lastX = 0, lastY = 0;
-    let animTimer = null;
+    const state = ViewCommon._createSwiperState(w, config, cards.length);
+    const slide = ViewCommon._slideSwiper.bind(null, state);
+    const start = ViewCommon._legacySwiperStart.bind(null, state);
+    const moveHandler = ViewCommon._legacySwiperMove.bind(null, state);
+    const end = ViewCommon._legacySwiperEnd.bind(null, state);
+    ViewCommon._bindLegacySwiper(w, start, moveHandler, end);
+    w._cleanupSwiper = ViewCommon._cleanupLegacySwiper.bind(null, state, start, moveHandler, end);
+    ViewCommon._setupSwiper(state, slide);
+  },
 
-    function getWidth() { return w.offsetWidth || 0; }
-
-    function setTransform(offsetPercent, animate) {
-      if (animate) {
-        w.style.transition = 'transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
-      } else {
-        w.style.transition = 'none';
-      }
-      w.style.transform = 'translate3d(' + offsetPercent + '%, 0, 0)';
-    }
-
-    function updateDots() {
-      const dc = document.getElementById(config.dotsId);
-      if (dc) {
-        const dots = dc.querySelectorAll('.' + config.dotClass);
-        dots.forEach(function(d, di) { d.classList.toggle('active', di === idx); });
-      }
-    }
-
-    function slide(i, animate) {
-      if (i < 0) i = 0;
-      if (i >= total) i = total - 1;
-      idx = i;
-      if (animTimer) clearTimeout(animTimer);
-      setTransform(-i * 100, animate !== false);
-      updateDots();
-      animTimer = setTimeout(function() {}, 320);
-    }
-
-    function start(e) {
-      const touch = e.type === 'mousedown' ? null : (e.touches && e.touches[0]);
-      if (!touch && e.type !== 'mousedown') return;
-      const ww = getWidth();
-      if (!ww) return;
-      dragging = true;
-      w.style.transition = 'none';
-      if (animTimer) clearTimeout(animTimer);
-      sx = touch ? touch.clientX : e.clientX;
-      cx = sx;
-      lastX = sx;
-      lastY = touch ? touch.clientY : 0;
-      lastT = Date.now();
-    }
-
-    const moveHandler = function(e) {
-      if (!dragging) return;
-      const touch = e.type === 'mousemove' ? null : (e.touches && e.touches[0]);
-      if (!touch && e.type !== 'mousemove') return;
-      const nowX = touch ? touch.clientX : e.clientX;
-      const nowY = touch ? touch.clientY : lastY;
-      const dx = Math.abs(nowX - lastX);
-      const dy = Math.abs(nowY - lastY);
-      if (e.type === 'touchmove' && e.cancelable !== false && dx > 2 && dx > dy) {
-        e.preventDefault();
-      }
-      cx = nowX;
-      lastX = nowX;
-      lastY = nowY;
-      lastT = Date.now();
-      const d = sx - cx;
-      const ww = getWidth();
-      if (!ww) return;
-      const offsetPercent = -(idx * 100) - (d / ww * 100);
-      w.style.transform = 'translate3d(' + offsetPercent + '%, 0, 0)';
+  _createSwiperState: function(w, config, total) {
+    return {
+      w: w,
+      config: config,
+      total: total,
+      idx: config.initialIndex || 0,
+      sx: 0,
+      cx: 0,
+      dragging: false,
+      lastT: 0,
+      lastX: 0,
+      lastY: 0,
+      animTimer: null
     };
+  },
 
-    function end(e) {
-      if (!dragging) return;
-      dragging = false;
-      if (e.type === 'touchend' && e.changedTouches && e.changedTouches.length) {
-        cx = e.changedTouches[0].clientX;
-      }
-      const d = sx - cx;
-      const ad = Math.abs(d);
-      const now = Date.now();
-      const elapsed = Math.max(now - lastT, 16);
-      const vel = ad / elapsed;
-      const ww = getWidth();
-      if (!ww) { slide(idx, true); return; }
-      const cardW = ww / total;
-      const swipeThreshold = cardW * 0.04;
-      const velThreshold = 0.12;
-      if (ad > swipeThreshold || (ad > cardW * 0.02 && vel > velThreshold)) {
-        if (d > 0 && idx < total - 1) idx++;
-        else if (d < 0 && idx > 0) idx--;
-      }
-      slide(idx, true);
+  _setSwiperTransform: function(state, offsetPercent, animate) {
+    if (animate) {
+      state.w.style.transition = 'transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+    } else {
+      state.w.style.transition = 'none';
     }
+    state.w.style.transform = 'translate3d(' + offsetPercent + '%, 0, 0)';
+  },
 
+  _updateSwiperDots: function(state) {
+    const dc = document.getElementById(state.config.dotsId);
+    if (!dc) return;
+    const dots = dc.querySelectorAll('.' + state.config.dotClass);
+    dots.forEach(function(d, di) { d.classList.toggle('active', di === state.idx); });
+  },
+
+  _slideSwiper: function(state, i, animate) {
+    if (i < 0) i = 0;
+    if (i >= state.total) i = state.total - 1;
+    state.idx = i;
+    if (state.animTimer) clearTimeout(state.animTimer);
+    ViewCommon._setSwiperTransform(state, -i * 100, animate !== false);
+    ViewCommon._updateSwiperDots(state);
+    state.animTimer = setTimeout(function() {}, 320);
+  },
+
+  _touchSwiperStart: function(state, e) {
+    const touch = e.touches && e.touches[0];
+    if (!touch) return;
+    if (!state.w.offsetWidth) return;
+    state.dragging = true;
+    state.w.style.transition = 'none';
+    if (state.animTimer) clearTimeout(state.animTimer);
+    state.sx = touch.clientX;
+    state.cx = state.sx;
+    state.lastX = state.sx;
+    state.lastY = touch.clientY;
+    state.lastT = Date.now();
+  },
+
+  _touchSwiperMove: function(state, e) {
+    if (!state.dragging) return;
+    const touch = e.touches && e.touches[0];
+    if (!touch) return;
+    const nowX = touch.clientX;
+    const nowY = touch.clientY;
+    const dx = Math.abs(nowX - state.lastX);
+    const dy = Math.abs(nowY - state.lastY);
+    if (e.cancelable !== false && dx > 2 && dx > dy) e.preventDefault();
+    state.cx = nowX;
+    state.lastX = nowX;
+    state.lastY = nowY;
+    state.lastT = Date.now();
+    const d = state.sx - state.cx;
+    const ww = state.w.offsetWidth;
+    if (!ww) return;
+    const offsetPercent = -(state.idx * 100) - (d / ww * 100);
+    state.w.style.transform = 'translate3d(' + offsetPercent + '%, 0, 0)';
+  },
+
+  _getSwipedIndex: function(state, d, ad, vel, cardW) {
+    const shouldSwipe = ad > cardW * 0.04 || (ad > cardW * 0.02 && vel > 0.12);
+    if (!shouldSwipe) return state.idx;
+    if (d > 0 && state.idx < state.total - 1) return state.idx + 1;
+    if (d < 0 && state.idx > 0) return state.idx - 1;
+    return state.idx;
+  },
+
+  _touchSwiperEnd: function(state, e) {
+    if (!state.dragging) return;
+    state.dragging = false;
+    if (e.changedTouches && e.changedTouches.length) {
+      state.cx = e.changedTouches[0].clientX;
+    }
+    const d = state.sx - state.cx;
+    const ad = Math.abs(d);
+    const elapsed = Math.max(Date.now() - state.lastT, 16);
+    const vel = ad / elapsed;
+    const ww = state.w.offsetWidth;
+    if (!ww) { ViewCommon._slideSwiper(state, state.idx, true); return; }
+    state.idx = ViewCommon._getSwipedIndex(state, d, ad, vel, ww / state.total);
+    ViewCommon._slideSwiper(state, state.idx, true);
+  },
+
+  _getLegacyStartPoint: function(e) {
+    if (e.type === 'mousedown') return { x: e.clientX, y: 0 };
+    const touch = e.touches && e.touches[0];
+    return touch ? { x: touch.clientX, y: touch.clientY } : null;
+  },
+
+  _getLegacyMovePoint: function(state, e) {
+    if (e.type === 'mousemove') return { x: e.clientX, y: state.lastY };
+    const touch = e.touches && e.touches[0];
+    return touch ? { x: touch.clientX, y: touch.clientY } : null;
+  },
+
+  _legacySwiperStart: function(state, e) {
+    const point = ViewCommon._getLegacyStartPoint(e);
+    if (!point || !state.w.offsetWidth) return;
+    state.dragging = true;
+    state.w.style.transition = 'none';
+    if (state.animTimer) clearTimeout(state.animTimer);
+    state.sx = point.x;
+    state.cx = state.sx;
+    state.lastX = state.sx;
+    state.lastY = point.y;
+    state.lastT = Date.now();
+  },
+
+  _legacySwiperMove: function(state, e) {
+    if (!state.dragging) return;
+    const point = ViewCommon._getLegacyMovePoint(state, e);
+    if (!point) return;
+    const dx = Math.abs(point.x - state.lastX);
+    const dy = Math.abs(point.y - state.lastY);
+    if (e.type === 'touchmove' && e.cancelable !== false && dx > 2 && dx > dy) {
+      e.preventDefault();
+    }
+    state.cx = point.x;
+    state.lastX = point.x;
+    state.lastY = point.y;
+    state.lastT = Date.now();
+    const d = state.sx - state.cx;
+    const ww = state.w.offsetWidth;
+    if (!ww) return;
+    const offsetPercent = -(state.idx * 100) - (d / ww * 100);
+    state.w.style.transform = 'translate3d(' + offsetPercent + '%, 0, 0)';
+  },
+
+  _legacySwiperEnd: function(state, e) {
+    if (!state.dragging) return;
+    state.dragging = false;
+    if (e.type === 'touchend' && e.changedTouches && e.changedTouches.length) {
+      state.cx = e.changedTouches[0].clientX;
+    }
+    const d = state.sx - state.cx;
+    const ad = Math.abs(d);
+    const elapsed = Math.max(Date.now() - state.lastT, 16);
+    const vel = ad / elapsed;
+    const ww = state.w.offsetWidth;
+    if (!ww) { ViewCommon._slideSwiper(state, state.idx, true); return; }
+    state.idx = ViewCommon._getSwipedIndex(state, d, ad, vel, ww / state.total);
+    ViewCommon._slideSwiper(state, state.idx, true);
+  },
+
+  _bindTouchSwiper: function(w, start, moveHandler, end) {
     w.addEventListener('touchstart', start, { passive: true });
     w.addEventListener('touchmove', moveHandler, { passive: false });
     w.addEventListener('touchend', end, { passive: true });
     w.addEventListener('touchcancel', end, { passive: true });
+  },
+
+  _bindLegacySwiper: function(w, start, moveHandler, end) {
+    ViewCommon._bindTouchSwiper(w, start, moveHandler, end);
     w.addEventListener('mousedown', start);
     w.addEventListener('mousemove', moveHandler);
     w.addEventListener('mouseup', end);
     w.addEventListener('mouseleave', end);
+  },
 
-    const cleanup = function() {
-      w.removeEventListener('touchstart', start);
-      w.removeEventListener('touchmove', moveHandler);
-      w.removeEventListener('touchend', end);
-      w.removeEventListener('touchcancel', end);
-      w.removeEventListener('mousedown', start);
-      w.removeEventListener('mousemove', moveHandler);
-      w.removeEventListener('mouseup', end);
-      w.removeEventListener('mouseleave', end);
-      if (animTimer) clearTimeout(animTimer);
-      delete w.dataset.swiperInit;
-    };
-    w._cleanupSwiper = cleanup;
+  _cleanupTouchSwiper: function(state, start, moveHandler, end) {
+    state.w.removeEventListener('touchstart', start);
+    state.w.removeEventListener('touchmove', moveHandler);
+    state.w.removeEventListener('touchend', end);
+    state.w.removeEventListener('touchcancel', end);
+    if (state.animTimer) clearTimeout(state.animTimer);
+    delete state.w.dataset.swiperInit;
+  },
 
-    if (config.dataAttr) w.setAttribute(config.dataAttr[0], config.dataAttr[1]);
-    const updateRef = config.updateRef;
-    if (updateRef) {
-      if (updateRef.indexOf('.') !== -1) {
-        const parts = updateRef.split('.');
-        let target = window;
-        for (let i = 0; i < parts.length - 1; i++) target = target[parts[i]];
-        target[parts[parts.length - 1]] = slide;
-      } else {
-        window[updateRef] = slide;
-      }
+  _cleanupLegacySwiper: function(state, start, moveHandler, end) {
+    ViewCommon._cleanupTouchSwiper(state, start, moveHandler, end);
+    state.w.removeEventListener('mousedown', start);
+    state.w.removeEventListener('mousemove', moveHandler);
+    state.w.removeEventListener('mouseup', end);
+    state.w.removeEventListener('mouseleave', end);
+  },
+
+  _setSwiperUpdateRef: function(updateRef, slide) {
+    if (!updateRef) return;
+    if (updateRef.indexOf('.') === -1) {
+      window[updateRef] = slide;
+      return;
     }
-    setTimeout(function() { slide(idx, false); }, 50);
+    const parts = updateRef.split('.');
+    let target = window;
+    for (let i = 0; i < parts.length - 1; i++) target = target[parts[i]];
+    target[parts[parts.length - 1]] = slide;
+  },
+
+  _setupSwiper: function(state, slide) {
+    if (state.config.dataAttr) {
+      state.w.setAttribute(state.config.dataAttr[0], state.config.dataAttr[1]);
+    }
+    ViewCommon._setSwiperUpdateRef(state.config.updateRef, slide);
+    setTimeout(function() { slide(state.idx, false); }, 50);
   },
 
   // ============================================================
@@ -531,128 +496,133 @@ const ViewCommon = {
   showBacktestModal: function(config) {
     const existingModal = document.getElementById(config.modalId);
     if (existingModal) existingModal.remove();
+    const overlay = ViewCommon._createBacktestOverlay(config.modalId);
+    overlay.innerHTML = ViewCommon._renderBacktestHtml(config);
+    document.body.appendChild(overlay);
+    ViewCommon._bindBacktestClose(overlay, config.closeBtnId);
+    ViewCommon._ensureBacktestAnimations();
+  },
 
+  _createBacktestOverlay: function(modalId) {
     const overlay = document.createElement('div');
-    overlay.id = config.modalId;
+    overlay.id = modalId;
     overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:10000;padding:20px;opacity:0;animation:fadeIn 0.25s ease forwards;';
+    return overlay;
+  },
 
+  _renderBacktestHtml: function(config) {
     const bd = config.backtestData;
     const hl = config.highlightColor || 'var(--primary)';
-    const labels = config.labels || { predicted: '预测', actual: '实际' };
+    return '<div style="background:var(--card);border-radius:16px;width:100%;max-width:400px;max-height:80vh;overflow-y:auto;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,0.3);transform:scale(0.95);animation:scaleIn 0.25s ease forwards;">' +
+      ViewCommon._renderBacktestHeader(config) +
+      ViewCommon._renderBacktestSummary(bd, hl) +
+      ViewCommon._renderBacktestStreak(bd, hl) +
+      ViewCommon._renderBacktestDetails(config) +
+      ViewCommon._renderBacktestFooter(config) + '</div>';
+  },
 
-    let html = '';
-    html += '<div style="background:var(--card);border-radius:16px;width:100%;max-width:400px;max-height:80vh;overflow-y:auto;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,0.3);transform:scale(0.95);animation:scaleIn 0.25s ease forwards;">';
+  _renderBacktestHeader: function(config) {
+    return '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">' +
+      '<h3 style="font-size:17px;font-weight:700;color:var(--text);margin:0;">' + config.title + '</h3>' +
+      '<button id="' + config.closeBtnId + '" style="background:none;border:none;font-size:24px;color:var(--sub-text);cursor:pointer;padding:4px 8px;line-height:1;">&times;</button></div>';
+  },
 
-    // 标题
-    html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">';
-    html += '<h3 style="font-size:17px;font-weight:700;color:var(--text);margin:0;">' + config.title + '</h3>';
-    html += '<button id="' + config.closeBtnId + '" style="background:none;border:none;font-size:24px;color:var(--sub-text);cursor:pointer;padding:4px 8px;line-height:1;">&times;</button>';
-    html += '</div>';
-
-    // 统计概览
-    html += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px;">';
+  _renderBacktestSummary: function(bd, hl) {
+    let html = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px;">';
     html += '<div style="background:var(--bg-secondary);padding:12px;border-radius:12px;text-align:center;">';
     html += '<div style="font-size:11px;color:var(--sub-text);margin-bottom:4px;">总测试</div>';
-    html += '<div style="font-size:20px;font-weight:700;color:var(--text);">' + bd.totalTests + '</div>';
-    html += '</div>';
+    html += '<div style="font-size:20px;font-weight:700;color:var(--text);">' + bd.totalTests + '</div></div>';
     html += '<div style="background:' + hl + '1f;padding:12px;border-radius:12px;text-align:center;">';
     html += '<div style="font-size:11px;color:var(--sub-text);margin-bottom:4px;">命中</div>';
-    html += '<div style="font-size:20px;font-weight:700;color:' + hl + ';">' + bd.totalHits + '</div>';
-    html += '</div>';
+    html += '<div style="font-size:20px;font-weight:700;color:' + hl + ';">' + bd.totalHits + '</div></div>';
     html += '<div style="background:rgba(10,132,255,0.12);padding:12px;border-radius:12px;text-align:center;">';
     html += '<div style="font-size:11px;color:var(--sub-text);margin-bottom:4px;">命中率</div>';
-    html += '<div style="font-size:20px;font-weight:700;color:' + hl + ';">' + bd.totalHitRate + '%</div>';
-    html += '</div>';
-    html += '</div>';
+    html += '<div style="font-size:20px;font-weight:700;color:' + hl + ';">' + bd.totalHitRate + '%</div></div>';
+    return html + '</div>';
+  },
 
-    // 连中
-    if (bd.currentStreak > 0) {
-      html += '<div style="background:linear-gradient(135deg, ' + hl + '26, ' + hl + '14);border-left:3px solid ' + hl + ';padding:10px 12px;border-radius:8px;margin-bottom:16px;">';
-      html += '<div style="font-size:12px;color:var(--sub-text);">当前连中</div>';
-      html += '<div style="font-size:22px;font-weight:700;color:' + hl + ';">' + bd.currentStreak + ' 期 🔥</div>';
-      html += '</div>';
-    }
+  _renderBacktestStreak: function(bd, hl) {
+    if (bd.currentStreak <= 0) return '';
+    return '<div style="background:linear-gradient(135deg, ' + hl + '26, ' + hl + '14);border-left:3px solid ' + hl + ';padding:10px 12px;border-radius:8px;margin-bottom:16px;">' +
+      '<div style="font-size:12px;color:var(--sub-text);">当前连中</div>' +
+      '<div style="font-size:22px;font-weight:700;color:' + hl + ';">' + bd.currentStreak + ' 期 🔥</div></div>';
+  },
 
-    // 详情列表
-    html += '<div style="margin-bottom:12px;">';
+  _renderBacktestDetails: function(config) {
+    const bd = config.backtestData;
+    const labels = config.labels || { predicted: '预测', actual: '实际' };
+    let html = '<div style="margin-bottom:12px;">';
     html += '<div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px;">最近 ' + bd.recentTests + ' 期详情</div>';
     html += '<div style="display:flex;flex-direction:column;gap:6px;">';
+    html += (bd.details || []).map(function(item) {
+      return ViewCommon._renderBacktestDetail(item, config, labels);
+    }).join('');
+    return html + '</div></div>';
+  },
 
-    (bd.details || []).forEach(function(item) {
-      // 2026-06-23 优化：预测正确固定显示蓝色（#3B82F6），与 highlightColor 主题色区分
-      const hitBg = item.isHit ? 'rgba(59,130,246,0.12)' : 'rgba(255,69,58,0.12)';
-      const hitColor = item.isHit ? '#3B82F6' : '#FF453A';
-      // 2026-08-15 用户要求：移除图标，仅靠背景色区分命中/未命中
-      //   - hitIcon 变量保留（仅占位，不再渲染）
-      //   - 命中状态由 hitBg/hitColor 承担视觉信号
-      const hitIcon = ''; // 2026-08-15 由 '✓'/'✗' 调整为 ''（移除图标显示）
-      const fmtVal = config.formatValue ? config.formatValue(item) : { pred: item.predicted, actual: item.actual };
+  _renderBacktestDetail: function(item, config, labels) {
+    const hitBg = item.isHit ? 'rgba(59,130,246,0.12)' : 'rgba(255,69,58,0.12)';
+    const hitColor = item.isHit ? '#3B82F6' : '#FF453A';
+    const hitIcon = '';
+    const fmtVal = config.formatValue ? config.formatValue(item) : { pred: item.predicted, actual: item.actual };
+    const predHtml = ViewCommon._renderBacktestPrediction(fmtVal);
+    let html = '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:8px;background:' + hitBg + ';color:' + hitColor + ';">';
+    html += '<span style="font-size:12px;font-weight:600;">' + item.expect + '期</span>';
+    html += '<span style="font-size:14px;font-weight:700;">' + (item.actualNumber !== undefined ? item.actualNumber : '-') + '</span>';
+    html += '<span style="display:flex;align-items:center;gap:4px;"><span style="font-size:12px;font-weight:600;color:var(--sub-text);">' + labels.predicted + ':</span>' + predHtml + '</span>';
+    html += '<span style="font-size:12px;font-weight:600;">' + labels.actual + ':' + fmtVal.actual + '</span>';
+    html += '<span style="font-size:16px;font-weight:700;">' + hitIcon + '</span></div>';
+    return html;
+  },
 
-      // 2026-08-15 新增：当 fmtVal.pred 是数组（Top 3 推荐）时，逐项渲染，
-      //   并标记实际命中的项（命中: 加 ✓ + 高亮；未命中: 普通色）
-      // 2026-08-15 用户要求：移除命中项后的 ✓ 图标，仅靠背景色区分
-      // 2026-08-15 用户要求：命中项统一使用紫色（#A78BFA），与 highlightColor 主题色解耦
-      const HIT_COLOR = '#A78BFA'; // 紫色（命中标记）
-      const predIsArray = Array.isArray(fmtVal.pred);
-      let predHtml;
-      if (predIsArray) {
-        predHtml = fmtVal.pred.map(function(p) {
-          const pHit = p === fmtVal.actual;
-          const pStyle = 'display:inline-block;padding:1px 5px;margin-right:3px;border-radius:3px;font-size:11px;font-weight:600;background:' +
-            (pHit ? HIT_COLOR + '33' : 'rgba(255,255,255,0.08)') + ';color:' + (pHit ? HIT_COLOR : 'var(--text)') + ';';
-          // 2026-08-15 移除命中项的 ✓ 后缀，仅显示文字 + 背景色高亮
-          return '<span style="' + pStyle + '">' + p + '</span>';
-        }).join('');
-      } else {
-        predHtml = '<span style="font-size:12px;font-weight:600;">' + fmtVal.pred + '</span>';
-      }
+  _renderBacktestPrediction: function(fmtVal) {
+    if (!Array.isArray(fmtVal.pred)) {
+      return '<span style="font-size:12px;font-weight:600;">' + fmtVal.pred + '</span>';
+    }
+    return fmtVal.pred.map(function(p) {
+      return ViewCommon._renderBacktestPredictionItem(p, fmtVal.actual);
+    }).join('');
+  },
 
-      html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:8px;background:' + hitBg + ';color:' + hitColor + ';">';
-      html += '<span style="font-size:12px;font-weight:600;">' + item.expect + '期</span>';
-      html += '<span style="font-size:14px;font-weight:700;">' + (item.actualNumber !== undefined ? item.actualNumber : '-') + '</span>';
-      html += '<span style="display:flex;align-items:center;gap:4px;"><span style="font-size:12px;font-weight:600;color:var(--sub-text);">' + labels.predicted + ':</span>' + predHtml + '</span>';
-      html += '<span style="font-size:12px;font-weight:600;">' + labels.actual + ':' + fmtVal.actual + '</span>';
-      // 2026-08-15 移除末尾的 hitIcon（✓/✗），命中状态由整行背景色区分
-      html += '<span style="font-size:16px;font-weight:700;">' + hitIcon + '</span>';
-      html += '</div>';
-    });
+  _renderBacktestPredictionItem: function(p, actual) {
+    const HIT_COLOR = '#A78BFA';
+    const pHit = p === actual;
+    const pStyle = 'display:inline-block;padding:1px 5px;margin-right:3px;border-radius:3px;font-size:11px;font-weight:600;background:' +
+      (pHit ? HIT_COLOR + '33' : 'rgba(255,255,255,0.08)') + ';color:' + (pHit ? HIT_COLOR : 'var(--text)') + ';';
+    return '<span style="' + pStyle + '">' + p + '</span>';
+  },
 
-    html += '</div></div>';
-
-    // 底部说明
+  _renderBacktestFooter: function(config) {
+    const bd = config.backtestData;
     const note = config.footerNote ||
       '• 最近 ' + bd.recentTests + ' 期命中 <strong>' + bd.recentHits + '</strong> 次 (' + bd.recentHitRate + '%)<br>' +
       '• 数据仅供参考，不构成投资建议';
+    return '<div style="background:var(--bg-secondary);padding:12px;border-radius:8px;margin-top:12px;">' +
+      '<div style="font-size:11px;color:var(--sub-text);line-height:1.5;">' + note + '</div></div>';
+  },
 
-    html += '<div style="background:var(--bg-secondary);padding:12px;border-radius:8px;margin-top:12px;">';
-    html += '<div style="font-size:11px;color:var(--sub-text);line-height:1.5;">' + note + '</div>';
-    html += '</div>';
+  _closeBacktestOverlay: function(overlay) {
+    overlay.style.animation = 'fadeOut 0.2s ease forwards';
+    const innerSwiper = overlay.querySelector('[data-swiper-init]');
+    if (innerSwiper && typeof innerSwiper._cleanupSwiper === 'function') {
+      innerSwiper._cleanupSwiper();
+    }
+    setTimeout(function() { overlay.remove(); }, 200);
+  },
 
-    html += '</div>';
-    overlay.innerHTML = html;
-    document.body.appendChild(overlay);
-
-    // 关闭逻辑
-    const closeHandler = function() {
-      overlay.style.animation = 'fadeOut 0.2s ease forwards';
-      // 性能优化：清理内部 swiper（如果存在）
-      const innerSwiper = overlay.querySelector('[data-swiper-init]');
-      if (innerSwiper && typeof innerSwiper._cleanupSwiper === 'function') {
-        innerSwiper._cleanupSwiper();
-      }
-      setTimeout(function() { overlay.remove(); }, 200);
-    };
-    const closeBtn = document.getElementById(config.closeBtnId);
+  _bindBacktestClose: function(overlay, closeBtnId) {
+    const closeHandler = function() { ViewCommon._closeBacktestOverlay(overlay); };
+    const closeBtn = document.getElementById(closeBtnId);
     if (closeBtn) closeBtn.addEventListener('click', closeHandler);
     overlay.addEventListener('click', function(e) { if (e.target === overlay) closeHandler(); });
+  },
 
-    // 注入动画样式
-    if (!document.getElementById('backtestModalAnimations')) {
-      const styleSheet = document.createElement('style');
-      styleSheet.id = 'backtestModalAnimations';
-      styleSheet.textContent = '@keyframes fadeIn{from{opacity:0}to{opacity:1}}@keyframes scaleIn{from{transform:scale(0.95)}to{transform:scale(1)}}@keyframes fadeOut{from{opacity:1}to{opacity:0}}';
-      document.head.appendChild(styleSheet);
-    }
+  _ensureBacktestAnimations: function() {
+    if (document.getElementById('backtestModalAnimations')) return;
+    const styleSheet = document.createElement('style');
+    styleSheet.id = 'backtestModalAnimations';
+    styleSheet.textContent = '@keyframes fadeIn{from{opacity:0}to{opacity:1}}@keyframes scaleIn{from{transform:scale(0.95)}to{transform:scale(1)}}@keyframes fadeOut{from{opacity:1}to{opacity:0}}';
+    document.head.appendChild(styleSheet);
   },
 
   // ============================================================
@@ -677,96 +647,98 @@ const ViewCommon = {
     if (!config || !config.sequence || config.sequence.length === 0) {
       return '<div style="padding:20px;text-align:center;color:var(--sub-text);">暂无数据</div>';
     }
+    return ViewCommon._renderCombinedSequence(config) +
+      ViewCommon._renderCombinedStats(config) +
+      ViewCommon._renderCombinedPatterns(config) +
+      ViewCommon._renderCombinedTrend(config);
+  },
 
+  _renderCombinedSequence: function(config) {
     const prefix = config.typePrefix || '';
     const valueKey = config.valueKey || 'value';
     const colors = config.colors || {};
-    let html = '';
-
-    // 序列
-    html += '<div class="combined-sequence-row">';
-    const reversedSeq = config.sequence.slice().reverse();
-    reversedSeq.forEach(function(item) {
+    return '<div class="combined-sequence-row">' + config.sequence.slice().reverse().map(function(item) {
       const val = item[valueKey] || item.value || '';
       const color = colors[val] || '#999';
-      // v2.7.2 WCAG AA：前景色按背景实算挑选黑/白（原写死 #fff，金色块上仅 1.4:1）
       const fg = Utils.getAccessibleTextColor(color);
-      html += '<span class="combined-seq-item ' + prefix + '-item" style="background:' + color + ';color:' + fg + ';">' + val + '</span>';
-    });
-    html += '</div>';
+      return '<span class="combined-seq-item ' + prefix + '-item" style="background:' + color + ';color:' + fg + ';">' + val + '</span>';
+    }).join('') + '</div>';
+  },
 
-    // 统计（支持对象格式）
-    if (config.stats && typeof config.stats === 'object') {
-      const statKeys = Object.keys(config.stats);
-      if (statKeys.length > 0) {
-        html += '<div class="combined-stats-grid">';
-        statKeys.forEach(function(key) {
-          const count = config.stats[key] || 0;
-          const total = config.total || 1;
-          const percent = total > 0 ? Math.round((count / total) * 100) : 0;
-          const color = colors[key] || '#999';
-          // v2.7.2 WCAG AA：文字前景由 CSS var(--text) 控制（自动跟随主题），
-          // 装饰色仅用于 bar-fill 背景，保证金/绿等浅色 on 白底的 1.4~2.3:1 不再出现
-          html += '<div class="' + prefix + '-stat"><span class="' + prefix + '-name">' + key + '</span><span class="' + prefix + '-count">' + count + '</span><span class="' + prefix + '-bar-bg"><span class="' + prefix + '-bar-fill" style="width:' + percent + '%;background:' + color + ';"></span></span><span class="' + prefix + '-pct">' + percent + '%</span></div>';
-        });
-        html += '</div>';
-      }
-    }
+  _renderCombinedStats: function(config) {
+    if (!config.stats || typeof config.stats !== 'object') return '';
+    const statKeys = Object.keys(config.stats);
+    if (statKeys.length === 0) return '';
+    return '<div class="combined-stats-grid">' + statKeys.map(function(key) {
+      return ViewCommon._renderCombinedStat(key, config);
+    }).join('') + '</div>';
+  },
 
-    // 规律
-    if (config.patterns && config.patterns.length > 0) {
-      html += '<div class="combined-patterns">';
-      config.patterns.forEach(function(p) {
-        const pColor = colors[p.type.charAt(0)] || '#666';
-        // v2.7.2 WCAG AA：前景按背景实算（绿底 #22C55E 上白字仅 2.28:1）
-        const pFg = Utils.getAccessibleTextColor(pColor);
-        html += '<span class="pattern-tag" style="background:' + pColor + ';color:' + pFg + ';">' + p.type + p.count + '</span>';
-      });
-      html += '</div>';
-    }
+  _renderCombinedStat: function(key, config) {
+    const prefix = config.typePrefix || '';
+    const colors = config.colors || {};
+    const count = config.stats[key] || 0;
+    const total = config.total || 1;
+    const percent = total > 0 ? Math.round((count / total) * 100) : 0;
+    const color = colors[key] || '#999';
+    return '<div class="' + prefix + '-stat"><span class="' + prefix + '-name">' + key + '</span><span class="' + prefix + '-count">' + count + '</span><span class="' + prefix + '-bar-bg"><span class="' + prefix + '-bar-fill" style="width:' + percent + '%;background:' + color + ';"></span></span><span class="' + prefix + '-pct">' + percent + '%</span></div>';
+  },
 
-    // 趋势
-    // 2026-08-15 新增：当传入 trendTop3 时渲染3个推荐（综合分析-五行面板底部专用）
+  _renderCombinedPatterns: function(config) {
+    if (!config.patterns || config.patterns.length === 0) return '';
+    const colors = config.colors || {};
+    return '<div class="combined-patterns">' + config.patterns.map(function(p) {
+      const pColor = colors[p.type.charAt(0)] || '#666';
+      const pFg = Utils.getAccessibleTextColor(pColor);
+      return '<span class="pattern-tag" style="background:' + pColor + ';color:' + pFg + ';">' + p.type + p.count + '</span>';
+    }).join('') + '</div>';
+  },
+
+  _renderCombinedTrend: function(config) {
     if (config.trendTop3 && config.trendTop3.length > 0) {
-      html += '<div class="combined-trend combined-trend-top3" data-action="' + config.trendAction + '" style="cursor:pointer;">';
-      config.trendTop3.forEach(function(item, idx) {
-        const wx = item.wuxing || item.prediction;
-        if (!wx || wx === '-') return;
-        const wxColor = colors[wx] || '#999';
-        const wxFg = Utils.getAccessibleTextColor(wxColor);
-        html += '<span class="trend-predict ' + prefix + '-predict trend-top3-item" data-idx="' + idx + '" style="background:' + wxColor + ';color:' + wxFg + ';">' + wx + '</span>';
-        html += '<span class="trend-conf trend-top3-conf">' + item.confidence + '%</span>';
-      });
-      if (config.trendTop3[0] && config.trendTop3[0].reason) {
-        html += '<span class="trend-reason">' + config.trendTop3[0].reason + '</span>';
-      }
-      html += '</div>';
-    } else if (config.trendTop2 && config.trendTop2.length > 0) {
-      // 2026-08-15 新增：当传入 trendTop2 时渲染2个推荐（综合分析-波色面板底部专用，3选2）
-      html += '<div class="combined-trend combined-trend-top2" data-action="' + config.trendAction + '" style="cursor:pointer;">';
-      config.trendTop2.forEach(function(item, idx) {
-        const cl = item.color || item.prediction;
-        if (!cl || cl === '-') return;
-        const clColor = colors[cl] || '#999';
-        const clFg = Utils.getAccessibleTextColor(clColor);
-        html += '<span class="trend-predict ' + prefix + '-predict trend-top2-item" data-idx="' + idx + '" style="background:' + clColor + ';color:' + clFg + ';">' + cl + '</span>';
-        html += '<span class="trend-conf trend-top2-conf">' + item.confidence + '%</span>';
-      });
-      if (config.trendTop2[0] && config.trendTop2[0].reason) {
-        html += '<span class="trend-reason">' + config.trendTop2[0].reason + '</span>';
-      }
-      html += '</div>';
-    } else if (config.trend && config.trend.prediction !== '-') {
-      const predColor = colors[config.trend.prediction] || '#999';
-      html += '<div class="combined-trend" data-action="' + config.trendAction + '" style="cursor:pointer;">';
-      const tFg = Utils.getAccessibleTextColor(predColor);
-      html += '<span class="trend-predict ' + prefix + '-predict" style="background:' + predColor + ';color:' + tFg + ';">' + config.trend.prediction + '</span>';
-      html += '<span class="trend-conf">' + config.trend.confidence + '%</span>';
-      if (config.trend.reason) html += '<span class="trend-reason">' + config.trend.reason + '</span>';
-      html += '</div>';
+      return ViewCommon._renderCombinedTrendList(config, config.trendTop3, 'top3', 'wuxing');
     }
+    if (config.trendTop2 && config.trendTop2.length > 0) {
+      return ViewCommon._renderCombinedTrendList(config, config.trendTop2, 'top2', 'color');
+    }
+    if (config.trend && config.trend.prediction !== '-') {
+      return ViewCommon._renderCombinedSingleTrend(config);
+    }
+    return '';
+  },
 
-    return html;
+  _renderCombinedTrendList: function(config, items, suffix, valueKey) {
+    let html = '<div class="combined-trend combined-trend-' + suffix + '" data-action="' + config.trendAction + '" style="cursor:pointer;">';
+    html += items.map(function(item, idx) {
+      return ViewCommon._renderCombinedTrendItem(item, idx, config, suffix, valueKey);
+    }).join('');
+    if (items[0] && items[0].reason) {
+      html += '<span class="trend-reason">' + items[0].reason + '</span>';
+    }
+    return html + '</div>';
+  },
+
+  _renderCombinedTrendItem: function(item, idx, config, suffix, valueKey) {
+    const value = item[valueKey] || item.prediction;
+    if (!value || value === '-') return '';
+    const prefix = config.typePrefix || '';
+    const colors = config.colors || {};
+    const color = colors[value] || '#999';
+    const fg = Utils.getAccessibleTextColor(color);
+    return '<span class="trend-predict ' + prefix + '-predict trend-' + suffix + '-item" data-idx="' + idx + '" style="background:' + color + ';color:' + fg + ';">' + value + '</span>' +
+      '<span class="trend-conf trend-' + suffix + '-conf">' + item.confidence + '%</span>';
+  },
+
+  _renderCombinedSingleTrend: function(config) {
+    const prefix = config.typePrefix || '';
+    const colors = config.colors || {};
+    const predColor = colors[config.trend.prediction] || '#999';
+    const tFg = Utils.getAccessibleTextColor(predColor);
+    let html = '<div class="combined-trend" data-action="' + config.trendAction + '" style="cursor:pointer;">';
+    html += '<span class="trend-predict ' + prefix + '-predict" style="background:' + predColor + ';color:' + tFg + ';">' + config.trend.prediction + '</span>';
+    html += '<span class="trend-conf">' + config.trend.confidence + '%</span>';
+    if (config.trend.reason) html += '<span class="trend-reason">' + config.trend.reason + '</span>';
+    return html + '</div>';
   },
 
   // ============================================================

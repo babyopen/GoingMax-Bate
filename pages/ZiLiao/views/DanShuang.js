@@ -128,20 +128,26 @@ const ViewZodiacGiongOddEven = {
     html += '<div class="combined-stat"><span class="stat-label stat-odd">单</span><span class="stat-value">' + (oddEvenData.oddCount || 0) + '</span><span class="stat-percent">' + (oddEvenData.oddPercent || 0) + '%</span></div>';
     html += '<div class="combined-stat"><span class="stat-label stat-even">双</span><span class="stat-value">' + (oddEvenData.evenCount || 0) + '</span><span class="stat-percent">' + (oddEvenData.evenPercent || 0) + '%</span></div>';
     html += '</div>';
-    if (oddEvenData.patterns && oddEvenData.patterns.length > 0) {
-      html += '<div class="combined-patterns">';
-      oddEvenData.patterns.forEach(function(p) { html += '<span class="pattern-tag">' + p.type.replace('单双', '') + p.count + '</span>'; });
-      html += '</div>';
-    }
-    if (oddEvenData.trend && oddEvenData.trend.prediction !== '-') {
-      const cls = oddEvenData.trend.prediction === '单' ? 'trend-odd' : 'trend-even';
-      html += '<div class="combined-trend" data-action="showOddEvenBacktest" style="cursor:pointer;">';
-      html += '<span class="trend-predict ' + cls + '">' + oddEvenData.trend.prediction + '</span>';
-      html += '<span class="trend-conf">' + oddEvenData.trend.confidence + '%</span>';
-      if (oddEvenData.trend.reason) html += '<span class="trend-reason">' + oddEvenData.trend.reason + '</span>';
-      html += '</div>';
-    }
+    html += ViewZodiacGiongOddEven._renderCombinedOddEvenPatterns(oddEvenData.patterns);
+    html += ViewZodiacGiongOddEven._renderCombinedOddEvenTrend(oddEvenData.trend);
     return html;
+  },
+
+  _renderCombinedOddEvenPatterns: function(patterns) {
+    if (!patterns || patterns.length === 0) return '';
+    let html = '<div class="combined-patterns">';
+    patterns.forEach(function(p) { html += '<span class="pattern-tag">' + p.type.replace('单双', '') + p.count + '</span>'; });
+    return html + '</div>';
+  },
+
+  _renderCombinedOddEvenTrend: function(trend) {
+    if (!trend || trend.prediction === '-') return '';
+    const cls = trend.prediction === '单' ? 'trend-odd' : 'trend-even';
+    let html = '<div class="combined-trend" data-action="showOddEvenBacktest" style="cursor:pointer;">';
+    html += '<span class="trend-predict ' + cls + '">' + trend.prediction + '</span>';
+    html += '<span class="trend-conf">' + trend.confidence + '%</span>';
+    if (trend.reason) html += '<span class="trend-reason">' + trend.reason + '</span>';
+    return html + '</div>';
   }
 
 };

@@ -140,6 +140,8 @@ const ViewBookmark = {
    */
   refreshListPatch: function(opts) {
     opts = opts || {};
+    // 同步刷新浏览器页书签列表（如已渲染）
+    ViewBookmark.refreshBrowserList();
     const wrapInNav = document.getElementById('bookmarkTagListInNav');
 
     // 全量重建路径
@@ -149,33 +151,39 @@ const ViewBookmark = {
     }
 
     const list = BusinessBookmark.getBookmarks();
-
     if (opts.removedId) {
-      const sel = '.bookmark-tag[data-bookmark-id="' + opts.removedId + '"]';
-      if (wrapInNav) {
-        const tagEl = wrapInNav.querySelector(sel);
-        if (tagEl && tagEl.parentNode) tagEl.parentNode.removeChild(tagEl);
-        // 删空后显示空提示
-        if (!list.length) {
-          wrapInNav.innerHTML = ViewBookmark._buildEmptyListHtml();
-        }
-      }
+      ViewBookmark._removeBookmarkTag(wrapInNav, opts.removedId, list);
       return;
     }
-
     if (opts.addedId) {
-      const target = list.find(function(b) { return b.id === opts.addedId; });
-      if (!target) return;
-      if (wrapInNav) {
-        // 当前是空提示 → 整体替换为标签容器
-        if (!wrapInNav.querySelector('.bookmark-tag')) {
-          wrapInNav.innerHTML = ViewBookmark.renderNavListHtml();
-        } else {
-          const tmp = document.createElement('div');
-          tmp.innerHTML = ViewBookmark._buildBookmarkTagHtml(target);
-          const newTag = tmp.firstElementChild;
-          if (newTag) wrapInNav.appendChild(newTag);
-        }
+      ViewBookmark._addBookmarkTag(wrapInNav, opts.addedId, list);
+    }
+  },
+
+  _removeBookmarkTag: function(wrapInNav, removedId, list) {
+    const sel = '.bookmark-tag[data-bookmark-id="' + removedId + '"]';
+    if (wrapInNav) {
+      const tagEl = wrapInNav.querySelector(sel);
+      if (tagEl && tagEl.parentNode) tagEl.parentNode.removeChild(tagEl);
+      // 删空后显示空提示
+      if (!list.length) {
+        wrapInNav.innerHTML = ViewBookmark._buildEmptyListHtml();
+      }
+    }
+  },
+
+  _addBookmarkTag: function(wrapInNav, addedId, list) {
+    const target = list.find(function(b) { return b.id === addedId; });
+    if (!target) return;
+    if (wrapInNav) {
+      // 当前是空提示 → 整体替换为标签容器
+      if (!wrapInNav.querySelector('.bookmark-tag')) {
+        wrapInNav.innerHTML = ViewBookmark.renderNavListHtml();
+      } else {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = ViewBookmark._buildBookmarkTagHtml(target);
+        const newTag = tmp.firstElementChild;
+        if (newTag) wrapInNav.appendChild(newTag);
       }
     }
   },
@@ -236,6 +244,7 @@ const ViewBookmark = {
     if (wrapInNav) {
       wrapInNav.innerHTML = ViewBookmark.renderNavListHtml();
     }
+    ViewBookmark.refreshBrowserList();
   },
 
   /**
@@ -284,8 +293,10 @@ const ViewBookmark = {
       _title: document.getElementById('bookmarkInputTitle'),
       _url: document.getElementById('bookmarkInputUrl')
     };
+    ViewBookmark._bindInputModalKeys();
+  },
 
-    // 回车提交
+  _bindInputModalKeys: function() {
     const submit = function() {
       ViewBookmark._submitInput();
     };
@@ -338,6 +349,20 @@ const ViewBookmark = {
       && ViewBookmark._currentBookmarkId !== undefined
       && String(ViewBookmark._currentBookmarkId) === String(bookmarkId));
 
+    ViewBookmark._setIframeSrc(iframe, url, isRepeat);
+    ViewBookmark._currentBookmarkId = bookmarkId;
+    ViewBookmark._currentUrl = url;
+    // 2026-08-14：同步高亮当前书签标签（快捷导航栏内）
+    ViewBookmark._highlightActiveTag(bookmarkId);
+    // 2026-08-14：标题已不再单独显示，记录到内部供刷新等场景使用
+    wrap.style.display = 'block';
+    // 滚动到 iframe 区域
+    setTimeout(function() {
+      wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 100);
+  },
+
+  _setIframeSrc: function(iframe, url, isRepeat) {
     if (isRepeat) {
       iframe.src = 'about:blank';
       // 双层异步确保 about:blank 先提交，再赋值新 URL
@@ -349,16 +374,6 @@ const ViewBookmark = {
     } else {
       iframe.src = url;
     }
-    ViewBookmark._currentBookmarkId = bookmarkId;
-    ViewBookmark._currentUrl = url;
-    // 2026-08-14：同步高亮当前书签标签（快捷导航栏内）
-    ViewBookmark._highlightActiveTag(bookmarkId);
-    // 2026-08-14：标题已不再单独显示，记录到内部供刷新等场景使用
-    wrap.style.display = 'block';
-    // 滚动到 iframe 区域
-    setTimeout(function() {
-      wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }, 100);
   },
 
   /**
@@ -441,27 +456,25 @@ const ViewBookmark = {
     const existing = document.getElementById('bookmarkLongPressMenu');
     if (existing) existing.remove();
 
-    const overlay = document.createElement('div');
-    overlay.id = 'bookmarkLongPressMenu';
-    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:10002;display:flex;align-items:flex-end;justify-content:center;';
-
-    const safeTitle = ViewBookmark._escape(titleText);
-
-    // 2026-07-04 重构：菜单主体 HTML 挪到 _buildLongPressMenuBodyHtml
-    overlay.innerHTML = ViewBookmark._buildLongPressMenuBodyHtml(safeTitle, items);
-
-    // 点击遮罩关闭
-    overlay.addEventListener('click', function(e) {
-      if (e.target === overlay) overlay.remove();
-    });
-
-    document.body.appendChild(overlay);
+    ViewBookmark._createLongPressOverlay(titleText, items);
 
     // 自动滚动到顶部让用户能看到（2026-08-14：改滚到快捷导航栏，因书签已迁出卡片）
     setTimeout(function() {
       const nav = document.getElementById('navTabs');
       if (nav) nav.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 50);
+  },
+
+  _createLongPressOverlay: function(titleText, items) {
+    const overlay = document.createElement('div');
+    overlay.id = 'bookmarkLongPressMenu';
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:10002;display:flex;align-items:flex-end;justify-content:center;';
+    const safeTitle = ViewBookmark._escape(titleText);
+    overlay.innerHTML = ViewBookmark._buildLongPressMenuBodyHtml(safeTitle, items);
+    overlay.addEventListener('click', function(e) {
+      if (e.target === overlay) overlay.remove();
+    });
+    document.body.appendChild(overlay);
   },
 
   /**
@@ -570,5 +583,135 @@ const ViewBookmark = {
     } else if (resolved.kind === 'add') {
       ViewBookmark.showLongPressMenu(ViewBookmark.getLongPressTitle(resolved.el));
     }
+  },
+
+  // ============================================================
+  // 2026-11-30 新增：独立「浏览器」页（#browserPage）书签功能
+  // 由底部圆形按钮进入：书签列表、添加、点击打开、长按删除、iframe 内嵌浏览
+  // ============================================================
+
+  /**
+   * 渲染浏览器页书签界面（幂等：结构只建一次，列表每次刷新）
+   * @param {Element} pageEl - #browserPage 容器
+   */
+  renderBrowserPage: function(pageEl) {
+    if (!pageEl) return;
+    if (!document.getElementById('browserBookmarkList')) {
+      pageEl.innerHTML = ViewBookmark._buildBrowserPageHtml();
+    }
+    ViewBookmark.refreshBrowserList();
+  },
+
+  /**
+   * 构造浏览器页整体 HTML（渐变统计大卡 + 列表 + iframe 容器）
+   * UI 参考「发现软件」页：青绿渐变 hero、圆形操作钮、三统计块、圆角列表卡
+   * @returns {string}
+   */
+  _buildBrowserPageHtml: function() {
+    const version = (typeof CONFIG !== 'undefined' && CONFIG && CONFIG.VERSION) ? CONFIG.VERSION : '-';
+    const circleBtn = 'width:42px;height:42px;border:none;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 auto;';
+    const statBox = 'flex:1;min-width:0;background:rgba(255,255,255,.14);border-radius:14px;padding:10px 12px;';
+    const statNum = 'font-size:18px;font-weight:700;color:#fff;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+    const statLabel = 'font-size:11px;color:rgba(255,255,255,.75);margin-top:3px;';
+
+    let html = '<div style="border-radius:24px;padding:20px;margin:4px 12px 18px;background:linear-gradient(135deg,#35655C 0%,#23463F 55%,#1A3833 100%);box-shadow:0 10px 30px rgba(20,60,50,.25);">'
+      + '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">'
+      + '<div style="font-size:24px;font-weight:800;color:#fff;letter-spacing:.5px;">浏览</div>'
+      + '<div style="display:flex;gap:10px;">'
+      + '<button type="button" data-action="refreshBrowserBookmarks" aria-label="刷新列表" style="' + circleBtn + '">&#8635;</button>'
+      + '<button type="button" data-action="showBookmarkInput" aria-label="添加书签" style="' + circleBtn + '">+</button>'
+      + '</div></div>'
+      + '<div style="margin-top:8px;font-size:13px;line-height:1.5;color:rgba(255,255,255,.78);">管理常用网址，点击即可在内置浏览器中打开。</div>'
+      + '<div style="display:flex;gap:10px;margin-top:16px;">'
+      + '<div style="' + statBox + '"><div id="browserStatTotal" style="' + statNum + '">0</div><div style="' + statLabel + '">书签</div></div>'
+      + '<div style="' + statBox + '"><div id="browserStatOpenable" style="' + statNum + '">0</div><div style="' + statLabel + '">可打开</div></div>'
+      + '<div style="' + statBox + '"><div style="' + statNum + '">v' + version + '</div><div style="' + statLabel + '">版本</div></div>'
+      + '</div></div>';
+
+    html += ViewBookmark._buildBrowserPageBodyHtml();
+    return html;
+  },
+
+  _buildBrowserPageBodyHtml: function() {
+    let html = '<div style="display:flex;align-items:baseline;justify-content:space-between;margin:0 16px 10px;">'
+      + '<span style="font-size:18px;font-weight:700;color:var(--text);">全部书签</span>'
+      + '<span id="browserBookmarkCount" style="font-size:12px;color:var(--text-secondary);">0 个</span>'
+      + '</div>';
+    html += '<div id="browserBookmarkList" style="display:flex;flex-direction:column;gap:14px;padding:0 12px 20px;"></div>';
+    html += '<div id="bookmarkIframeWrap" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:950;background:var(--bg,#fff);">'
+      + '<div style="position:absolute;top:calc(10px + var(--safe-top));right:12px;z-index:2;display:flex;gap:8px;">'
+      + '<button type="button" data-action="refreshBookmarkIframe" aria-label="刷新" style="width:36px;height:36px;border:none;border-radius:50%;background:rgba(0,0,0,0.45);color:#fff;font-size:17px;cursor:pointer;">&#8635;</button>'
+      + '<button type="button" data-action="closeBookmarkIframe" aria-label="关闭" style="width:36px;height:36px;border:none;border-radius:50%;background:rgba(0,0,0,0.45);color:#fff;font-size:19px;cursor:pointer;">&times;</button>'
+      + '</div>'
+      + '<iframe id="bookmarkIframe" title="书签浏览" style="width:100%;height:100%;border:none;background:#fff;"></iframe>'
+      + '</div>';
+    return html;
+  },
+
+  /**
+   * 书签图标渐变底色（按 id 稳定取色）
+   * @param {number|string} id
+   * @returns {string}
+   */
+  _browserIconBg: function(id) {
+    const colors = [
+      'linear-gradient(135deg,#FF9F0A,#FF6B00)',
+      'linear-gradient(135deg,#FF6482,#D93654)',
+      'linear-gradient(135deg,#0A84FF,#0055D4)',
+      'linear-gradient(135deg,#30D158,#1FA84A)',
+      'linear-gradient(135deg,#BF5AF2,#8E44AD)',
+      'linear-gradient(135deg,#64D2FF,#2E9BC6)'
+    ];
+    const idx = Math.abs(Number(id) || 0) % colors.length;
+    return colors[idx];
+  },
+
+  /**
+   * 构造单个书签卡片 HTML（图标 + 标题 + 副标题 + 右箭头 + 底部 URL）
+   * 复用 .bookmark-tag，现有点击/长按事件直接生效
+   * @param {Object} b - 书签对象 { id, title, url }
+   * @returns {string}
+   */
+  _buildBrowserItemHtml: function(b) {
+    const letter = ViewBookmark._escape((b.title || '?').trim().charAt(0).toUpperCase() || '?');
+    return '<div class="bookmark-tag" data-action="openBookmark" data-bookmark-id="' + b.id + '" '
+      + 'title="' + ViewBookmark._escape(b.url) + '" '
+      + 'style="display:block;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:20px;cursor:pointer;user-select:none;-webkit-user-select:none;">'
+      + '<div style="display:flex;align-items:center;gap:12px;">'
+      + '<div style="width:56px;height:56px;flex:0 0 auto;border-radius:15px;background:' + ViewBookmark._browserIconBg(b.id) + ';color:#fff;font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;">' + letter + '</div>'
+      + '<div style="flex:1;min-width:0;">'
+      + '<div style="font-size:16px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + ViewBookmark._escape(b.title) + '</div>'
+      + '<div style="font-size:12px;color:var(--text-secondary);margin-top:3px;">网页书签 · 长按可删除</div>'
+      + '</div>'
+      + '<span style="color:var(--text-secondary);font-size:20px;font-weight:300;flex:0 0 auto;">&#8250;</span>'
+      + '</div>'
+      + '<div style="margin-top:10px;font-size:11px;color:var(--text-secondary);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + ViewBookmark._escape(b.url) + '</div>'
+      + '</div>';
+  },
+
+  /**
+   * 刷新浏览器页书签列表（新增/删除后调用，容器不存在时跳过）
+   */
+  refreshBrowserList: function() {
+    const listEl = document.getElementById('browserBookmarkList');
+    if (!listEl) return;
+    const list = BusinessBookmark.getBookmarks();
+
+    // 同步统计块与「N 个」计数
+    const totalEl = document.getElementById('browserStatTotal');
+    const openableEl = document.getElementById('browserStatOpenable');
+    const countEl = document.getElementById('browserBookmarkCount');
+    if (totalEl) totalEl.textContent = String(list.length);
+    if (openableEl) {
+      const openable = list.filter(function(b) { return BusinessBookmark.isOpenableUrl(b.url); }).length;
+      openableEl.textContent = String(openable);
+    }
+    if (countEl) countEl.textContent = list.length + ' 个';
+
+    if (!list.length) {
+      listEl.innerHTML = '<div style="padding:40px 20px;text-align:center;color:var(--text-secondary);font-size:14px;">暂无书签，点击右上角「+」添加</div>';
+      return;
+    }
+    listEl.innerHTML = list.map(function(b) { return ViewBookmark._buildBrowserItemHtml(b); }).join('');
   }
 };

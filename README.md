@@ -1,85 +1,81 @@
 # Gemini
 
-> Gomini 架构标准实现 / 多层单向依赖 / 严格分层
+> Gomini 架构标准实现 / 多层单向依赖 / 严格分层 / 按导航页面聚合
 
 ## 项目简介
 
-本项目是一个面向生肖彩票数据的预测分析前端，基于 **Gomini 架构**（平台层 / 核心层 / 业务层 / 视图层 / 事件层 / 入口层）实现，支持：
+面向生肖彩票数据的预测分析前端，基于 **Gomini 架构**（平台层 / 核心层 / 业务层 / 视图层 / 事件层 / 入口层）实现。
 
-- 生肖号码排除 / 标记 / 锁定
-- 多窗口频率评级（12/24/36 期滑动窗口）
-- 全维度分析（号码统计 / 冷热 / 遗漏 / 跟随）
-- 生肖关联分析
-- 终极算法预测
-- 历史开奖数据回测
+底部导航共 5 个入口，命名已全局统一（导航标签 / aria-label / 页面容器 / 路由 pageKey）：
+
+| 导航 | 页面容器 | 路由 pageKey | 内容 |
+|---|---|---|---|
+| 主页 | `filterPage` | `filter` | 筛选方案、生肖/波色/五行/头尾数等多维筛选、号码排除 |
+| 广播 | `analysisPage` | `analysis` | 历史记录、全维度分析、生肖关联分析 |
+| 资料 | `randomPage` | `random` | 主推、Giong、Gemini 预测、终极算法、滑动窗口回测 |
+| 设置 | `settingsPage` | `settings` | 空白预留页，待后续开发 |
+| 浏览（圆形按钮） | `browserPage` | — | 书签管理（增删/列表）+ 内置 iframe 浏览 |
 
 ## 架构宪法
 
-完整规则见 [.trae/rules/Going.md](file:///Users/macbook/Documents/Gemini-app/Bate/1.2版本/-3-1/.trae/rules/Going.md)，核心红线：
+完整规则见 [.trae/rules/Going.md](file:///Users/macbook/Documents/Gemini-app/MiniMax/Safil%20UI/.trae/rules/Going.md)，核心红线：
 
 | 层级 | 允许 | 禁止 |
 |---|---|---|
 | 平台层 `platform/web/` | DOM / 弹窗 / Toast | 业务计算 |
 | 核心层 `core/` | 配置 / 工具 / 状态 / 存储 | DOM 操作 |
-| 业务层 `business/` | 计算 / 算法 / 数据处理 | **任何 DOM 操作** |
-| 视图层 `views/` | 渲染 DOM / 调用业务数据 | 业务计算 |
+| 业务层 `business/`、`pages/*/business/` | 计算 / 算法 / 数据处理 | **任何 DOM 操作** |
+| 视图层 `views/`、`pages/*/views/` | 渲染 DOM / 调用业务数据 | 业务计算 |
 | 事件层 `event.js` | 事件委托（data-action） | 渲染代码 |
 | 入口层 `app.js` | 初始化 / 注册路由 | 业务逻辑 |
-
-
 
 ## 目录结构
 
 ```
 项目根目录/
-├── index.html              # 入口 HTML（只读）
+├── index.html              # 入口 HTML
 ├── app.js                  # 入口层
 ├── event.js                # 事件层
 │
+├── pages/                  # 按导航页面聚合（每页独立文件夹，含 views + business）
+│   ├── ZhuYe/              # 主页
+│   │   ├── views/          #   ZhuYe.js、ZhuYeFenZu.js
+│   │   └── business/       #   business-filter.js、business-filter-group.js、business-exclude.js
+│   ├── GuangBo/            # 广播
+│   │   ├── views/          #   FenXi.js、FenXiLiShi.js、FenXiQuanWeiDu.js、FenXiShengXiaoGuanLian.js
+│   │   └── business/       #   business-analysis.js
+│   ├── ZiLiao/             # 资料
+│   │   ├── views/          #   TuiJian / ZhuTui / Giong / DaXiao / DanShuang / WuXing / BoSe /
+│   │   │                   #   TongJi / ZhongJi / HuaDongChuangKouLiShi / PaiChu / BuKeNeng
+│   │   └── business/       #   business-zodiac-*.js ×7、business-ultimate、business-giong、
+│   │                       #   business-sliding-window ×2、business-impossible
+│   ├── SheZhi/             # 设置（空白预留）
+│   │   └── views/          #   WoDe.js
+│   └── LiuLan/             # 浏览（书签）
+│       ├── views/          #   ShuQian.js
+│       └── business/       #   business-bookmark.js
+│
+├── views/                  # 公共视图（跨页面复用，不归入单页）
+│   ├── TongYong/           # 通用视图（TongYong / TongYongGiong）
+│   ├── TanChuang/          # 弹窗（PiLiangTanChuang / ChongDieTanChuang）
+│   └── KuaiJieDaoHang/     # 快捷导航
+│
+├── business/               # 公共业务（跨页面复用）
+│   ├── main/               # 主业务（事件总线 / quick-nav / view-helper / cross-exclusion 等）
+│   └── common/             # 通用业务（data / lru / sort / specials / hot-backtest）
+│
 ├── platform/               # 平台层（替换此层即可迁移到 APP）
-│   └── web/
-│       ├── dom.js
-│       ├── render.js
-│       ├── toast.js
-│       ├── input-modal.js
-│       └── modals/
+│   └── web/                # dom / render / toast / input-modal / modals
 │
 ├── core/                   # 核心层（只读）
-│   ├── config.js
-│   ├── utils.js
-│   ├── state.js
-│   ├── storage.js
-│   └── common/             # 通用工具（cache/string/platform）
+│   ├── config.js / utils.js / state.js / storage.js
+│   └── common/             # 通用工具（cache / string / platform）
 │
-├── business/               # 业务层（禁止 DOM）
-│   ├── main/               # 主业务（事件总线/quick-nav/view-helper 等）
-│   ├── common/             # 通用业务（data/lru/sort/specials/hot-backtest）
-│   ├── exclude/            # 排除号码（exclude + impossible）
-│   ├── analysis/           # 分析模块
-│   ├── filter/             # 方案管理
-│   ├── bookmark/           # 书签
-│   ├── giong/              # Giong 算法
-│   ├── sliding-window/    # 滑动窗口
-│   ├── ultimate/           # 终极算法
-│   └── zodiac/             # 生肖类业务
-│
-├── data/                   # 数据层
-│   ├── data-query.js
-│   └── filter.js
-│
-├── views/                  # 视图层（目录与文件名统一使用中文拼音）
-│   ├── FenXi/              # 分析页（FenXi / FenXiLiShi / FenXiQuanWeiDu / FenXiShengXiaoGuanLian）
-│   ├── TongYong/           # 通用视图（TongYong / TongYongGiong）
-│   ├── PaiChu/             # 排除页（PaiChu / BuKeNeng）
-│   ├── ZhuYe/              # 主页（ZhuYe / ZhuYeFenZu）
-│   ├── TanChuang/          # 弹窗（PiLiangTanChuang / ChongDieTanChuang）
-│   ├── WoDe/               # 我的（WoDe / ShuQian）
-│   ├── KuaiJieDaoHang/     # 快捷导航（KuaiJieDaoHang）
-│   ├── HuaDongChuangKou/   # 滑动窗口（HuaDongChuangKouLiShi）
-│   └── ShengXiao/          # 生肖页（TuiJian / ZhuTui / Giong / DaXiao / DanShuang / WuXing / BoSe / TongJi / ZhongJi）
+├── data/                   # 数据层（data-query.js / filter.js）
+├── css/                    # 全局样式（含 daoHang.css 底部胶囊导航）
 │
 ├── docs/                   # 项目文档
-│   └── 事件总线使用说明.md  # API参考
+│   └── 事件总线使用说明.md
 │
 ├── .trae/rules/            # 架构宪法与规则
 ├── .eslintrc.js            # ESLint 强制校验
@@ -89,15 +85,12 @@
 
 ## 修改规范
 
-1. **只能新增，禁止破坏**：禁止删除 / 重构 / 覆盖原有功能
-2. **单向依赖**：上层调用下层，禁止反向
-3. **单一职责**：一个文件只做一件事
-4. **不破坏只读文件**：`index.html` / `style.css` / `core/config.js` / `core/state.js` / `core/storage.js`
+1. **单向依赖**：上层调用下层，禁止反向依赖或循环依赖
+2. **单一职责**：一个文件只做一件事；页面专属文件放入对应 `pages/<页面>/`，跨页复用文件放入公共 `views/`、`business/`
+3. **不破坏只读文件**：`core/config.js` / `core/state.js` / `core/storage.js`
+4. **事件统一**：交互使用 `data-action`，事件集中在 `event.js`，禁止内联事件与 hover 交互
 
 ## 文档
 
-### 核心文档
-- [事件总线使用说明](file:///Users/macbook/Documents/Gemini-app/MiniMax/Safil%20UI/docs/事件总线使用说明.md) - API参考
-
-### 参考资料
+- [事件总线使用说明](file:///Users/macbook/Documents/Gemini-app/MiniMax/Safil%20UI/docs/事件总线使用说明.md) - API 参考
 - [架构宪法](file:///Users/macbook/Documents/Gemini-app/MiniMax/Safil%20UI/.trae/rules/Going.md)

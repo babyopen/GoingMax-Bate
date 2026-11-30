@@ -128,20 +128,26 @@ const ViewZodiacGiongSize = {
     html += '<div class="combined-stat"><span class="stat-label stat-big">大</span><span class="stat-value">' + (sizeData.bigCount || 0) + '</span><span class="stat-percent">' + (sizeData.bigPercent || 0) + '%</span></div>';
     html += '<div class="combined-stat"><span class="stat-label stat-small">小</span><span class="stat-value">' + (sizeData.smallCount || 0) + '</span><span class="stat-percent">' + (sizeData.smallPercent || 0) + '%</span></div>';
     html += '</div>';
-    if (sizeData.patterns && sizeData.patterns.length > 0) {
-      html += '<div class="combined-patterns">';
-      sizeData.patterns.forEach(function(p) { html += '<span class="pattern-tag">' + p.type.replace('大小', '') + p.count + '</span>'; });
-      html += '</div>';
-    }
-    if (sizeData.trend && sizeData.trend.prediction !== '-') {
-      const cls = sizeData.trend.prediction === '大' ? 'trend-big' : 'trend-small';
-      html += '<div class="combined-trend" data-action="showSizeBacktest" style="cursor:pointer;">';
-      html += '<span class="trend-predict ' + cls + '">' + sizeData.trend.prediction + '</span>';
-      html += '<span class="trend-conf">' + sizeData.trend.confidence + '%</span>';
-      if (sizeData.trend.reason) html += '<span class="trend-reason">' + sizeData.trend.reason + '</span>';
-      html += '</div>';
-    }
+    html += ViewZodiacGiongSize._renderCombinedSizePatterns(sizeData.patterns);
+    html += ViewZodiacGiongSize._renderCombinedSizeTrend(sizeData.trend);
     return html;
+  },
+
+  _renderCombinedSizePatterns: function(patterns) {
+    if (!patterns || patterns.length === 0) return '';
+    let html = '<div class="combined-patterns">';
+    patterns.forEach(function(p) { html += '<span class="pattern-tag">' + p.type.replace('大小', '') + p.count + '</span>'; });
+    return html + '</div>';
+  },
+
+  _renderCombinedSizeTrend: function(trend) {
+    if (!trend || trend.prediction === '-') return '';
+    const cls = trend.prediction === '大' ? 'trend-big' : 'trend-small';
+    let html = '<div class="combined-trend" data-action="showSizeBacktest" style="cursor:pointer;">';
+    html += '<span class="trend-predict ' + cls + '">' + trend.prediction + '</span>';
+    html += '<span class="trend-conf">' + trend.confidence + '%</span>';
+    if (trend.reason) html += '<span class="trend-reason">' + trend.reason + '</span>';
+    return html + '</div>';
   }
 
 };
