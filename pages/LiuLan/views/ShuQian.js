@@ -18,6 +18,12 @@ const ViewBookmark = {
 
   _inputModal: null, // 双输入弹窗引用
 
+  // 2026-11-30 新增：已打开网站实例状态（离开浏览页时挂起而非销毁）
+  // 用于页面切换后保留 iframe 的运行状态，再次进入浏览页时直接恢复展示
+  _currentBookmarkId: null, // 当前打开的浏览页对应的书签 ID（浏览按钮 ↔ 页面映射）
+  _currentUrl: null, // 当前 iframe 加载的 URL
+  _iframeSuspended: false, // iframe 是否处于「已挂起（隐藏但保留实例）」状态
+
   // ============================================================
   // 2026-07-04 新增：HTML 构造函数（纯字符串拼接，从原函数拆出）
   // 目的：降低原函数复杂度，提升可读性；原函数改为调用此处
@@ -344,14 +350,16 @@ const ViewBookmark = {
 
     // 重复点击同一书签时强制刷新 iframe
     // 通过 about:blank 中转 + requestAnimationFrame 确保浏览器真正重新加载页面
-    //（直接赋相同 src 浏览器不会触发 reload；用 ID 识别避免 URL 字符串比较的坑）
+    //（赋相同 src 不会触发 reload，用 ID 识别；挂起状态说明是切页后回来，直接复用实例不刷新）
     const isRepeat = (bookmarkId !== undefined && bookmarkId !== null
       && ViewBookmark._currentBookmarkId !== undefined
-      && String(ViewBookmark._currentBookmarkId) === String(bookmarkId));
+      && String(ViewBookmark._currentBookmarkId) === String(bookmarkId)
+      && !ViewBookmark._iframeSuspended);
 
     ViewBookmark._setIframeSrc(iframe, url, isRepeat);
     ViewBookmark._currentBookmarkId = bookmarkId;
     ViewBookmark._currentUrl = url;
+    ViewBookmark._iframeSuspended = false;
     // 2026-08-14：同步高亮当前书签标签（快捷导航栏内）
     ViewBookmark._highlightActiveTag(bookmarkId);
     // 2026-08-14：标题已不再单独显示，记录到内部供刷新等场景使用
@@ -377,7 +385,7 @@ const ViewBookmark = {
   },
 
   /**
-   * 关闭 iframe 容器
+   * 关闭 iframe 容器（用户主动关闭，销毁实例并清空 src）
    */
   closeIframe: function() {
     const wrap = document.getElementById('bookmarkIframeWrap');
@@ -387,8 +395,50 @@ const ViewBookmark = {
     // 关闭后清空当前书签记录，避免下次打开其它书签被误判为"重复点击"
     ViewBookmark._currentBookmarkId = null;
     ViewBookmark._currentUrl = null;
+    ViewBookmark._iframeSuspended = false;
     // 2026-08-14：关闭时清除所有书签标签的高亮态
     ViewBookmark._highlightActiveTag(null);
+  },
+
+  /**
+   * 挂起 iframe（2026-11-30 新增）
+   * 仅隐藏容器、保留 iframe 实例与其浏览状态，供切换页面后返回时恢复
+   * 与 closeIframe 的区别：不修改 src、不清空当前书签映射
+   */
+  hideIframe: function() {
+    const wrap = document.getElementById('bookmarkIframeWrap');
+    if (wrap) wrap.style.display = 'none';
+    // 仅当确实存在已打开网站时才标记挂起，避免未打开任何书签也被判定为可恢复
+    if (ViewBookmark._currentBookmarkId !== null && ViewBookmark._currentBookmarkId !== undefined) {
+      ViewBookmark._iframeSuspended = true;
+    }
+  },
+
+  /**
+   * 判断是否存在已打开（或已挂起）的网站实例
+   * @returns {boolean}
+   */
+  hasActiveIframe: function() {
+    if (ViewBookmark._currentBookmarkId === null || ViewBookmark._currentBookmarkId === undefined) return false;
+    const iframe = document.getElementById('bookmarkIframe');
+    if (!iframe) return false;
+    const src = iframe.getAttribute('src') || '';
+    return !!src && src !== 'about:blank';
+  },
+
+  /**
+   * 恢复已打开的 iframe（2026-11-30 新增）
+   * 再次点击浏览按钮进入浏览页时调用：直接展示已存在的网站页面，不重新加载
+   * @returns {boolean} 是否执行了恢复
+   */
+  restoreIframe: function() {
+    if (!ViewBookmark.hasActiveIframe()) return false;
+    const wrap = document.getElementById('bookmarkIframeWrap');
+    if (!wrap) return false;
+    wrap.style.display = 'block';
+    ViewBookmark._iframeSuspended = false;
+    ViewBookmark._highlightActiveTag(ViewBookmark._currentBookmarkId);
+    return true;
   },
 
   /**

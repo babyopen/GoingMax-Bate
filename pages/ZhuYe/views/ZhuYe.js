@@ -49,9 +49,10 @@ const ViewFilter = {
     // 离开独立「指南针」页面（任何底部导航切换都会隐藏它）
     const browserPage = document.getElementById('browserPage');
     if (browserPage) browserPage.style.display = 'none';
-    // 离开浏览器页时关闭内嵌 iframe（fixed 容器，避免残留覆盖其它页面）
-    if (typeof ViewBookmark !== 'undefined' && ViewBookmark.closeIframe) {
-      ViewBookmark.closeIframe();
+    // 2026-11-30 变更：离开浏览器页时仅挂起 iframe（保留已打开网站实例），
+    // 不再销毁，供下次点击浏览按钮时直接恢复，避免网站被重新加载
+    if (typeof ViewBookmark !== 'undefined' && ViewBookmark.hideIframe) {
+      ViewBookmark.hideIframe();
     }
   },
 
@@ -59,9 +60,6 @@ const ViewFilter = {
     if (index !== 3) return;
     const profileTabRow = document.querySelector('#settingsPage .zodiac-tab-row');
     if (profileTabRow) profileTabRow.style.display = 'none';
-    if (typeof ViewBookmark !== 'undefined' && ViewBookmark.closeIframe) {
-      ViewBookmark.closeIframe();
-    }
     const minePanel = document.getElementById('profileMinePanel');
     if (minePanel) {
       minePanel.innerHTML = '';
@@ -131,6 +129,10 @@ const ViewFilter = {
     // 渲染书签功能（列表 / 添加 / 内嵌 iframe 浏览）
     if (typeof ViewBookmark !== 'undefined' && ViewBookmark.renderBrowserPage) {
       ViewBookmark.renderBrowserPage(page);
+    }
+    // 2026-11-30 新增：若之前已打开过网站，直接恢复其页面实例（不重新加载）
+    if (typeof ViewBookmark !== 'undefined' && ViewBookmark.restoreIframe) {
+      ViewBookmark.restoreIframe();
     }
     ViewFilter._hideBrowserPageChrome(bodyBox);
   },
