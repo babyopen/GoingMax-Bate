@@ -240,20 +240,20 @@ const ViewImpossible = {
     return '<div class="impossible-next-block">' +
       '<div class="impossible-next-title">第 ' + nextExpect + ' 期 · 待开奖</div>' +
       '<div class="impossible-next-table-grid">' +
-        '<div class="impossible-next-th">期数</div>' +
-        '<div class="impossible-next-th">生肖</div>' +
-        '<div class="impossible-next-th">波色</div>' +
-        '<div class="impossible-next-th">头数</div>' +
-        '<div class="impossible-next-th">尾数</div>' +
-        '<div class="impossible-next-th">结果</div>' +
-        '<div class="impossible-next-th">状态</div>' +
-        '<div class="impossible-next-td"><b>' + nextExpect + '</b></div>' +
-        '<div class="impossible-next-td">' + this._pill(z) + '</div>' +
-        '<div class="impossible-next-td">' + this._pill(color) + '</div>' +
-        '<div class="impossible-next-td">' + this._pill(h) + '</div>' +
-        '<div class="impossible-next-td">' + this._pill(t) + '</div>' +
-        '<div class="impossible-next-td"><span class="impossible-td-pending">？</span></div>' +
-        '<div class="impossible-next-td"><span class="impossible-status impossible-status-pending">待开</span></div>' +
+        '<div class="impossible-next-cell"><div class="impossible-next-th">期数</div>' +
+          '<div class="impossible-next-td"><b>' + nextExpect + '</b></div></div>' +
+        '<div class="impossible-next-cell"><div class="impossible-next-th">生肖</div>' +
+          '<div class="impossible-next-td">' + this._pill(z) + '</div></div>' +
+        '<div class="impossible-next-cell"><div class="impossible-next-th">波色</div>' +
+          '<div class="impossible-next-td">' + this._pill(color) + '</div></div>' +
+        '<div class="impossible-next-cell"><div class="impossible-next-th">头数</div>' +
+          '<div class="impossible-next-td">' + this._pill(h) + '</div></div>' +
+        '<div class="impossible-next-cell"><div class="impossible-next-th">尾数</div>' +
+          '<div class="impossible-next-td">' + this._pill(t) + '</div></div>' +
+        '<div class="impossible-next-cell"><div class="impossible-next-th">结果</div>' +
+          '<div class="impossible-next-td"><span class="impossible-td-pending">？</span></div></div>' +
+        '<div class="impossible-next-cell"><div class="impossible-next-th">状态</div>' +
+          '<div class="impossible-next-td"><span class="impossible-status impossible-status-pending">待开</span></div></div>' +
       '</div>' +
     '</div>';
   },

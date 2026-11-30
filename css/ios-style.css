@@ -146,11 +146,11 @@
   /* 最新一期跟随统计深色适配 */
   .latest-follow-card{color:#ffffff}
   .latest-follow-subtitle{color:#98989f}
-  .latest-follow-content{background:rgba(255,255,255,0.06)}
-  .latest-follow-chain{border-bottom-color:rgba(255,255,255,0.1)}
+  .latest-follow-content{background:var(--card)}
+  .latest-follow-chain{border-bottom-color:var(--border)}
   .latest-zodiac{background:rgba(10,132,255,0.2);color:var(--fg-ios-blue)}
   .follow-zodiac{background:rgba(255,255,255,0.08);color:#ffffff}
-  .latest-follow-item{background:rgba(255,255,255,0.06)}
+  .latest-follow-item{background:var(--bg-secondary)}
   .latest-follow-name{color:#ffffff}
   
   /* 频率标签深色适配 */
@@ -438,9 +438,12 @@
     border-color:var(--border);
   }
 
-  /* 深色下 recent-follow / tail-follow 卡片 */
+  /* 深色下 recent-follow / tail-follow 卡片：保留内容与统计单元的层级 */
   .latest-follow-content,
-  .tail-follow-content,
+  .tail-follow-content{
+    background:var(--card) !important;
+    border-color:var(--border) !important;
+  }
   .latest-follow-item,
   .tail-follow-item{
     background:var(--bg-secondary) !important;

@@ -451,10 +451,10 @@ const ViewZodiacGiong = {
 
   _renderCombinedTabs: function() {
     let html = '<div class="combined-tabs">';
-    html += '<div class="combined-tab active" data-tab="size">大小</div>';
-    html += '<div class="combined-tab" data-tab="oddeven">单双</div>';
-    html += '<div class="combined-tab" data-tab="wuxing">五行</div>';
-    html += '<div class="combined-tab" data-tab="color">波色</div>';
+    html += '<button type="button" class="combined-tab active" data-tab="size">大小</button>';
+    html += '<button type="button" class="combined-tab" data-tab="oddeven">单双</button>';
+    html += '<button type="button" class="combined-tab" data-tab="wuxing">五行</button>';
+    html += '<button type="button" class="combined-tab" data-tab="color">波色</button>';
     html += '</div>';
     return html;
   },
