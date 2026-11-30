@@ -23,19 +23,6 @@ module.exports = {
     ecmaVersion: "latest",
     sourceType: "script"
   },
-  // v2.6.9：忽略大写驼峰命名的顶层声明（跨文件模块引用）
-  rules: {
-    "no-unused-vars": [
-      "warn",
-      {
-        vars: "all",
-        args: "after-used",
-        argsIgnorePattern: "^_",
-        caughtErrors: "none",
-        varsIgnorePattern: "^[A-Z]"
-      }
-    ]
-  },
   globals: {
     // 项目全局对象（按 script 标签加载顺序自动挂载 window）
     CONFIG: "readonly",
@@ -57,7 +44,6 @@ module.exports = {
     BusinessHotBacktest: "readonly", // v2.6.9: 跨文件模块引用
     BusinessImpossible: "readonly", // v2.6.9: 跨文件模块引用
     BusinessCommonSort: "readonly", // v2.6.9: 跨文件模块引用
-    BusinessEventBus: "readonly", // v2.6.9: 跨文件模块引用
     BusinessSlidingWindow: "readonly", // v2.6.9: 跨文件模块引用
     BusinessSlidingWindowHistory: "readonly", // v2.6.9: 跨文件模块引用
     ZodiacPrediction: "readonly",
@@ -118,7 +104,8 @@ module.exports = {
     ],
     "no-var": "error",
     "prefer-const": "warn",
-    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }],
+    // 顶层大写驼峰声明是跨文件模块入口，按 load 顺序被其他脚本引用，不视为未使用
+    "no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^[A-Z]" }],
     "no-console": "off",
     "eqeqeq": ["warn", "smart"],
     "no-multi-spaces": "warn"

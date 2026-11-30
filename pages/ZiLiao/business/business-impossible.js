@@ -21,7 +21,6 @@
  *
  * 文件拆分原则：算法属于业务层，禁止任何 DOM 操作
  */
-// eslint-disable-next-line no-unused-vars -- 顶层模块定义，供跨文件通过 window.BusinessImpossible 引用
 const BusinessImpossible = {
 
   /** 默认分析窗口 */

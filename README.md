@@ -61,21 +61,18 @@
 │   └── KuaiJieDaoHang/     # 快捷导航
 │
 ├── business/               # 公共业务（跨页面复用）
-│   ├── main/               # 主业务（事件总线 / quick-nav / view-helper / cross-exclusion 等）
+│   ├── main/               # 主业务（quick-nav / view-helper / cross-exclusion 等）
 │   └── common/             # 通用业务（data / lru / sort / specials / hot-backtest）
 │
-├── platform/               # 平台层（替换此层即可迁移到 APP）
+├── platform/               # 平台层（通用 DOM / 渲染 / 弹窗组件）
 │   └── web/                # dom / render / toast / input-modal / modals
 │
-├── core/                   # 核心层（只读）
+├── core/                   # 核心层（受保护契约，变更需说明影响）
 │   ├── config.js / utils.js / state.js / storage.js
 │   └── common/             # 通用工具（cache / string / platform）
 │
 ├── data/                   # 数据层（data-query.js / filter.js）
 ├── css/                    # 全局样式（含 daoHang.css 底部胶囊导航）
-│
-├── docs/                   # 项目文档
-│   └── 事件总线使用说明.md
 │
 ├── .trae/rules/            # 架构宪法与规则
 ├── .eslintrc.js            # ESLint 强制校验
@@ -87,10 +84,9 @@
 
 1. **单向依赖**：上层调用下层，禁止反向依赖或循环依赖
 2. **单一职责**：一个文件只做一件事；页面专属文件放入对应 `pages/<页面>/`，跨页复用文件放入公共 `views/`、`business/`
-3. **不破坏只读文件**：`core/config.js` / `core/state.js` / `core/storage.js`
+3. **受保护契约**：`core/config.js` / `core/state.js` / `core/storage.js` 可变更，但需检查引用并验证旧数据兼容
 4. **事件统一**：交互使用 `data-action`，事件集中在 `event.js`，禁止内联事件与 hover 交互
 
 ## 文档
 
-- [事件总线使用说明](file:///Users/macbook/Documents/Gemini-app/MiniMax/Safil%20UI/docs/事件总线使用说明.md) - API 参考
-- [架构宪法](file:///Users/macbook/Documents/Gemini-app/MiniMax/Safil%20UI/.trae/rules/Going.md)
+- [架构宪法](.trae/rules/Going.md)
