@@ -123,6 +123,36 @@ const DataQuery = {
   },
 
   /**
+   * 2026-12-01 新增：注册自定义属性→号码映射（主页自定义卡片用）
+   * 自定义卡片标签选中后，筛选逻辑通过 getNumsByAttr(group, value) 取号码集合
+   * @param {string} group - 自定义分组名（须与卡片 data-group 一致）
+   * @param {Object} valueToNums - { 标签值: [1..49 号码] }
+   */
+  registerCustomAttrMap: (group, valueToNums) => {
+    DataQuery.init();
+    if (!group || !valueToNums || typeof valueToNums !== 'object') return;
+    const map = {};
+    Object.keys(valueToNums).forEach(function(v) {
+      const nums = valueToNums[v];
+      if (Array.isArray(nums)) {
+        const clean = nums.filter(function(n) {
+          return typeof n === 'number' && n >= 1 && n <= 49;
+        });
+        if (clean.length) map[String(v)] = clean;
+      }
+    });
+    DataQuery._attrToNumMap[group] = map;
+  },
+
+  /**
+   * 2026-12-01 新增：移除自定义属性映射
+   * @param {string} group - 自定义分组名
+   */
+  removeCustomAttrMap: (group) => {
+    if (DataQuery._attrToNumMap) delete DataQuery._attrToNumMap[group];
+  },
+
+  /**
    * 批量查询：通过多个属性获取交集号码
    * @param {Object} conditions - 查询条件对象 {zodiac: '鼠', color: '红', ...}
    * @returns {Array<number>} 符合所有条件的号码列表

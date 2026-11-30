@@ -15,16 +15,49 @@ const Filter = {
       const targetLocked = (locked && typeof locked === 'object') ? locked : state.locked;
       const numList = state.numList;
 
+      // 2026-12-01：预计算自定义 group 的选中/锁定号码并集
+      //   内置属性（zodiac/color/...）存在于 item 上，直接比较 item[group]
+      //   自定义卡片的 group 不在 item 属性中，需通过 DataQuery 映射取号码集合
+      const sample = numList[0] || {};
+      const customSelectedSets = {};
+      const customLockedSets = {};
+      for (const group in targetSelected) {
+        if (!targetSelected[group].length || group in sample) continue;
+        const set = new Set();
+        targetSelected[group].forEach(function(v) {
+          DataQuery.getNumsByAttr(group, v).forEach(function(n) { set.add(n); });
+        });
+        customSelectedSets[group] = set;
+      }
+      for (const group in targetLocked) {
+        if (!targetLocked[group].length || group in sample) continue;
+        const set = new Set();
+        targetLocked[group].forEach(function(v) {
+          DataQuery.getNumsByAttr(group, v).forEach(function(n) { set.add(n); });
+        });
+        customLockedSets[group] = set;
+      }
+
       return numList.filter(item => {
         // 排除号码
         if(targetExcluded.includes(item.num)) return false;
         // 锁定标签对应的号码也排除
         for(const group in targetLocked){
-          if(targetLocked[group].length && targetLocked[group].includes(item[group])) return false;
+          if(!targetLocked[group].length) continue;
+          if(customLockedSets[group]) {
+            if(customLockedSets[group].has(item.num)) return false;
+          } else if(targetLocked[group].includes(item[group])) {
+            return false;
+          }
         }
         // 遍历所有筛选条件
         for(const group in targetSelected){
-          if(targetSelected[group].length && !targetSelected[group].includes(item[group])) return false;
+          if(!targetSelected[group].length) continue;
+          if(customSelectedSets[group]) {
+            if(!customSelectedSets[group].has(item.num)) return false;
+          } else if(!targetSelected[group].includes(item[group])) {
+            return false;
+          }
         }
         return true;
       });

@@ -47,6 +47,8 @@ const ViewSettings = {
     host.innerHTML = ViewSettings._buildShellHtml();
     ViewSettings.applyAppearance(BusinessSettings.getDraft());
     ViewSettings.refreshChrome();
+    // 2026-12-01：挂载主页卡片管理面板（设置页内独立模块）
+    ViewCardMgrPanel.mount(host);
   },
 
   /**
@@ -164,11 +166,12 @@ const ViewSettings = {
    */
   _buildShellHtml: function() {
     const sections = BusinessSettings.getCategories().map(function(category) {
-      return ViewSettings._buildSectionHtml(category.id);
+      return ViewSettings._buildSectionHtml(category);
     }).join('');
     return '<div class="settings-shell">'
       + '<div class="settings-scroll" data-settings-body>'
-      + '<header class="settings-header"><h1 class="settings-title">设置</h1></header>'
+      + '<header class="settings-header"><h1 class="settings-title">设置</h1>'
+      + '<p class="settings-subtitle">管理账号、外观与使用偏好</p></header>'
       + '<div class="settings-sections">'
       + sections
       + ViewSettings._buildResetSectionHtml()
@@ -179,28 +182,44 @@ const ViewSettings = {
 
   /**
    * @private
-   * @param {string} categoryId - 分类 id
+   * @param {Object} category - 分类定义
    * @returns {string} 分组卡片 HTML
    */
-  _buildSectionHtml: function(categoryId) {
-    if(categoryId === 'account') return ViewSettings._buildAccountSectionHtml();
-    const rows = BusinessSettings.getFields(categoryId).map(function(field) {
+  _buildSectionHtml: function(category) {
+    if(category.id === 'account') return ViewSettings._buildAccountSectionHtml(category);
+    const rows = BusinessSettings.getFields(category.id).map(function(field) {
       return ViewSettings._buildRowHtml(field);
     }).join('');
-    return '<section class="ios-section"><div class="ios-card">' + rows + '</div></section>';
+    return '<section class="ios-section" aria-labelledby="settings-section-' + category.id + '">'
+      + ViewSettings._buildSectionHeaderHtml(category)
+      + '<div class="ios-card">' + rows + '</div></section>';
   },
 
   /**
    * @private
+   * @param {Object} category - 分类定义
+   * @returns {string} 分组标题 HTML
+   */
+  _buildSectionHeaderHtml: function(category) {
+    return '<div class="ios-section-head">'
+      + '<h2 class="ios-section-title" id="settings-section-' + category.id + '">'
+      + Utils.escapeHtml(category.label) + '</h2>'
+      + '<p class="ios-section-desc">' + Utils.escapeHtml(category.desc) + '</p></div>';
+  },
+
+  /**
+   * @private
+   * @param {Object} category - 账号分类定义
    * @returns {string} 账号卡片（头像 + 昵称/邮箱 + 其余账号设置）
    */
-  _buildAccountSectionHtml: function() {
+  _buildAccountSectionHtml: function(category) {
     const rows = BusinessSettings.getFields('account').filter(function(field) {
       return field.path !== 'account.nickname' && field.path !== 'account.email';
     }).map(function(field) {
       return ViewSettings._buildRowHtml(field);
     }).join('');
-    return '<section class="ios-section">'
+    return '<section class="ios-section" aria-labelledby="settings-section-account">'
+      + ViewSettings._buildSectionHeaderHtml(category)
       + '<div class="ios-card">'
       + ViewSettings._buildHeroHtml()
       + rows
@@ -219,17 +238,17 @@ const ViewSettings = {
       + '<div class="ios-avatar" data-settings-avatar aria-hidden="true">'
       + Utils.escapeHtml(initial) + '</div>'
       + '<div class="ios-hero-info">'
+      + '<label class="ios-hero-field"><span class="ios-hero-label">昵称</span>'
       + '<input class="ios-hero-name" type="text" value="' + Utils.escapeHtml(name) + '"'
       + ' placeholder="点击设置昵称" maxlength="20" autocomplete="off"'
       + ' data-setting-input="account.nickname" aria-label="昵称">'
+      + '<span class="ios-field-error" data-error-for="account.nickname" role="alert"></span></label>'
+      + '<label class="ios-hero-field"><span class="ios-hero-label">邮箱</span>'
       + '<input class="ios-hero-mail" type="email" value="' + Utils.escapeHtml(email) + '"'
       + ' placeholder="添加邮箱，用于接收通知" maxlength="64" autocomplete="off"'
       + ' data-setting-input="account.email" aria-label="邮箱">'
-      + '<span class="ios-field-error" data-error-for="account.nickname" role="alert"></span>'
-      + '<span class="ios-field-error" data-error-for="account.email" role="alert"></span>'
-      + '</div>'
-      + '<i class="fa-solid fa-chevron-right ios-chevron" aria-hidden="true"></i>'
-      + '</div>';
+      + '<span class="ios-field-error" data-error-for="account.email" role="alert"></span></label>'
+      + '</div></div>';
   },
 
   /**
@@ -262,10 +281,11 @@ const ViewSettings = {
     const checked = BusinessSettings.getValue(field.path) === true;
     return '<div class="ios-row">'
       + ViewSettings._buildIconHtml(field)
-      + '<span class="ios-label">' + Utils.escapeHtml(field.label) + '</span>'
+      + ViewSettings._buildFieldContentHtml(field)
       + '<button type="button" class="ios-switch" role="switch"'
       + ' aria-checked="' + (checked ? 'true' : 'false') + '"'
       + ' aria-label="' + Utils.escapeHtml(field.label) + '"'
+      + ' aria-describedby="settings-desc-' + field.path + '"'
       + ' data-action="settingsToggle" data-setting="' + field.path + '">'
       + '<span class="ios-switch-thumb"></span></button>'
       + '</div>';
@@ -284,10 +304,12 @@ const ViewSettings = {
     }).join('');
     return '<div class="ios-row ios-row--value">'
       + ViewSettings._buildIconHtml(field)
-      + '<span class="ios-label">' + Utils.escapeHtml(field.label) + '</span>'
+      + ViewSettings._buildFieldContentHtml(field)
+      + '<div class="ios-select-wrap">'
       + '<select class="ios-select" data-setting-input="' + field.path + '"'
-      + ' aria-label="' + Utils.escapeHtml(field.label) + '">' + options + '</select>'
-      + '<i class="fa-solid fa-chevron-right ios-chevron" aria-hidden="true"></i>'
+      + ' aria-label="' + Utils.escapeHtml(field.label) + '"'
+      + ' aria-describedby="settings-desc-' + field.path + '">' + options + '</select>'
+      + '<i class="fa-solid fa-chevron-down ios-chevron" aria-hidden="true"></i></div>'
       + '</div>';
   },
 
@@ -300,14 +322,27 @@ const ViewSettings = {
     const type = field.type === 'email' ? 'email' : 'text';
     return '<div class="ios-row ios-row--value">'
       + ViewSettings._buildIconHtml(field)
-      + '<span class="ios-label">' + Utils.escapeHtml(field.label) + '</span>'
+      + ViewSettings._buildFieldContentHtml(field)
       + '<input class="ios-inline-input" type="' + type + '"'
       + ' value="' + Utils.escapeHtml(value) + '"'
       + ' placeholder="' + Utils.escapeHtml(field.placeholder || '') + '"'
       + ' maxlength="' + (field.maxLength || 200) + '"'
       + ' data-setting-input="' + field.path + '" autocomplete="off"'
-      + ' aria-label="' + Utils.escapeHtml(field.label) + '">'
+      + ' aria-label="' + Utils.escapeHtml(field.label) + '"'
+      + ' aria-describedby="settings-desc-' + field.path + '">'
       + '</div>';
+  },
+
+  /**
+   * @private
+   * @param {Object} field - 设置项定义
+   * @returns {string} 字段标签与说明 HTML
+   */
+  _buildFieldContentHtml: function(field) {
+    return '<div class="ios-row-content">'
+      + '<span class="ios-label">' + Utils.escapeHtml(field.label) + '</span>'
+      + '<span class="ios-description" id="settings-desc-' + field.path + '">'
+      + Utils.escapeHtml(field.desc) + '</span></div>';
   },
 
   /**
@@ -316,7 +351,7 @@ const ViewSettings = {
    */
   _buildIconHtml: function(field) {
     const style = ViewSettings._fieldStyle(field.path);
-    return '<span class="ios-icon" style="background:' + style.color + '">'
+    return '<span class="ios-icon" style="color:' + style.color + '" aria-hidden="true">'
       + '<i class="' + style.icon + '"></i></span>';
   },
 

@@ -327,7 +327,13 @@ const EventBinder = {
       const group = actionBtn.dataset.group;
       const groups = group ? group.split(',') : [];
       const index = actionBtn.dataset.index;
-      
+
+      // 2026-12-01：主页卡片管理面板的所有交互统一分发给视图层（事件层只做调度）
+      if(action.indexOf('cardMgr') === 0){
+        ViewCardMgrPanel.handle(action, actionBtn);
+        return;
+      }
+
       // 分组操作（符合分层规范：事件层负责DOM查询，核心层只处理数据）
       if(action === CONFIG.ACTIONS.RESET_GROUP) groups.forEach(g => StateManager.resetGroup(g));
       else if(action === CONFIG.ACTIONS.SELECT_GROUP) {

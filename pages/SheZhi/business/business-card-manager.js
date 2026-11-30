@@ -1,0 +1,335 @@
+/**
+ * 业务层：主页卡片管理（配置模型 / CRUD / 排序 / 持久化 / 运行时注入）
+ * @namespace BusinessCardManager
+ *
+ * 职责：
+ *   1) 内置卡片（9 个）定义 + 显隐 / 排序 / 按钮配置持久化
+ *   2) 自定义卡片 CRUD（名称 / group / 6 按钮 / 标签与号码映射）
+ *   3) 把自定义卡片的 group→号码映射注入 DataQuery，并注册 group 到 StateManager
+ *   4) 不操作 DOM（DOM 应用由视图层 ViewCardManager / ViewCardMgrPanel 负责）
+ *
+ * 红线：禁止 DOM 操作（document / querySelector / innerHTML 均不可用）
+ * 依赖方向：业务层 → data (DataQuery) / core (Storage/StateManager/Utils/CONFIG)
+ */
+const BusinessCardManager = {
+  VERSION: 1,
+
+  /** 6 个操作按钮定义（顺序即主页渲染顺序） */
+  BUTTON_DEFS: [
+    { key: 'lock', label: '锁定', icon: 'fa-lock', action: 'lockGroup' },
+    { key: 'mark', label: '标记', icon: 'fa-bookmark', action: 'markGroup' },
+    { key: 'select', label: '全选', icon: 'fa-circle-check', action: 'selectGroup' },
+    { key: 'invert', label: '反选', icon: 'fa-arrow-rotate-left', action: 'invertGroup' },
+    { key: 'batch', label: '批量选择', icon: 'fa-list-check', action: 'batchSelectGroup' },
+    { key: 'clear', label: '清除', icon: 'fa-xmark', action: 'clearGroup', red: true }
+  ],
+
+  /** 内置可管理卡片（DOM 已在 index.html，只管理显隐 / 排序） */
+  BUILTIN_CARDS: [
+    { id: 'zodiac', name: '生肖', group: 'zodiac', order: 0 },
+    { id: 'color', name: '波色', group: 'color,colorsx', order: 1 },
+    { id: 'type', name: '属性', group: 'type', order: 2 },
+    { id: 'element', name: '五行', group: 'element', order: 3 },
+    { id: 'head', name: '头数', group: 'head', order: 4 },
+    { id: 'tail', name: '尾数', group: 'tail', order: 5 },
+    { id: 'sum', name: '尾合', group: 'sum', order: 6 },
+    { id: 'bs', name: '大小', group: 'bs,sumOdd,sumSize,tailSize', order: 7 },
+    { id: 'num', name: '号码选择', group: 'num', order: 8 }
+  ],
+
+  /** 内置 group 名集合（自定义 group 不得重名） */
+  BUILTIN_GROUPS: ['zodiac', 'color', 'colorsx', 'type', 'element', 'head', 'tail',
+    'sum', 'sumOdd', 'sumSize', 'tailSize', 'bs', 'hot', 'num'],
+
+  /** 快捷预设：男肖 / 女肖 / 家肖 / 野肖 / 波色 / 五行 → 号码集合 */
+  PRESETS: [
+    { key: 'maleZodiac', label: '男肖', zodiacs: ['鼠', '虎', '龙', '马', '猴', '狗'] },
+    { key: 'femaleZodiac', label: '女肖', zodiacs: ['牛', '兔', '蛇', '羊', '鸡', '猪'] },
+    { key: 'jiaXiao', label: '家肖', zodiacs: ['马', '牛', '羊', '鸡', '狗', '猪'] },
+    { key: 'yeXiao', label: '野肖', zodiacs: ['鼠', '虎', '兔', '龙', '蛇', '猴'] },
+    { key: 'red', label: '红波' },
+    { key: 'blue', label: '蓝波' },
+    { key: 'green', label: '绿波' },
+    { key: 'jin', label: '金' },
+    { key: 'mu', label: '木' },
+    { key: 'shui', label: '水' },
+    { key: 'huo', label: '火' },
+    { key: 'tu', label: '土' }
+  ],
+
+  _cards: null,
+  _initialized: false,
+  _registeredGroups: [],
+
+  /** 初始化：加载存储 + 注入运行时（幂等） */
+  init: () => {
+    if (BusinessCardManager._initialized) return;
+    BusinessCardManager._cards = BusinessCardManager._load();
+    BusinessCardManager._initialized = true;
+    BusinessCardManager.applyToRuntime();
+  },
+
+  /** 获取全部卡片（按 order 升序） */
+  getCards: () => {
+    BusinessCardManager.init();
+    return BusinessCardManager._cards.slice().sort((a, b) => a.order - b.order);
+  },
+
+  /** 获取可见卡片（按 order 升序） */
+  getVisibleCards: () => BusinessCardManager.getCards().filter(c => c.visible !== false),
+
+  /** @param {string} id */
+  getCard: (id) => {
+    BusinessCardManager.init();
+    return BusinessCardManager._cards.find(c => c.id === id) || null;
+  },
+
+  /** 切换卡片显隐（内置 / 自定义通用） */
+  toggleVisible: (id) => {
+    const card = BusinessCardManager.getCard(id);
+    if (!card) return false;
+    card.visible = card.visible === false;
+    BusinessCardManager._save();
+    BusinessCardManager.applyToRuntime();
+    return true;
+  },
+
+  /** 调整顺序：direction -1 上移 / +1 下移（与相邻卡片交换 order） */
+  moveCard: (id, direction) => {
+    const list = BusinessCardManager.getCards();
+    const idx = list.findIndex(c => c.id === id);
+    if (idx < 0) return false;
+    const target = idx + direction;
+    if (target < 0 || target >= list.length) return false;
+    const a = list[idx];
+    const b = list[target];
+    const tmp = a.order;
+    a.order = b.order;
+    b.order = tmp;
+    BusinessCardManager._save();
+    BusinessCardManager.applyToRuntime();
+    return true;
+  },
+
+  /** 生成唯一自定义 group 名 */
+  generateGroup: () => 'custom_' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36),
+
+  /** 生成唯一自定义卡片 id */
+  generateId: () => 'card_' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36),
+
+  /**
+   * 校验卡片数据
+   * @param {Object} card - 待校验卡片
+   * @param {string|null} excludeId - 编辑时排除自身 id
+   * @returns {{ ok: boolean, message: string }}
+   */
+  validateCard: (card, excludeId) => {
+    if (!card || typeof card !== 'object') return { ok: false, message: '卡片数据无效' };
+    const name = String(card.name || '').trim();
+    if (!name) return { ok: false, message: '卡片名称不能为空' };
+    if (name.length > 12) return { ok: false, message: '卡片名称最多 12 个字符' };
+    const group = String(card.group || '').trim();
+    if (!group) return { ok: false, message: '分组标识不能为空' };
+    if (BusinessCardManager.BUILTIN_GROUPS.indexOf(group) >= 0) {
+      return { ok: false, message: '分组标识与系统内置冲突，请更换' };
+    }
+    BusinessCardManager.init();
+    const dup = BusinessCardManager._cards.find(c => c.group === group && c.id !== excludeId);
+    if (dup) return { ok: false, message: '分组标识已存在，请更换' };
+    const tags = Array.isArray(card.tags) ? card.tags : [];
+    if (tags.length === 0) return { ok: false, message: '至少添加一个标签' };
+    const seen = {};
+    for (let i = 0; i < tags.length; i++) {
+      const t = tags[i];
+      const v = String(t && t.value != null ? t.value : '').trim();
+      if (!v) return { ok: false, message: '标签值不能为空' };
+      if (seen[v]) return { ok: false, message: '标签值重复：' + v };
+      seen[v] = true;
+      const nums = Array.isArray(t.nums) ? t.nums : [];
+      if (nums.length === 0) return { ok: false, message: '标签「' + v + '」未关联号码' };
+    }
+    return { ok: true, message: '' };
+  },
+
+  /** 新增自定义卡片 */
+  addCustomCard: (card) => {
+    BusinessCardManager.init();
+    const clean = BusinessCardManager._normalizeCustomCard(card);
+    const check = BusinessCardManager.validateCard(clean, null);
+    if (!check.ok) return { ok: false, message: check.message };
+    clean.id = BusinessCardManager.generateId();
+    clean.type = 'custom';
+    clean.order = BusinessCardManager._nextOrder();
+    BusinessCardManager._cards.push(clean);
+    BusinessCardManager._save();
+    BusinessCardManager.applyToRuntime();
+    return { ok: true, card: clean };
+  },
+
+  /** 更新自定义卡片 */
+  updateCustomCard: (id, patch) => {
+    BusinessCardManager.init();
+    const idx = BusinessCardManager._cards.findIndex(c => c.id === id);
+    if (idx < 0) return { ok: false, message: '卡片不存在' };
+    const old = BusinessCardManager._cards[idx];
+    if (old.type !== 'custom') return { ok: false, message: '内置卡片不可编辑' };
+    const merged = Object.assign({}, old, patch);
+    const clean = BusinessCardManager._normalizeCustomCard(merged);
+    const check = BusinessCardManager.validateCard(clean, id);
+    if (!check.ok) return { ok: false, message: check.message };
+    clean.id = old.id;
+    clean.type = 'custom';
+    clean.order = old.order;
+    BusinessCardManager._cards[idx] = clean;
+    BusinessCardManager._save();
+    BusinessCardManager.applyToRuntime();
+    return { ok: true, card: clean };
+  },
+
+  /** 删除自定义卡片 */
+  deleteCustomCard: (id) => {
+    BusinessCardManager.init();
+    const idx = BusinessCardManager._cards.findIndex(c => c.id === id);
+    if (idx < 0) return false;
+    const card = BusinessCardManager._cards[idx];
+    if (card.type !== 'custom') return false;
+    BusinessCardManager._cards.splice(idx, 1);
+    DataQuery.removeCustomAttrMap(card.group);
+    BusinessCardManager._registeredGroups = BusinessCardManager._registeredGroups.filter(g => g !== card.group);
+    BusinessCardManager._save();
+    BusinessCardManager.applyToRuntime();
+    return true;
+  },
+
+  /** 快捷预设 → 号码数组（升序） */
+  getPresetNums: (presetKey) => {
+    const p = BusinessCardManager.PRESETS.find(x => x.key === presetKey);
+    if (!p) return [];
+    if (p.zodiacs) {
+      const set = new Set();
+      p.zodiacs.forEach(z => {
+        const arr = (CONFIG.ZODIAC_TO_NUM && CONFIG.ZODIAC_TO_NUM[z]) || [];
+        arr.forEach(n => set.add(Number(n)));
+      });
+      return Array.from(set).sort((a, b) => a - b);
+    }
+    const colorName = { red: '红', blue: '蓝', green: '绿' }[presetKey];
+    const elemName = { jin: '金', mu: '木', shui: '水', huo: '火', tu: '土' }[presetKey];
+    let arr = [];
+    if (colorName && CONFIG.COLOR_MAP && CONFIG.COLOR_MAP[colorName]) {
+      arr = CONFIG.COLOR_MAP[colorName];
+    } else if (elemName && CONFIG.ELEMENT_MAP && CONFIG.ELEMENT_MAP[elemName]) {
+      arr = CONFIG.ELEMENT_MAP[elemName];
+    }
+    return arr.slice().map(n => Number(n)).sort((a, b) => a - b);
+  },
+
+  /** 应用到运行时：注册 state group + 注入 DataQuery 号码映射（无 DOM） */
+  applyToRuntime: () => {
+    BusinessCardManager.init();
+    BusinessCardManager._registeredGroups.forEach(g => DataQuery.removeCustomAttrMap(g));
+    BusinessCardManager._registeredGroups = [];
+    BusinessCardManager._cards.forEach(card => {
+      if (card.type !== 'custom') return;
+      StateManager.ensureGroup(card.group);
+      const valueToNums = {};
+      (card.tags || []).forEach(t => {
+        const v = String(t.value);
+        const nums = (Array.isArray(t.nums) ? t.nums : [])
+          .map(n => Number(n))
+          .filter(n => n >= 1 && n <= 49);
+        if (nums.length) valueToNums[v] = nums;
+      });
+      DataQuery.registerCustomAttrMap(card.group, valueToNums);
+      BusinessCardManager._registeredGroups.push(card.group);
+    });
+    // 清理已不存在的自定义 group 的运行时状态，避免残留选中 / 锁定影响筛选结果
+    BusinessCardManager._cleanupOrphanGroups();
+  },
+
+  /** 清理 state 中不属于任何当前卡片的自定义 group（无 DOM） */
+  _cleanupOrphanGroups: () => {
+    const valid = new Set(BusinessCardManager.BUILTIN_GROUPS);
+    BusinessCardManager._cards.forEach(c => valid.add(c.group));
+    const s = StateManager._state;
+    ['selected', 'locked', 'marked', 'markCount'].forEach(key => {
+      const obj = s[key];
+      if (!obj || typeof obj !== 'object') return;
+      Object.keys(obj).forEach(g => { if (!valid.has(g)) delete obj[g]; });
+    });
+  },
+
+  // ===== private =====
+
+  _nextOrder: () => {
+    let max = -1;
+    BusinessCardManager._cards.forEach(c => { if (c.order > max) max = c.order; });
+    return max + 1;
+  },
+
+  _normalizeCustomCard: (card) => {
+    const buttons = Object.assign(
+      { lock: false, mark: false, select: false, invert: false, batch: false, clear: true },
+      card.buttons || {}
+    );
+    const tags = (Array.isArray(card.tags) ? card.tags : [])
+      .map(t => ({
+        value: String(t && t.value != null ? t.value : '').trim(),
+        label: String(t && t.label != null ? t.label : (t && t.value ? t.value : '')).trim(),
+        nums: (Array.isArray(t && t.nums) ? t.nums : [])
+          .map(n => Number(n))
+          .filter(n => n >= 1 && n <= 49)
+      }))
+      .filter(t => t.value);
+    return {
+      name: String(card.name || '').trim().slice(0, 12),
+      group: String(card.group || '').trim(),
+      visible: card.visible !== false,
+      buttons: buttons,
+      tags: tags
+    };
+  },
+
+  _save: () => Storage.set(Storage.KEYS.HOME_CARDS, {
+    version: BusinessCardManager.VERSION,
+    cards: BusinessCardManager._cards
+  }),
+
+  _load: () => {
+    const raw = Storage.get(Storage.KEYS.HOME_CARDS, null);
+    const stored = (raw && Array.isArray(raw.cards)) ? raw.cards : [];
+    const byId = {};
+    stored.forEach(c => { if (c && c.id) byId[c.id] = c; });
+
+    const cards = [];
+    BusinessCardManager.BUILTIN_CARDS.forEach(def => {
+      const saved = byId[def.id];
+      cards.push({
+        id: def.id,
+        name: def.name,
+        type: 'builtin',
+        group: def.group,
+        order: saved && typeof saved.order === 'number' ? saved.order : def.order,
+        visible: saved ? saved.visible !== false : true
+      });
+    });
+    stored.forEach(c => {
+      if (!c || c.type !== 'custom' || !c.id) return;
+      if (BusinessCardManager.BUILTIN_CARDS.some(d => d.id === c.id)) return;
+      const normalized = BusinessCardManager._normalizeCustomCard(c);
+      cards.push({
+        id: c.id,
+        name: normalized.name,
+        type: 'custom',
+        group: normalized.group,
+        order: typeof c.order === 'number' ? c.order : cards.length,
+        visible: c.visible !== false,
+        buttons: normalized.buttons,
+        tags: normalized.tags
+      });
+    });
+    return cards;
+  }
+};
+
+window.BusinessCardManager = BusinessCardManager;

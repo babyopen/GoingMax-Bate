@@ -30,7 +30,10 @@ const Storage = {
     HISTORY_FETCH_META: 'historyFetchMeta',
     // 2026-11-30 新增：系统设置（分类设置项快照）
     //   结构: { version: number, values: { account/notifications/privacy/appearance/locale/general } }
-    USER_SETTINGS: 'userSettings'
+    USER_SETTINGS: 'userSettings',
+    // 2026-12-01 新增：主页卡片管理配置
+    //   结构: { version: number, cards: [{ id, name, type, group, visible, order, buttons, tags }] }
+    HOME_CARDS: 'homeCards'
   }),
 
   /**
@@ -317,8 +320,9 @@ const Storage = {
     }
 
     // 字段校验
+    const rawSelected = (raw.selected && typeof raw.selected === 'object') ? raw.selected : {};
     const safe = {
-      selected: (raw.selected && typeof raw.selected === 'object') ? raw.selected : {},
+      selected: {},
       excluded: Array.isArray(raw.excluded) ? raw.excluded : [],
       locked: (raw.locked && typeof raw.locked === 'object') ? raw.locked : {},
       marked: (raw.marked && typeof raw.marked === 'object') ? raw.marked : {},
@@ -329,10 +333,16 @@ const Storage = {
       _ts: raw._ts || Date.now()
     };
 
-    // 兜底：selected 必须包含所有 group（缺失补空数组）
+    // 兜底：内置 group 缺失补空数组
     const expectedGroups = ['zodiac','color','colorsx','type','element','head','tail','sum','sumOdd','sumSize','tailSize','bs','hot','num'];
     expectedGroups.forEach(g => {
-      if(!Array.isArray(safe.selected[g])) safe.selected[g] = [];
+      safe.selected[g] = Array.isArray(rawSelected[g]) ? rawSelected[g] : [];
+    });
+    // 2026-12-01：保留自定义卡片 group 的选中状态（不在白名单中的 key，仅接受数组值）
+    Object.keys(rawSelected).forEach(g => {
+      if(expectedGroups.indexOf(g) < 0 && Array.isArray(rawSelected[g])) {
+        safe.selected[g] = rawSelected[g];
+      }
     });
 
     return safe;

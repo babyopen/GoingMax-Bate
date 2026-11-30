@@ -12,6 +12,12 @@ async function initApp() {
     Render.buildNumList();
     // 3. 初始化数据查询模块（打通所有数据关联）
     DataQuery.init();
+    // 3.1 初始化主页卡片管理（2026-12-01 新增）
+    //   - 加载卡片配置，注册自定义 group 到 StateManager，注入 DataQuery 号码映射
+    //   - 必须在 initFilterPersistence 之前，确保自定义 group 的选中态能被恢复
+    if (typeof BusinessCardManager !== 'undefined') {
+      try { BusinessCardManager.init(); } catch (e) { console.warn('主页卡片管理初始化失败:', e); }
+    }
     // 4. 渲染生肖标签
     Render.renderZodiacTags();
     // 5. 渲染号码选择标签
@@ -76,6 +82,10 @@ async function initApp() {
     Business.refreshHistory(true);
     // 14. 新增：初始化当前主页临时筛选状态持久化（必须在 renderAll 之前完成恢复）
     Business.initFilterPersistence();
+    // 14.1 清理已删除自定义卡片的残留选中状态（loadCurrentFilter 可能带回孤儿 group）
+    if (typeof BusinessCardManager !== 'undefined') {
+      try { BusinessCardManager.applyToRuntime(); } catch (e) { console.warn('卡片运行时清理失败:', e); }
+    }
     // 14.1 新增：注册方案分组的兜底持久化（iOS WebView 切后台/页面隐藏时立即保存分组数据）
     //   由入口层注册 window/document 事件（业务层不能直接使用 window/document）
     // v2.0.8 重构：同时 flush 分组 + 当前筛选状态（共用一个监听器）
@@ -103,6 +113,10 @@ async function initApp() {
         } catch(_) {}
       });
     })();
+    // 14.2 应用主页卡片配置到主页（显隐 / 排序 / 自定义卡片 DOM），必须在 renderAll 之前
+    if (typeof ViewCardManager !== 'undefined') {
+      try { ViewCardManager.applyToHome(); } catch (e) { console.warn('主页卡片应用失败:', e); }
+    }
     // 15. 重新渲染一次以反映从 localStorage 恢复的筛选状态
     Render.renderAll();
     // 15.1 启动链路降级（2026-07-04 性能优化 P0）：

@@ -29,6 +29,8 @@
 <link rel="stylesheet" href="css/ios-style.css">
 <link rel="stylesheet" href="css/daoHang.css">
 <link rel="stylesheet" href="css/sheZhi.css">
+<!-- 2026-12-01 新增：主页卡片管理（设置面板 + 主页排序） -->
+<link rel="stylesheet" href="css/ka-pian.css">
 
 <!-- 图标层：FontAwesome 开源图标库（替代所有图片图标） -->
 <!-- 使用 bootcdn 国内CDN -->
@@ -881,6 +883,8 @@
 <script src="pages/LiuLan/business/business-bookmark.js"></script>
 <!-- 2026-11-30 新增：系统设置业务层（schema / 校验 / 持久化，依赖 storage/utils） -->
 <script src="pages/SheZhi/business/business-settings.js"></script>
+<!-- 2026-12-01 新增：主页卡片管理业务层（配置 / CRUD / 注入 DataQuery 映射，依赖 data-query/state/storage） -->
+<script src="pages/SheZhi/business/business-card-manager.js"></script>
 <!-- 方案分组管理（2026-06-20 新增，依赖 business-main.js 之后挂载到 Business 命名空间） -->
 <script src="pages/ZhuYe/business/business-filter-group.js"></script>
 <!-- 生肖预测（门面 + 5 个子模块，2026-06-05 按文件夹整理到 business/zodiac/） -->
@@ -905,6 +909,8 @@
 
 <script src="views/TongYong/TongYong.js"></script>
     <script src="pages/ZhuYe/views/ZhuYe.js"></script>
+    <!-- 2026-12-01 新增：主页卡片应用视图层（显隐 / 排序 / 自定义卡片渲染，依赖 business-card-manager） -->
+    <script src="pages/ZhuYe/views/KaPianZhuYe.js"></script>
     <!-- 方案分组视图（2026-06-20 新增） -->
     <script src="pages/ZhuYe/views/ZhuYeFenZu.js"></script>
 <!-- 兼容路径：view-filter.js 拆分出的子模块（2026-06-05），自动挂载到 ViewFilter 上 -->
@@ -931,6 +937,8 @@
 <script src="pages/SheZhi/views/WoDe.js"></script>
 <!-- 2026-11-30 新增：系统设置视图层（依赖 business-settings） -->
 <script src="pages/SheZhi/views/SheZhi.js"></script>
+<!-- 2026-12-01 新增：设置页卡片管理面板视图层（依赖 business-card-manager / card-manager 主页视图，须在 event.js 之前） -->
+<script src="pages/SheZhi/views/KaPianGuanLi.js"></script>
 <!-- 2026-07-04 新增：书签视图层（依赖 view-profile 与 business-bookmark） -->
 <script src="pages/LiuLan/views/ShuQian.js"></script>
 <script src="pages/ZiLiao/views/TongJi.js"></script>

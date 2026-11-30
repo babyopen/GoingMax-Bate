@@ -60,6 +60,9 @@ module.exports = {
     ViewProfile: "readonly",
     BusinessSettings: "readonly", // 2026-11-30: 系统设置业务层
     ViewSettings: "readonly", // 2026-11-30: 系统设置视图层
+    BusinessCardManager: "readonly", // 2026-12-01: 主页卡片管理业务层
+    ViewCardManager: "readonly", // 2026-12-01: 主页卡片应用视图层
+    ViewCardMgrPanel: "readonly", // 2026-12-01: 设置页卡片管理面板视图层
     ViewQuickNav: "readonly",
     ViewBatchModal: "readonly",
     ViewOverlapModal: "readonly",

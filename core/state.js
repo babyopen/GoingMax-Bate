@@ -129,12 +129,26 @@ const StateManager = {
   },
 
   /**
+   * 2026-12-01 新增：确保自定义 group 在状态容器中存在（幂等，不触发渲染）
+   * 自定义卡片的 group 不在初始 state 白名单中，注册后 updateSelected / markGroup 等才能安全访问
+   * @param {string} group - 分组名
+   */
+  ensureGroup: (group) => {
+    const s = StateManager._state;
+    if (!Array.isArray(s.selected[group])) s.selected[group] = [];
+    if (!Array.isArray(s.locked[group])) s.locked[group] = [];
+    if (!s.marked[group] || typeof s.marked[group] !== 'object') s.marked[group] = {};
+    if (typeof s.markCount[group] !== 'number') s.markCount[group] = 0;
+  },
+
+  /**
    * 更新选中的筛选条件
    * @param {string} group - 分组名
    * @param {string|number} value - 选中的值
    */
   updateSelected: (group, value) => {
     const state = StateManager._state;
+    if (!Array.isArray(state.selected[group])) StateManager.ensureGroup(group);
     const lockedList = state.locked[group] || [];
     if (lockedList.includes(value)) return;
     const index = state.selected[group].indexOf(value);

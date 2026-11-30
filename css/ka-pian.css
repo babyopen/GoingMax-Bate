@@ -1,0 +1,112 @@
+/* ===================================
+   ka-pian.css - 主页卡片管理（2026-12-01 新增）
+   - 主页 #filterPage 卡片排序（flex order）
+   - 设置页卡片管理面板 .card-mgr
+   - 编辑 / 号码选择弹层 .card-mgr-modal
+   红线：不使用 :hover，仅用 :active 做点击反馈
+   =================================== */
+
+/* ---------- 主页：卡片排序（flex order） ---------- */
+#filterPage{display:flex;flex-direction:column;}
+/* .btn-bar 固定最前，"我的筛选方案"次之，"号码排除"倒数第二，免责声明固定最底部；中间管理卡片按 order 排序 */
+#filterPage > .btn-bar{order:-2;}
+#mod-saved{order:-1;}
+#mod-exclude{order:999;}
+#filterPage > .disclaimer{order:10000;}
+
+/* ---------- 设置页：卡片管理面板 ---------- */
+.card-mgr{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow-xs);padding:18px;margin-bottom:28px;}
+#profileMinePanel .settings-scroll > .card-mgr{width:calc(100% - 40px);max-width:696px;margin:0 auto 28px;}
+.card-mgr-head{display:flex;flex-direction:column;gap:4px;margin-bottom:16px;}
+.card-mgr-head h3{font-size:16px;font-weight:600;color:var(--text);line-height:1.4;}
+.card-mgr-desc{font-size:12px;color:var(--sub-text);line-height:1.5;margin:0;}
+.card-mgr-head .btn{margin-top:10px;align-self:flex-start;}
+
+.card-mgr-list{display:flex;flex-direction:column;gap:10px;}
+.card-mgr-item{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;}
+.card-mgr-item-main{display:flex;align-items:center;gap:8px;min-width:0;flex:1;}
+.card-mgr-name{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.card-mgr-badge{font-size:10px;padding:3px 8px;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--sub-text);flex-shrink:0;}
+.card-mgr-badge.badge-custom{background:var(--primary-bg);border-color:var(--primary-bg);color:#fff;}
+.card-mgr-item-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;flex-shrink:0;}
+.card-mgr-iconbtn{width:36px;height:36px;border:1px solid var(--border);background:var(--card);color:var(--text-secondary);border-radius:10px;font-size:14px;cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;}
+.card-mgr-iconbtn:active{opacity:.6;}
+.card-mgr-iconbtn:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+
+/* 迷你开关（自包含，不依赖现有 .switch） */
+.switch-sm{position:relative;display:inline-block;width:40px;height:24px;flex-shrink:0;}
+.switch-sm input{opacity:0;width:0;height:0;}
+.switch-sm .slider{position:absolute;inset:0;background:var(--border);border:1px solid var(--border);border-radius:24px;transition:background-color .2s;cursor:pointer;}
+.switch-sm .slider:before{content:"";position:absolute;height:18px;width:18px;left:2px;top:2px;background:#fff;border-radius:50%;box-shadow:var(--shadow-xs);transition:transform .2s;}
+.switch-sm input:checked + .slider{background:var(--primary);border-color:var(--primary);}
+.switch-sm input:checked + .slider:before{transform:translateX(16px);}
+.switch-sm input:focus-visible + .slider{outline:2px solid var(--primary);outline-offset:2px;}
+
+/* 通用按钮（自包含） */
+.card-mgr .btn,
+.card-mgr-modal .btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:36px;border:1px solid transparent;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;touch-action:manipulation;transition:opacity .15s;}
+.card-mgr .btn:active,
+.card-mgr-modal .btn:active{opacity:.6;}
+.card-mgr .btn:focus-visible,
+.card-mgr-modal .btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.card-mgr .btn-primary,
+.card-mgr-modal .btn-primary{background:var(--primary-bg);color:#fff;}
+.card-mgr .btn-ghost,
+.card-mgr-modal .btn-ghost{background:var(--bg-secondary);border-color:var(--border);color:var(--text);}
+.card-mgr .btn-sm,
+.card-mgr-modal .btn-sm{padding:7px 12px;font-size:12px;}
+.card-mgr .btn-xs,
+.card-mgr-modal .btn-xs{min-height:32px;padding:5px 9px;font-size:11px;}
+
+/* ---------- 弹层 ---------- */
+.card-mgr-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:9999;padding:16px;}
+.card-mgr-modal.active{display:flex;}
+.card-mgr-modal-box{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow-xl);width:100%;max-width:440px;max-height:88vh;overflow:auto;display:flex;flex-direction:column;}
+.card-mgr-modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid var(--border);}
+.card-mgr-modal-head h3{font-size:16px;font-weight:600;color:var(--text);}
+.card-mgr-close{width:36px;height:36px;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text-secondary);font-size:15px;cursor:pointer;border-radius:10px;}
+.card-mgr-close:active{opacity:.6;}
+.card-mgr-close:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.card-mgr-modal-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--border);}
+
+/* ---------- 编辑表单 ---------- */
+.card-mgr-form{padding:16px;display:flex;flex-direction:column;gap:14px;}
+.cmf-field{display:flex;flex-direction:column;gap:5px;}
+.cmf-field > span{font-size:12px;color:var(--sub-text);}
+.cmf-field input{width:100%;padding:10px 11px;border:1px solid var(--border);border-radius:10px;background:var(--bg-secondary);color:var(--text);font-size:14px;}
+.cmf-field input:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.cmf-field em{font-size:11px;color:var(--sub-text);font-style:normal;}
+.cmf-fieldset{border:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;}
+.cmf-fieldset legend{font-size:12px;color:var(--sub-text);padding:0;margin-bottom:2px;}
+.cmf-btns{display:flex;flex-wrap:wrap;gap:8px;}
+.cmf-btn-check{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text);cursor:pointer;padding:7px 10px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:10px;}
+.cmf-btn-check input{margin:0;}
+.cmf-tags{display:flex;flex-direction:column;gap:8px;margin-bottom:8px;}
+.cmf-tag-row{display:flex;align-items:center;gap:8px;}
+.cmf-tag-value{flex:1;min-width:0;padding:9px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg-secondary);color:var(--text);font-size:13px;}
+
+/* ---------- 号码选择 ---------- */
+.card-mgr-presets{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px 16px 4px;}
+.card-mgr-presets > span{font-size:12px;color:var(--sub-text);margin-right:2px;}
+.card-mgr-numgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;padding:8px 16px 12px;}
+.cmf-num{aspect-ratio:1/1;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text);border-radius:10px;font-size:13px;cursor:pointer;touch-action:manipulation;}
+.cmf-num.on{background:var(--primary-bg);color:#fff;border-color:var(--primary-bg);}
+.cmf-num:active{opacity:.7;}
+.cmf-num:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.cmf-num-count{margin-right:auto;font-size:12px;color:var(--sub-text);}
+
+@media (max-width:480px){
+  #profileMinePanel .settings-scroll > .card-mgr{width:calc(100% - 32px);}
+}
+
+@media (max-width:360px){
+  #profileMinePanel .settings-scroll > .card-mgr{width:calc(100% - 24px);padding:14px;}
+  .card-mgr-item-actions{width:100%;}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .switch-sm .slider,
+  .switch-sm .slider:before,
+  .card-mgr .btn,
+  .card-mgr-modal .btn{transition:none;}
+}
