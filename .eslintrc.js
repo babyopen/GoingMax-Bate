@@ -1,9 +1,9 @@
 /**
- * ESLint 配置 — 强制 Gomini 项目宪法（Going.md）落地
+ * ESLint 配置 — 强制 Gemini 项目宪法（Going.md）落地
  *
  * 规则目标：
- *  1. 业务层禁止任何 DOM 操作（document / getElementById / innerHTML / style）
- *  2. 视图层禁止业务计算（不在视图层做 .sort / .filter / .map 等业务加工）
+ *  1. 公共及页面业务层禁止任何 DOM 操作
+ *  2. 公共及页面视图层禁止业务计算，允许遍历业务结果进行渲染
  *  3. 事件层（event.js）禁止编写渲染代码
  *  4. 全局禁止内联事件（onclick / onchange）和鼠标事件（mouseover / mouseenter / mouseleave）
  *  5. 强制使用 const、不允许 var
@@ -126,7 +126,7 @@ module.exports = {
   overrides: [
     // ========== 业务层：禁止任何 DOM 操作 ==========
     {
-      files: ["business/**/*.js"],
+      files: ["business/**/*.js", "pages/**/business/**/*.js"],
       rules: {
         "no-restricted-globals": [
           "error",
@@ -187,7 +187,7 @@ module.exports = {
     },
     // ========== 视图层：限制复杂度 ==========
     {
-      files: ["views/**/*.js"],
+      files: ["views/**/*.js", "pages/**/views/**/*.js"],
       rules: {
         "complexity": ["warn", 8],
         "max-lines-per-function": ["warn", 30],

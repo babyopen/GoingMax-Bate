@@ -1,437 +1,311 @@
-# Gomini 项目宪法
+# Gemini 项目宪法
 
-## 第一章：核心原则
+- 版本：2.0
+- 生效日期：2026-11-30
+- 适用范围：项目内全部 HTML、CSS、JavaScript、工程配置及 AI 辅助开发行为
+- 核心目标：在不破坏现有功能的前提下，让每一次修改都可理解、可检查、可验证、可回退
 
-### 1.1 不可违反的铁律
-1. **只能新增，禁止破坏**：只能新增、追加、扩展、优化代码，禁止删除、重构、覆盖、重写原有功能
-2. **单向依赖**：只能上层调用下层，绝对禁止反向依赖或循环依赖
-3. **单一职责**：每个文件只能承担单一职责，禁止跨职责混写代码
+> 本宪法以当前代码结构为基线，不要求为了符合文档而批量重写历史代码。规范用于指导新改动，不作为无意义返工的理由。
 
-### 1.2 绝对禁止事项（红线）
-1. ❌ 禁止修改 `index.html` 已有 DOM、id、class
-2. ❌ 禁止修改 CONFIG、常量、映射表、基础配置
-3. ❌ 禁止修改 State 原有结构、Storage 存储 KEY 和数据结构
-4. ❌ 禁止覆盖/删除原有正常运行的函数
-5. ❌ 禁止破坏样式基础（CSS变量、安全区、导航）
-6. ❌ 禁止在 `business-*.js` 中出现任何 DOM 操作
-7. ❌ 禁止在 `view-*.js` 中出现任何业务计算
-8. ❌ 禁止在 HTML 中使用内联事件（onclick、onchange等）
-9. ❌ 禁止在 `event.js` 中出现任何渲染代码
-10. ❌ 禁止下层模块调用上层模块
-11. ❌ 禁止添加任何鼠标悬停（hover）效果
-12. ❌ 禁止添加任何鼠标相关事件（mouseover、mouseenter、mouseleave）
-13. ❌ 所有元素保持静态展示，不允许随鼠标位置产生变化
+## 第一章：基本原则
 
-### 1.3 修改保护规则
-所有修改必须满足：
-- ✅ 不破坏原有功能
-- ✅ 不新增交互
-- ✅ 不乱加代码
+### 1.1 需求明确后再修改
 
-## 第二章：架构分层
+1. 修改前必须理解用户目标、影响范围和验收标准，不得凭猜测实施。
+2. 存在多种会明显改变结果的解释时，先说明差异并询问，不得静默选择。
+3. 简单任务直接处理；跨页面、跨层级、数据结构或导航结构变更，先给出简短计划和验证方式。
+4. 不隐藏不确定性，不宣称未实际执行的检查已经通过。
 
-### 2.1 调用顺序（严格单向）
-```
-平台层 → 核心层 → 业务层 → 视图层 → 事件层 → 入口层
+### 1.2 最小且完整的变更
 
-platform/ (平台组件)
-      ↓
-   core/ (核心基础)
-      ↓
-business/ (业务层)
-      ↓
-  views/ (视图层)
-      ↓
- event.js (事件层)
-      ↓
- app.js (入口层)
-```
+1. 每一行修改都应能追溯到当前需求，不顺手重构、美化或清理无关代码。
+2. 修改、重命名和删除是允许的，但必须是完成需求所必需，并有引用检查和结果验证。
+3. 优先修改现有文件；只有职责无法合理归入现有文件时才新建文件。
+4. 不为一次性逻辑新增抽象，不为假设中的未来需求增加配置、兼容层或功能。
+5. 清理因本次修改产生的无用引用；发现历史死代码时只报告，不擅自扩大删除范围。
 
-### 2.2 分层职责
+### 1.3 兼容优先，而非禁止演进
 
-#### 平台层（/platform/web/）
-- **DOM、弹窗、Toast 必须放这里**
-- 后期转 APP → **只替换这个文件夹**，其他代码零改动
-- **dom.js**：缓存和获取 DOM 元素
-- **render.js**：通用渲染
-- **toast.js**：Toast 组件
-- **input-modal.js**：模态框
+1. 默认保留现有功能、数据、路由、DOM 契约和用户操作习惯。
+2. 需求确需改变上述契约时可以修改，但必须说明影响，检查所有引用并验证相关流程。
+3. 禁止以“优化”为名静默覆盖正常功能，也禁止以“保护旧代码”为由拒绝合理修改。
+4. 大范围调整应拆成可验证的小步骤，避免一次性混合功能修改、移动文件和格式化。
 
-#### 核心层（/core/）
-- **config.js**：常量、配置、枚举、映射表（禁止函数）
-- **utils.js**：纯工具函数（深拷贝、防抖、节流等）
-- **state.js**：全局状态管理
-- **storage.js**：本地存储读写
+### 1.4 规范冲突与例外
 
-#### 业务层（/business/）- **绝对禁止**
-- ❌ 禁止 `document.getElementById`
-- ❌ 禁止 `innerHTML / style / 样式`
-- ❌ 禁止任何 DOM 操作
-- ✅ 只做：计算、逻辑、算法、数据处理
+1. 用户要求与本宪法冲突时，先指出冲突和后果，不得静默违规。
+2. 用户确认后的例外仅对当次需求生效，不代表宪法已永久改变。
+3. 需要长期改变规则时，必须由用户明确要求修订本文件，并同步受影响的工程配置。
+4. 历史代码不符合新规范不等于本次修改可以继续违规；能小范围修正则修正，不能则明确报告遗留问题。
 
-#### 视图层（/views/）- **只允许**
-- ✅ 渲染 DOM、更新界面
-- ✅ 调用业务层拿数据
-- ❌ 禁止写业务计算
-- ❌ 禁止写复杂逻辑
+## 第二章：不可绕过的红线
 
-#### 事件层（根目录 event.js）
-- 统一事件委托（data-action）
-- 禁止任何渲染代码
+1. **业务层禁止 DOM**：任何 `business` 目录中的代码不得查询、创建、修改或删除 DOM，不得操作页面样式。
+2. **视图层禁止业务算法**：视图不得实现预测、筛选、统计、回测等业务规则，不得决定业务数据如何计算。
+3. **事件层禁止页面渲染**：`event.js` 不得生成页面 HTML 或直接更新页面内容，应调用视图或平台组件完成。
+4. **入口层禁止业务实现**：`app.js` 只负责初始化和组装，不承载具体页面逻辑。
+5. **禁止反向及循环依赖**：下层不得调用上层，页面之间不得互相调用内部模块。
+6. **禁止内联事件**：HTML 和生成 HTML 的字符串中均不得使用 `onclick`、`onchange` 等内联事件。
+7. **禁止悬停及鼠标跟随效果**：不得新增 `:hover`、`mouseover`、`mouseenter`、`mouseleave` 或随指针位置变化的装饰效果。桌面端为实现点击、长按等必要手势而使用 `mousedown`、`mouseup`、`mousemove` 不在此限制内，但不得与触摸事件重复触发。
+8. **禁止不安全渲染**：用户输入、书签、网络响应等不可信内容不得直接拼入 `innerHTML`；优先使用 `textContent` 或可靠转义。
+9. **禁止静默丢失数据**：不得随意清空本地存储、修改存储键或覆盖已有数据结构，不得影响与本需求无关的数据。
+10. **禁止擅自引入外部能力**：新增远程脚本、第三方依赖、数据上报或网络请求前，必须确认其必要性和用途。
+11. **禁止伪造验证结果**：依赖未安装、命令未执行、页面未覆盖或检查失败时必须如实说明。
+12. **禁止擅自提交和发布**：未经用户明确要求，不得执行 Git 提交、推送或部署。
 
-#### 入口层（根目录 app.js）
-- 初始化应用、注册路由、启动定时器
-- 禁止任何业务逻辑
+## 第三章：当前目录与导航契约
 
-### 2.3 目录约定
-```
+### 3.1 目录结构
+
+```text
 项目根目录/
-├── index.html              # 入口 HTML（禁止修改已有 DOM）
-├── style.css               # 全局样式
-├── app.js                  # 入口层
-├── event.js                # 事件层
-│
-├── platform/               # 平台层（APP切换只需替换这里）
-│   └── web/
-│       ├── dom.js        # DOM操作
-│       ├── render.js     # 渲染
-│       ├── toast.js      # 提示
-│       └── input-modal.js
-│
-├── core/                   # 核心层
-│   ├── config.js           # 【只读】常量、配置、映射表
-│   ├── utils.js            # 纯工具函数
-│   ├── state.js            # 【只读】全局状态
-│   └── storage.js          # 【只读】本地存储
-│
-├── business/               # 业务层（禁止DOM）
-│   └── business-*.js
-│
-├── data/                   # 数据层
-│   ├── data-query.js
-│   └── filter.js
-│
-├── views/                  # 视图层（禁止计算）
-│   ├── view-common.js      # 视图通用工具
-│   └── <页面名>/            # 每个页面一个子目录（多个文件时必须放入文件夹）
-│       ├── view-<页面名>.js       # 页面共用逻辑
-│       └── view-<页面名>-<标签名>.js  # 每个标签页一个文件
-│
-├── .trae/rules/
-│   └── constitution.md     # 本文件
-│
-├── .vscode/                # IDE 配置
-├── .eslintrc.js            # 代码强制校验规则
-└── package.json            # 依赖配置
+├── index.html                 # 页面骨架、静态资源及脚本加载顺序
+├── app.js                     # 入口层
+├── event.js                   # 统一事件层
+├── css/                       # 全局样式、设计变量、布局及导航样式
+├── platform/web/              # Web 平台通用 DOM、Toast、弹窗与渲染组件
+├── core/                      # 配置、纯工具、运行状态、本地存储及通用基础能力
+├── data/                      # 数据访问、查询与转换
+├── business/
+│   ├── common/                # 跨页面复用的业务工具
+│   └── main/                  # 跨页面流程与主业务协调
+├── views/                     # 跨页面复用的视图、公共弹窗、快捷导航
+├── pages/                     # 页面专属代码
+│   ├── ZhuYe/
+│   │   ├── views/
+│   │   └── business/
+│   ├── GuangBo/
+│   │   ├── views/
+│   │   └── business/
+│   ├── ZiLiao/
+│   │   ├── views/
+│   │   └── business/
+│   ├── SheZhi/
+│   │   └── views/
+│   └── LiuLan/
+│       ├── views/
+│       └── business/
+├── .trae/rules/Going.md       # 本宪法
+├── .eslintrc.js               # ESLint 唯一配置来源
+└── package.json               # 脚本与依赖唯一配置来源
 ```
 
-### 2.4 文件拆分原则
+### 3.2 页面放置规则
 
-1. **一个页面一个文件夹**：每个独立页面（即 HTML 中一个完整的可切换页面区域）必须独占一个子目录，禁止多个页面混写在同一个文件中
-2. **多个文件必须放入文件夹**：如果一个页面有多个文件（标签页拆分等），必须全部放入该页面的子目录中，禁止散落在 views/ 根目录
-3. **一个标签页一个文件**：如果页面内包含多个标签页（tab），每个标签页必须单独拆分为独立文件
-   - 标签页切换逻辑可放在视图通用工具文件（如 `view-common.js`）中
-   - 示例：
-     ```
-     views/
-     ├── analysis/                       # 分析页（1 个页面 = 1 个目录）
-     │   ├── view-analysis.js            # 共用逻辑（标签页切换、详情展开）
-     │   ├── view-analysis-history.js    # 标签页：历史列表
-     │   ├── view-analysis-full.js       # 标签页：全维度分析
-     │   └── view-analysis-zodiac.js     # 标签页：生肖关联分析
-     ├── zodiac/                         # 生肖资料页（1 个页面 = 1 个目录）
-     │   ├── view-zodiac-predict.js      # 标签页：推荐
-     │   ├── view-zodiac-main.js         # 标签页：主推
-     │   ├── view-zodiac-giong.js        # 标签页：Giong
-     │   ├── view-zodiac-giong-size.js   # 子标签页：大小分析
-     │   ├── view-zodiac-giong-oddeven.js # 子标签页：单双分析
-     │   ├── view-zodiac-giong-wuxing.js # 子标签页：五行分析
-     │   ├── view-zodiac-giong-color.js  # 子标签页：波色分析
-     │   └── view-zodiac-ultimate.js     # 标签页：终极算法
-     └── view-common.js                  # 全局视图工具
-     ```
-4. **文件命名规范**：视图文件统一使用 `view-<页面名>-<标签页名>.js` 格式（无标签页时仅 `view-<页面名>.js`），业务文件使用 `business-<页面名>-<功能名>.js`
+1. 页面专属视图和业务代码必须放在对应 `pages/<页面>/` 下，不得放入公共目录。
+2. 只有两个及以上页面真实复用时才放入根目录 `views/` 或 `business/`，不得为了“可能复用”提前公共化。
+3. 页面之间不得直接引用彼此的内部实现；确需共享时，将通用能力提升到公共层。
+4. 新增一级目录属于架构变更，必须先说明用途和依赖关系，不得随意增加。
+5. 空目录、临时脚本、调试产物和缓存不得作为项目源码保留。
 
-### 2.5 只读文件保护
-以下文件为只读，禁止任何修改：
-- `index.html` — 禁止修改已有 DOM/id/class
-- `style.css` — 禁止修改基础样式/CSS变量
-- `core/config.js` — 禁止修改常量、配置、映射表
-- `core/state.js` — 禁止修改状态结构
-- `core/storage.js` — 禁止修改存储 KEY 和数据结构
+### 3.3 导航与内部标识
 
-## 第三章：事件绑定规范
+| 显示名称 | 页面目录 | pageKey | 主页面容器 |
+| --- | --- | --- | --- |
+| 主页 | `pages/ZhuYe/` | `filter` | `filterPage` |
+| 广播 | `pages/GuangBo/` | `analysis` | `analysisPage` |
+| 资料 | `pages/ZiLiao/` | `random` | `randomPage` |
+| 设置 | `pages/SheZhi/` | `settings` | `settingsPage` |
+| 浏览 | `pages/LiuLan/` | `browser` | `browserPage` |
 
-### 3.1 强制要求
-1. 所有点击交互必须使用 `data-action` 方式
-2. 所有事件统一写在 `event.js`（唯一事件中心）
-3. 禁止内联事件（onclick、onchange 等）
-4. 视图页面只允许渲染，不允许绑定事件
+1. 用户可见名称统一使用“主页、广播、资料、设置、浏览”。
+2. `filter`、`analysis`、`random` 等属于现存内部契约，不得仅为语义美观而批量改名。
+3. 修改导航名称、页面容器、路由或底部按钮时，必须同时检查 HTML、CSS、事件、视图、存储和测试引用。
 
-## 第四章：代码生成流程
+## 第四章：分层职责与依赖
 
-### 4.1 生成前必须回答
-1. 这段代码属于哪一层？
-2. 应该放在哪个文件中？
-3. 会依赖哪些模块？
-4. 是否符合单一职责原则？
-5. 是否有重复代码可以复用？
+### 4.1 允许的调用方向
 
-### 4.2 生成后必须自检
-- [ ] 依赖方向正确（上层调用下层）
-- [ ] 代码放在了正确的文件中
-- [ ] business/ 中没有 DOM 操作
-- [ ] views/ 中没有业务计算
-- [ ] 没有使用内联事件
-- [ ] 没有修改原有正常运行的代码
-- [ ] 页面正常加载，控制台无报错
-- [ ] 所有功能与修改前完全一致
-
-## 第五章：IDE 与工程化配置
-
-### 5.1 VS Code 配置
-
-#### `.vscode/settings.json`
-```json
-{
-  "explorer.sortOrder": "type",
-  "workbench.editor.enablePreview": false,
-  "workbench.editor.enablePreviewFromQuickOpen": false,
-  "files.exclude": {
-    "**/.git": true,
-    "**/.DS_Store": true
-  },
-  "editor.formatOnSave": true,
-  "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": true
-  },
-  "files.defaultNewFileLocation": "activeFileDirectory",
-  "readOnly.files": [
-    "index.html",
-    "style.css",
-    "core/config.js",
-    "core/state.js",
-    "core/storage.js"
-  ]
-}
+```text
+app.js       ─→ event.js / views / business / platform/web / data / core
+event.js     ─→ views / business / platform/web / core
+views        ─→ business / platform/web / core
+business     ─→ data / core
+platform/web ─→ data / core
+data         ─→ core
+core         ─→ 不依赖上述上层模块
 ```
 
-#### `.vscode/extensions.json`
-```json
-{
-  "recommendations": [
-    "dbaeumer.vscode-eslint",
-    "bierner.file-templates",
-    "christian-kohler.path-intellisense",
-    "hoovercj.vscode-read-only"
-  ]
-}
-```
+1. 箭头表示“可以依赖”；被依赖方不得反向调用来源方。
+2. `app.js` 可以在初始化阶段调用上述模块，但只能做流程组装，不能因此把业务实现搬进入口层。
+3. `core` 不得依赖业务、视图、事件和入口层。
+4. `platform/web` 可提供通用界面能力，但不得调用具体页面业务或具体页面视图。
+5. 视图可读取核心配置、状态和存储；平台通用渲染可读取数据层结果，但数据处理职责仍归 `data` 或 `business`。
+6. 同一层内部调用也必须避免循环依赖；共享流程由更明确的公共模块协调。
+7. 本项目使用普通脚本和全局命名空间，加载顺序也是依赖契约，新增脚本时必须检查 `index.html` 中的顺序。
 
-#### `.vscode/javascript.code-snippets`
-```json
-{
-  "业务层基础结构": {
-    "prefix": "bus",
-    "body": [
-      "// 业务层：纯数据逻辑，无DOM操作",
-      "export default {",
-      "\t$1",
-      "}"
-    ],
-    "description": "Gomini 业务层标准代码"
-  },
-  "视图层基础结构": {
-    "prefix": "view",
-    "body": [
-      "// 视图层：仅渲染，不写业务计算",
-      "export default {",
-      "\trender() {",
-      "\t\t$1",
-      "\t}",
-      "}"
-    ],
-    "description": "Gomini 视图层标准代码"
-  },
-  "data-action 事件标识": {
-    "prefix": "da",
-    "body": [
-      "data-action=\"$1\""
-    ],
-    "description": "统一事件绑定标识"
-  }
-}
-```
+### 4.2 平台层 `platform/web/`
 
-### 5.2 ESLint 强制校验规则（`.eslintrc.js`）
+- 负责通用 DOM 获取、通用渲染、Toast、确认框、输入框及其他可复用平台组件。
+- 可以读取和修改 DOM，但不得包含预测、筛选、统计等页面业务算法。
+- 可以调用 `data` 或 `core` 提供的通用只读能力，不得在平台层重新实现数据处理。
+- 页面专属布局仍由页面视图负责，不强制把所有 DOM 调用搬入平台层。
+- WebView 套壳可以复用现有前端；迁移原生 APP 时需要按实际平台适配，**不承诺只替换本目录即可零改动迁移**。
 
-```js
-module.exports = {
-  env: {
-    browser: true,
-    es2021: true
-  },
-  parserOptions: {
-    ecmaVersion: "latest"
-  },
-  rules: {
-    "no-restricted-syntax": [
-      "error",
-      {
-        selector: "MemberExpression[property.name='onclick']",
-        message: "❌ 禁止内联onclick，统一使用 data-action"
-      },
-      {
-        selector: "MemberExpression[property.name='onchange']",
-        message: "❌ 禁止内联onchange，统一使用 data-action"
-      },
-      {
-        selector: "*[name=/mouseover|mouseenter|mouseleave|hover/]",
-        message: "❌ 禁止鼠标事件、hover交互，元素保持静态"
-      }
-    ],
-    "no-var": "error",
-    "prefer-const": "error",
-    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }]
-  },
-  overrides: [
-    {
-      files: ["business/**/*.js"],
-      rules: {
-        "no-restricted-globals": [
-          "error",
-          { name: "document", message: "❌ 业务层禁止使用 document 及所有DOM操作" },
-          { name: "window", message: "❌ 业务层禁止直接操作window DOM API" }
-        ],
-        "no-restricted-syntax": [
-          "error",
-          {
-            selector: "MemberExpression[property.name='getElementById']",
-            message: "❌ 业务层禁止获取DOM元素"
-          },
-          {
-            selector: "MemberExpression[property.name='innerHTML']",
-            message: "❌ 业务层禁止使用 innerHTML"
-          },
-          {
-            selector: "MemberExpression[property.name='style']",
-            message: "❌ 业务层禁止操作样式 style"
-          }
-        ]
-      }
-    },
-    {
-      files: ["event.js"],
-      rules: {
-        "no-restricted-syntax": [
-          "error",
-          {
-            selector: "MemberExpression[property.name=/render/]",
-            message: "❌ event.js 事件层禁止编写渲染代码"
-          }
-        ]
-      }
-    },
-    {
-      files: ["views/**/*.js"],
-      rules: {
-        "complexity": ["warn", 4],
-        "max-lines-per-function": ["warn", 15]
-      }
-    }
-  ]
-};
-```
+### 4.3 核心层 `core/`
 
-### 5.3 package.json（提交校验）
+- `config.js`：常量、枚举和映射，不放业务函数。
+- `utils.js`：无副作用或边界清晰的通用工具。
+- `state.js`：运行状态及状态变更方法，不直接渲染页面。
+- `storage.js`：本地数据读写、默认值及必要的数据迁移。
+- `core/common/`：与具体页面无关的基础能力。
+- 核心层不得查询页面 DOM；`storage.js` 使用浏览器存储 API 属于其既有职责。
 
-```json
-{
-  "name": "gomini-project",
-  "version": "1.0.0",
-  "scripts": {
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
-  },
-  "devDependencies": {
-    "eslint": "^8.57.0",
-    "lint-staged": "^15.2.2"
-  },
-  "lint-staged": {
-    "*.js": [
-      "eslint --fix",
-      "eslint"
-    ]
-  }
-}
-```
+### 4.4 数据层 `data/`
 
-安装依赖：`npm install`
+- 负责数据获取、查询、清洗及数据结构转换。
+- 不直接渲染页面，不处理点击等交互。
+- 不放置只服务于某一种展示格式的 HTML 或样式逻辑。
 
-### 5.4 WebStorm / IDEA 配置（JetBrains 系列）
+### 4.5 业务层 `business/` 与 `pages/*/business/`
 
-#### 项目模板
-1. 按目录结构建好空项目
-2. `Tools → Save Project as Template`，命名 `Gomini 标准模板`
-3. 新建项目直接选用该模板
+- 负责计算、筛选、统计、算法、数据组合及业务流程。
+- 可以接收视图或事件层传入的原始值，并返回数据结果。
+- 禁止 `document`、`querySelector`、`innerHTML`、元素 `style` 等 DOM 操作。
+- 非 DOM 浏览器 API 只有在确有必要时使用，不得借此间接操作页面。
+- 公共业务只放真实跨页能力，页面业务不得因历史习惯继续塞入根目录。
 
-#### 文件模板
-打开 `File → Settings → Editor → File and Code Templates`
+### 4.6 视图层 `views/` 与 `pages/*/views/`
 
-**Gomini-Business**
-```javascript
-// 【业务层】仅计算、算法、数据处理
-// ❌ 禁止 DOM / innerHTML / style / 渲染
-export default {
+- 负责 DOM 创建、读取展示所需节点、页面渲染、 class 状态和显示隐藏。
+- 可以遍历业务结果生成列表，可以做纯展示格式化；这些不视为业务计算。
+- 不得实现筛选条件、统计口径、评分、预测、回测等业务规则。
+- 不在视图文件中绑定事件，统一由 `event.js` 处理。
+- 通用 Toast、模态框等优先复用平台组件，页面视图不重复造同类组件。
 
-}
-```
+### 4.7 事件层 `event.js`
 
-**Gomini-View**
-```javascript
-// 【视图层】仅渲染界面、调用业务数据
-// ❌ 禁止业务计算、复杂逻辑
-export default {
-  render() {
+- 统一处理事件委托、必要的 DOM 查询、输入读取、手势识别及方法调度。
+- 将输入值交给业务层，将结果或渲染请求交给视图层。
+- 禁止生成页面 HTML、拼接页面模板或编写业务算法。
+- 为即时反馈添加短期 class 属于交互反馈，不得借此承担完整页面渲染。
+- 动态内容的点击优先使用 `data-action` 委托，避免重复绑定监听器。
 
-  }
-}
-```
+### 4.8 入口层 `app.js`
 
-**Gomini-Platform**
-```javascript
-// 【平台层】DOM、渲染、弹窗、模态框
-export default {
+- 只负责初始化顺序、注册必要监听、启动页面和生命周期协调。
+- 不写具体业务计算、页面模板或事件分支。
 
-}
-```
+## 第五章：命名、拆分与代码风格
 
-#### 代码检查规则（Inspection 强制报错）
-`File → Settings → Editor → Inspections → JavaScript and TypeScript`
-1. **Restricted identifiers**：添加 `onclick`、`onchange`、`mouseover`、`mouseenter`、`mouseleave`，级别 `Error`
-2. **Restricted expressions**：添加 `document.getElementById`、`*.innerHTML`、`*.style`，级别 `Error`
+### 5.1 命名规范
 
-#### 只读文件
-选中以下文件 → 右键 `File → Make File Read-Only`：
-- index.html
-- style.css
-- core/config.js
-- core/state.js
-- core/storage.js
+1. 页面目录使用 PascalCase 拼音，沿用 `ZhuYe`、`GuangBo`、`ZiLiao`、`SheZhi`、`LiuLan`。
+2. 新视图文件使用能表达职责的 PascalCase 拼音，例如 `FenXiLiShi.js`。
+3. 新业务文件使用 `business-<功能名>.js`，功能名沿用现有小写连字符英文风格。
+4. 全局对象使用 `ViewXxx`、`BusinessXxx` 等清晰命名，并在 ESLint `globals` 中登记。
+5. `data-action` 使用 camelCase，同一动作只保留一个明确含义。
+6. CSS 变量、id、class 和存储键采用现有风格，不在同一模块混用多套命名体系。
+7. 历史命名不强制立即返工；确需重命名时必须全量检查文本引用、动态加载路径和全局对象引用。
 
-## 第六章：使用说明
+### 5.2 文件拆分原则
 
-1. **目录**：严格使用标准结构，禁止新增一级目录、跨目录放文件
-2. **新建文件**：必须使用 IDE 预设模板，自动归类+规范命名
-3. **编码约束**
-   - business 目录：出现 DOM 相关代码 → 直接报错
-   - views 目录：限制复杂逻辑，只做渲染
-   - event.js：禁止渲染代码
-   - 全局：禁止内联事件、鼠标事件、hover 效果
-4. **保护文件**：index.html、core 下配置文件为只读，无法编辑
-5. **提交校验**：执行 `npm run lint` 检查，违规禁止提交
-6. **命名规范**：视图 `view-xxx.js`、业务 `business-xxx.js`；单页面/单标签页独立文件
+1. 按职责和可维护性拆分，不按固定行数机械拆分。
+2. 一个页面一个目录；复杂标签页可以独立文件，小而紧密的逻辑可以保留在同一文件。
+3. 禁止制造只有少量有效代码、反而增加跳转成本的碎片文件。
+4. 文件开始承担第二个独立职责时才考虑拆分，拆分必须保持现有调用方式或同步更新所有调用方。
+5. 普通脚本项目不使用不符合现状的 `export default` 模板，新代码沿用全局命名空间模式。
 
-## 第七章：违规处理
+### 5.3 代码风格
 
-如果违反以上任何一条规则，立即停止生成代码，重新按照规则修改。
+1. 沿用项目现有原生 HTML/CSS/JavaScript 和普通 `<script>` 模式，不擅自引入框架或模块系统。
+2. 优先 `const`，确需重新赋值时使用 `let`，不新增 `var`。
+3. 注释解释原因和约束，不重复代码字面行为；保留仍有价值的历史说明，删除已失效说明。
+4. 不在本次修改中批量格式化无关文件。
+5. 新增全局对象、脚本或样式时，同时处理加载顺序、缓存版本和静态检查配置。
+
+## 第六章：受保护契约的变更
+
+以下内容不是绝对只读，但属于高影响变更，必须谨慎处理：
+
+1. **`index.html`**：已有 id、class、`data-action`、页面容器、CSS 顺序和脚本顺序。
+2. **核心配置**：`core/config.js` 中常量、枚举、映射及其数据形状。
+3. **状态结构**：`core/state.js` 的公开字段、方法和跨模块约定。
+4. **本地数据**：`core/storage.js` 的存储键、版本、默认值和数据结构。
+5. **全局样式**：设计变量、安全区、页面滚动、底部导航和公共组件样式。
+6. **公开全局方法**：被其他脚本、动态加载代码或事件委托调用的方法。
+
+变更时必须满足：
+
+- 修改前搜索引用，修改后再次检查遗漏。
+- 涉及本地数据时优先兼容旧数据；确需迁移时保留默认值和失败兜底，不得清空无关键值。
+- 涉及脚本路径时检查静态引用和动态加载，不仅检查首页能否打开。
+- 涉及导航时至少验证五个入口、直接切换、返回及当前页面刷新。
+- 涉及删除时确认没有静态引用、动态引用和用户数据依赖。
+- 高影响范围或不可逆后果必须先向用户说明，不得藏在普通功能修改中。
+
+## 第七章：交互与安全
+
+1. 点击动作统一通过 `data-action` 和 `event.js` 委托；`input`、`change`、滚动、键盘和手势等系统事件也由事件层注册。
+2. 视图和平台组件不得自行绑定页面事件，避免重复触发。
+3. 不新增悬停装饰、鼠标跟随动画及无实际用途的交互。
+4. 移动端交互必须考虑滚动、触摸取消、安全区和长按后的 click 抑制。
+5. 动态文本默认使用 `textContent`；必须使用 HTML 模板时，静态结构与不可信数据分离。
+6. URL 等外部输入必须规范化和校验，iframe、网络资源及跳转能力不得默认信任输入。
+7. 不记录或提交密钥、隐私数据及无关用户内容。
+
+## 第八章：开发与验收流程
+
+### 8.1 修改前
+
+1. 阅读将要修改的文件及其直接调用方，不修改未阅读的代码。
+2. 明确目标、涉及层级、受影响页面和可验证的完成条件。
+3. 搜索相关 id、class、全局对象、动作名、存储键和路径。
+4. 多步骤任务给出简短计划，每步对应一个验证结果。
+
+### 8.2 修改中
+
+1. 保持最小差异，不混入无关重构。
+2. 每完成一个独立步骤立即检查，不把多个错误累积到最后。
+3. 若实际结构与假设不符，停止扩大修改，重新确认方案。
+4. 同一问题连续失败时分析根因，不重复执行相同命令或盲目尝试。
+
+### 8.3 修改后
+
+根据变更范围选择检查，不声称与本次无关的全部功能都已验证：
+
+- [ ] 变更文件 JavaScript 语法检查通过。
+- [ ] 静态资源、脚本和动态加载路径存在，无新增 404。
+- [ ] 浏览器控制台无本次引入的 JavaScript 错误。
+- [ ] 受影响页面已实际打开，关键 DOM、显示状态和交互结果正确。
+- [ ] 涉及导航时验证五个入口及页面切换，无串页、残留或错误高亮。
+- [ ] 涉及本地数据时验证旧数据读取、刷新后持久化及无关数据不受影响。
+- [ ] 涉及响应式样式时至少验证手机与桌面视口。
+- [ ] `npm run lint` 无错误，且本次没有新增警告；无法运行时明确说明原因。
+- [ ] 最终差异只包含本需求所需内容。
+
+### 8.4 项目验证偏好
+
+1. 默认通过 DOM、计算样式、控制台、网络状态和交互结果进行自动化验证，不依赖截图确认。
+2. 截图仅用于确实需要视觉判断的任务或用户明确要求时。
+3. 自动化脚本只证明已覆盖场景通过，不等同于完整外部验收。
+4. 临时验证脚本、服务器和调试产物在完成后清理，不混入交付代码。
+5. 完成说明至少包含：修改内容、已执行验证、未验证项和已知遗留问题。
+
+## 第九章：工程化与 Git
+
+### 9.1 工程配置是唯一事实来源
+
+1. `.eslintrc.js` 是 ESLint 规则的唯一配置来源，本宪法不复制完整配置，避免双重维护。
+2. `package.json` 是依赖和校验脚本的唯一配置来源；存在锁文件时按锁文件安装。
+3. IDE 设置只用于辅助提示，不得把“设置为只读”当作架构约束已经生效的证明。
+4. 自动校验必须覆盖 `business/`、`views/`、`pages/**/business/`、`pages/**/views/`、`core/` 和 `event.js`，不得因目录迁移留下检查盲区。
+5. 校验依赖缺失时可以恢复开发依赖，但不得把 `node_modules` 当作源码提交。
+6. 新增可自动检查的规则时优先落实到 ESLint 或脚本；仅靠文档提醒不算强制生效。
+
+### 9.2 Git 约束
+
+1. 只有用户明确要求时才提交或推送，提交前展示并检查实际差异。
+2. 提交按一个完整目标组织，避免把无关改动混入同一提交。
+3. 只暂存明确相关文件，不盲目添加全部目录，不提交依赖目录、缓存、密钥和临时文件。
+4. 不跳过 Git hooks，不擅自使用强制推送、硬重置或覆盖他人工作。
+5. 提交前运行可用的校验；校验未执行或失败时必须明确告知用户。
+
+## 第十章：遗留代码与规则维护
+
+1. 本宪法生效后，新代码和本次触及的逻辑必须遵守；历史问题不触发自动全项目重写。
+2. 历史代码若阻碍当前需求，只完成本需求所需的最小治理，并在结果中说明。
+3. 发现规范与代码现状不一致时，先判断是代码缺陷还是规范过时，不得直接选择成本最高的一边重写。
+4. 修改架构、目录或公共契约后，应同步更新 `README.md`；修改本宪法时同步检查 ESLint、校验脚本和 IDE 配置是否仍然适用。
+5. 本文件只保留长期稳定规则，不记录每次功能变更日志，不粘贴大段工程配置。
+6. 规则之间发生冲突时，按“数据与安全红线 → 分层依赖 → 兼容与最小变更 → 命名与风格”的优先级处理，并向用户说明取舍。
