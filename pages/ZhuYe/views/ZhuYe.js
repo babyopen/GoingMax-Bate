@@ -60,10 +60,8 @@ const ViewFilter = {
     if (index !== 3) return;
     const profileTabRow = document.querySelector('#settingsPage .zodiac-tab-row');
     if (profileTabRow) profileTabRow.style.display = 'none';
-    const minePanel = document.getElementById('profileMinePanel');
-    if (minePanel) {
-      minePanel.innerHTML = '';
-    }
+    // 2026-11-30：设置页内容由 ViewSettings 在启动时挂载并常驻，
+    // 此处不再清空 #profileMinePanel，避免每次进入设置页丢失已渲染内容
   },
 
   _syncTopAndBody: (index) => {

@@ -58,6 +58,8 @@ module.exports = {
     ViewCommon: "readonly",
     ViewFilter: "readonly",
     ViewProfile: "readonly",
+    BusinessSettings: "readonly", // 2026-11-30: 系统设置业务层
+    ViewSettings: "readonly", // 2026-11-30: 系统设置视图层
     ViewQuickNav: "readonly",
     ViewBatchModal: "readonly",
     ViewOverlapModal: "readonly",

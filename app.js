@@ -38,6 +38,18 @@ async function initApp() {
     if (typeof BusinessBookmark !== 'undefined') {
       BusinessBookmark.initBookmarks();
     }
+    // 7.4 初始化系统设置页（2026-11-30 新增）
+    //   - BusinessSettings.init 读取本地设置并生成草稿
+    //   - ViewSettings.mount 渲染设置页骨架并应用已保存主题
+    if (typeof BusinessSettings !== 'undefined' && typeof ViewSettings !== 'undefined') {
+      try {
+        BusinessSettings.init();
+        ViewSettings.mount();
+        ViewSettings.applyAppearance(BusinessSettings.getSaved());
+      } catch (e) {
+        console.warn('系统设置初始化失败:', e);
+      }
+    }
     // 8. 加载历史记录缓存
     //   2026-07-04 性能优化 P5：仅写 state 不渲染视图，renderHistoryViews() 推迟到首次进入分析/资料页
     Business.loadHistoryCache();

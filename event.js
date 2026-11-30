@@ -101,6 +101,9 @@ const EventBinder = {
     document.addEventListener('mouseup', EventBinder.handleMouseUp);
     // 兜底：mousemove 超容差即视为离开（与 touchmove 一致）
     document.addEventListener('mousemove', EventBinder.handleMouseMove);
+    // 2026-11-30 新增：系统设置页文本/下拉输入（系统事件无法用 click 委托）
+    document.addEventListener('input', EventBinder.handleSettingsInput);
+    document.addEventListener('change', EventBinder.handleSettingsChange);
     // 页面卸载清理
     window.addEventListener('beforeunload', Business.handlePageUnload);
     // 全局错误捕获
@@ -561,7 +564,25 @@ const EventBinder = {
         }
       }
       // 导航操作
-      else if(action === CONFIG.ACTIONS.SWITCH_NAV) Business.switchBottomNav(Number(index));
+      else if(action === CONFIG.ACTIONS.SWITCH_NAV) EventBinder._handleBottomNav(Number(index));
+      // ============================================================
+      // 2026-11-30 新增：系统设置页 action
+      // ============================================================
+      else if(action === 'settingsToggle') {
+        const settingPath = actionBtn.dataset.setting;
+        BusinessSettings.update(settingPath, BusinessSettings.getValue(settingPath) !== true);
+        // 2026-11-30：开关类控件点击即确认并保存，不再需要二次确认
+        const committed = BusinessSettings.commitField(settingPath);
+        ViewSettings.onDraftChanged();
+        if(!committed.ok) Toast.show(committed.message);
+      }
+      else if(action === 'settingsSave') EventBinder._saveSettings();
+      else if(action === 'settingsDiscard') {
+        BusinessSettings.discard();
+        ViewSettings.onDraftChanged();
+        Toast.show('已撤销未保存的修改');
+      }
+      else if(action === 'settingsResetAll') EventBinder._resetSettings();
       // 底部导航右侧圆形按钮：打开独立「发现」页面并旋转图标
       else if(action === 'openBrowserPage') {
         if (typeof ViewFilter !== 'undefined' && ViewFilter.openBrowserPage) {
@@ -1010,6 +1031,95 @@ const EventBinder = {
       minData: function(state) { return (state.analysis.analyzeLimit || 12) + 1; },
       errorLabel: '精选六肖回测'
     });
+  },
+
+  // ============================================================
+  // 2026-11-30 新增：系统设置页事件处理
+  // 分层说明：事件层读取 DOM/输入值，业务层校验与持久化，视图层渲染反馈
+  // ============================================================
+
+  /**
+   * 保存设置：校验失败时定位到首个错误字段并提示
+   */
+  _saveSettings: function() {
+    if(typeof BusinessSettings === 'undefined' || typeof ViewSettings === 'undefined') return;
+    const result = BusinessSettings.save();
+    if(!result.ok) {
+      ViewSettings.setFieldErrors(result.errors || []);
+      if(result.errors && result.errors.length > 0) {
+        ViewSettings.focusField(result.errors[0].path);
+      }
+      Toast.show(result.message || '请检查设置内容');
+      return;
+    }
+    ViewSettings.onSaved();
+    Toast.show(result.message || '设置已保存');
+  },
+
+  /**
+   * 一键恢复全部默认设置（二次确认）
+   */
+  _resetSettings: function() {
+    if(typeof BusinessSettings === 'undefined' || typeof ViewSettings === 'undefined') return;
+    GIONGBETA_CONFIRM_MODAL.show('确定恢复所有设置为默认值？\n当前未保存的修改将丢失', function(ok) {
+      if(!ok) return;
+      const result = BusinessSettings.restoreDefaults();
+      ViewSettings.onSaved();
+      Toast.show(result.ok ? '已恢复默认设置' : result.message);
+    });
+  },
+
+  /**
+   * 底部导航切换：设置页存在未保存修改时二次确认
+   * @param {number} index - 目标页面索引
+   */
+  _handleBottomNav: function(index) {
+    const settingsPage = document.getElementById('settingsPage');
+    const onSettings = settingsPage && settingsPage.classList.contains('active');
+    const dirty = typeof BusinessSettings !== 'undefined' && BusinessSettings.isDirty();
+    if(!onSettings || index === 3 || !dirty) {
+      Business.switchBottomNav(index);
+      return;
+    }
+    GIONGBETA_CONFIRM_MODAL.show('有未保存的设置修改，确定放弃并离开？', function(ok) {
+      if(!ok) return;
+      BusinessSettings.discard();
+      ViewSettings.onDraftChanged();
+      Business.switchBottomNav(index);
+    });
+  },
+
+  /**
+   * 设置页输入框输入（input 事件）
+   * @param {InputEvent} e - 输入事件
+   */
+  handleSettingsInput: function(e) {
+    const input = e.target && e.target.closest ? e.target.closest('[data-setting-input]') : null;
+    if(!input) return;
+    const path = input.dataset.settingInput;
+    BusinessSettings.update(path, input.value);
+    ViewSettings.onFieldInput(path);
+  },
+
+  /**
+   * 设置页输入框失焦/下拉确认（change 事件）
+   * @param {Event} e - change 事件
+   */
+  handleSettingsChange: function(e) {
+    const input = e.target && e.target.closest ? e.target.closest('[data-setting-input]') : null;
+    if(!input) return;
+    const path = input.dataset.settingInput;
+    BusinessSettings.update(path, input.value);
+    ViewSettings.onFieldInput(path);
+    const result = BusinessSettings.validateField(path);
+    ViewSettings.setFieldError(path, result.ok ? '' : result.message);
+    // 2026-11-30：选项类控件（下拉/分段）与开关保持一致，变更即确认保存
+    const field = BusinessSettings.getField(path);
+    if(field && field.type !== 'text' && field.type !== 'email') {
+      const committed = BusinessSettings.commitField(path);
+      ViewSettings.onDraftChanged();
+      if(!committed.ok) Toast.show(committed.message);
+    }
   },
 
   /**

@@ -1,0 +1,430 @@
+/* ===================================
+   sheZhi.css - 系统设置页（iOS 分组列表布局）
+   参考：iOS「设置」首页 —— 大标题 + 白色圆角分组卡片 + 彩色图标行
+   加载顺序：在 daoHang.css 之后（覆盖手动浅色主题下的底部导航变量）
+   规范：不使用 :hover 悬停效果，仅使用 :active 与 :focus-visible
+   =================================== */
+
+/* ========== 手动浅色主题：系统为深色时强制浅色 ==========
+   本文件最后加载，完整重声明浅色变量，避免其他文件的深色媒体查询覆盖 */
+[data-theme="light"] {
+  --bg: #F2F2F7;
+  --card: #FFFFFF;
+  --text: #000000;
+  --sub-text: #6B6B70;
+  --primary: #0065DB;
+  --primary-bg: #0066CC;
+  --danger: #D62016;
+  --blue: #0065DB;
+  --green: #1D7F35;
+  --border: rgba(0, 0, 0, 0.08);
+  --overlay: rgba(0, 0, 0, 0.75);
+  --bg-secondary: #F8F8F8;
+  --text-secondary: #3C3C43;
+  --text-tertiary: #48484A;
+  --nav-glass-bg: rgba(255, 255, 255, 0.65);
+  --nav-glass-border: rgba(0, 0, 0, 0.08);
+  --nav-item-text: rgba(0, 0, 0, 0.45);
+  --nav-item-active-text: rgba(0, 0, 0, 0.85);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.10);
+  --shadow-xl: 0 16px 40px rgba(0, 0, 0, 0.14);
+  --dock-bar-bg: rgba(255, 255, 255, 0.52);
+  --dock-bar-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 0.5px rgba(255, 255, 255, 0.65);
+  --dock-bar-shadow: 0 10px 30px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --dock-well-bg: rgba(255, 255, 255, 0.78);
+  --dock-well-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(255, 255, 255, 0.7);
+  --dock-blur: blur(22px) saturate(180%);
+  --dock-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 45%, rgba(255, 255, 255, 0.16));
+  --dock-text: #3A3A3C;
+  --dock-accent: #0065DB;
+  --dock-icon-line: #FFFFFF;
+  --dock-ball: #E8E8ED;
+  --dock-focus: #0065DB;
+}
+
+/* ========== 页面骨架 ========== */
+#profileMinePanel {
+  --settings-scale: 1;
+}
+
+.settings-shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(84px + var(--safe-bottom));
+  background: var(--bg);
+  color: var(--text);
+  font-size: calc(17px * var(--settings-scale));
+  transition: background-color var(--anim-normal) var(--ease-out),
+              color var(--anim-normal) var(--ease-out);
+}
+
+.settings-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ========== 大标题 ========== */
+.settings-header {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: calc(22px + var(--safe-top)) 16px 14px;
+}
+
+.settings-title {
+  font-size: calc(34px * var(--settings-scale));
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.6px;
+}
+
+/* ========== 分组列表 ========== */
+.settings-sections {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 16px 24px;
+}
+
+.ios-section + .ios-section {
+  margin-top: 28px;
+}
+
+.ios-card {
+  background: var(--card);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.ios-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  font-size: calc(17px * var(--settings-scale));
+}
+
+/* 分割线：左端与文字对齐（16 内边距 + 32 图标 + 12 间距） */
+.ios-row:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 60px;
+  right: 0;
+  bottom: 0;
+  height: 0.5px;
+  background: var(--border);
+}
+
+/* ========== 彩色图标 ========== */
+.ios-icon {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: #FFFFFF;
+  font-size: 15px;
+  display: grid;
+  place-items: center;
+}
+
+/* ========== 文本与取值 ========== */
+.ios-label {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(17px * var(--settings-scale));
+  font-weight: 400;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ios-select {
+  flex-shrink: 1;
+  max-width: 48%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--sub-text);
+  font-size: calc(16px * var(--settings-scale));
+  font-family: inherit;
+  text-align: right;
+  text-overflow: ellipsis;
+  padding: 0;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.ios-chevron {
+  flex-shrink: 0;
+  font-size: 13px;
+  color: rgba(120, 120, 128, 0.42);
+}
+
+/* ========== iOS 开关 ========== */
+.ios-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 51px;
+  height: 31px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-full);
+  background: rgba(120, 120, 128, 0.32);
+  cursor: pointer;
+  transition: background-color var(--anim-fast) var(--ease-out);
+}
+
+.ios-switch[aria-checked="true"] {
+  background: #34C759;
+}
+
+.ios-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16);
+  transition: transform var(--anim-fast) var(--ease-spring);
+}
+
+.ios-switch[aria-checked="true"] .ios-switch-thumb {
+  transform: translateX(20px);
+}
+
+/* ========== 个人资料主行 ========== */
+.ios-row--hero {
+  min-height: 88px;
+  padding: 14px 16px;
+  gap: 14px;
+}
+
+.ios-row--hero:not(:last-child)::after {
+  left: 94px;
+}
+
+.ios-avatar {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #FF6B6B 0%, #C41D14 100%);
+  color: #FFFFFF;
+  font-size: 24px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+}
+
+.ios-hero-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ios-hero-name,
+.ios-hero-mail,
+.ios-inline-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  padding: 0;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.ios-hero-name {
+  color: var(--text);
+  font-size: calc(20px * var(--settings-scale));
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ios-hero-mail {
+  color: var(--sub-text);
+  font-size: calc(13px * var(--settings-scale));
+  line-height: 1.35;
+}
+
+.ios-hero-name::placeholder,
+.ios-hero-mail::placeholder,
+.ios-inline-input::placeholder {
+  color: var(--sub-text);
+}
+
+.ios-inline-input {
+  flex-shrink: 1;
+  max-width: 58%;
+  color: var(--sub-text);
+  font-size: calc(16px * var(--settings-scale));
+  text-align: right;
+}
+
+.ios-field-error {
+  font-size: calc(12px * var(--settings-scale));
+  color: var(--danger);
+  line-height: 1.3;
+}
+
+.ios-field-error:empty {
+  display: none;
+}
+
+/* ========== 恢复默认行 ========== */
+.ios-row--danger {
+  width: 100%;
+  border: none;
+  background: transparent;
+  justify-content: center;
+  color: var(--danger);
+  font-size: calc(17px * var(--settings-scale));
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.ios-row--danger:active {
+  background: var(--bg-secondary);
+}
+
+.ios-row--danger::after {
+  display: none;
+}
+
+/* ========== 未保存状态栏 ========== */
+.settings-savebar {
+  flex-shrink: 0;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin: 0 16px 8px;
+  padding: 11px 12px 11px 16px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow-lg);
+  animation: settingsBarIn var(--anim-normal) var(--ease-spring);
+}
+
+.settings-savebar.show {
+  display: flex;
+}
+
+@keyframes settingsBarIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.settings-savebar-text {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(13px * var(--settings-scale));
+  color: var(--sub-text);
+  line-height: 1.35;
+}
+
+.settings-btn {
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  padding: 9px 18px;
+  font-size: calc(13px * var(--settings-scale));
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform var(--anim-fast) var(--ease-out),
+              opacity var(--anim-fast) var(--ease-out);
+}
+
+.settings-btn:active {
+  transform: scale(0.96);
+}
+
+.settings-btn.ghost {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+.settings-btn.primary {
+  border: none;
+  background: var(--primary-bg);
+  color: #FFFFFF;
+}
+
+/* ========== 强调色（仅作用于设置页内部） ========== */
+#profileMinePanel[data-accent="green"] {
+  --primary: #1D7F35;
+  --primary-bg: #1D7F35;
+}
+
+#profileMinePanel[data-accent="purple"] {
+  --primary: #7C3AED;
+  --primary-bg: #7C3AED;
+}
+
+/* ========== 字号档位 ========== */
+#profileMinePanel[data-font-scale="sm"] {
+  --settings-scale: 0.92;
+}
+
+#profileMinePanel[data-font-scale="lg"] {
+  --settings-scale: 1.12;
+}
+
+/* ========== 小屏适配 ========== */
+@media (max-width: 360px) {
+  .settings-header {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .settings-sections {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .ios-row {
+    gap: 10px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .ios-row:not(:last-child)::after {
+    left: 54px;
+  }
+
+  .ios-row--hero:not(:last-child)::after {
+    left: 90px;
+  }
+
+  .settings-savebar {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+}
+
+/* ========== 减少动态效果 ========== */
+@media (prefers-reduced-motion: reduce) {
+  .settings-savebar {
+    animation: none;
+  }
+
+  .ios-switch-thumb {
+    transition: none;
+  }
+}

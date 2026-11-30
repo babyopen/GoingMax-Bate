@@ -1,0 +1,368 @@
+/**
+ * 视图层：系统设置页渲染（iOS 分组列表布局）
+ * @namespace ViewSettings
+ *
+ * 职责：根据 BusinessSettings 的 schema 生成设置页 DOM，处理实时主题应用、
+ *       未保存状态栏、字段错误提示与头像同步。
+ * 红线：不做业务计算、不绑定事件（统一由 event.js 通过 data-action 委托）
+ * 依赖方向：视图层 → 业务层 → core
+ */
+const ViewSettings = {
+  HOST_ID: 'profileMinePanel',
+
+  /**
+   * 设置项图标与底色（仅演示数据，保持 iOS 设置列表的彩色图标观感）
+   */
+  FIELD_STYLES: {
+    'account.publicProfile': { icon: 'fa-solid fa-id-badge', color: '#FF9500' },
+    'notifications.drawAlert': { icon: 'fa-solid fa-bell', color: '#FF3B30' },
+    'notifications.sound': { icon: 'fa-solid fa-volume-high', color: '#FF2D55' },
+    'notifications.vibration': { icon: 'fa-solid fa-mobile-screen', color: '#AF52DE' },
+    'notifications.marketing': { icon: 'fa-solid fa-bullhorn', color: '#007AFF' },
+    'privacy.hideExcluded': { icon: 'fa-solid fa-eye-slash', color: '#5856D6' },
+    'privacy.blurBackground': { icon: 'fa-solid fa-circle-half-stroke', color: '#5AC8FA' },
+    'privacy.shareStats': { icon: 'fa-solid fa-chart-simple', color: '#34C759' },
+    'privacy.keepHistory': { icon: 'fa-solid fa-clock-rotate-left', color: '#FF9500' },
+    'appearance.theme': { icon: 'fa-solid fa-circle-half-stroke', color: '#007AFF' },
+    'appearance.accent': { icon: 'fa-solid fa-droplet', color: '#AF52DE' },
+    'appearance.fontSize': { icon: 'fa-solid fa-text-height', color: '#00C7BE' },
+    'locale.language': { icon: 'fa-solid fa-language', color: '#007AFF' },
+    'locale.timezone': { icon: 'fa-solid fa-clock', color: '#FF9500' },
+    'locale.dateFormat': { icon: 'fa-solid fa-calendar', color: '#34C759' },
+    'general.startPage': { icon: 'fa-solid fa-house', color: '#007AFF' },
+    'general.autoRefresh': { icon: 'fa-solid fa-arrows-rotate', color: '#34C759' },
+    'general.refreshInterval': { icon: 'fa-solid fa-stopwatch', color: '#FF9500' },
+    'general.reduceMotion': { icon: 'fa-solid fa-wind', color: '#AF52DE' }
+  },
+
+  /**
+   * 挂载设置页（幂等）
+   */
+  mount: function() {
+    const host = document.getElementById(ViewSettings.HOST_ID);
+    if(!host || host.dataset.settingsMounted === '1') return;
+    BusinessSettings.init();
+    host.dataset.settingsMounted = '1';
+    host.classList.add('settings-panel-root');
+    host.innerHTML = ViewSettings._buildShellHtml();
+    ViewSettings.applyAppearance(BusinessSettings.getDraft());
+    ViewSettings.refreshChrome();
+  },
+
+  /**
+   * 草稿变化后同步界面（值、头像、状态栏、主题）
+   */
+  onDraftChanged: function() {
+    ViewSettings.refreshValues();
+    ViewSettings.refreshChrome();
+    ViewSettings.applyAppearance(BusinessSettings.getDraft());
+  },
+
+  /**
+   * 输入过程中的轻量刷新（不重建输入框，避免光标跳动）
+   * @param {string} path - 设置项路径
+   */
+  onFieldInput: function(path) {
+    ViewSettings.refreshChrome();
+    ViewSettings.applyAppearance(BusinessSettings.getDraft());
+    if(path === 'account.nickname') ViewSettings._syncAvatar();
+    ViewSettings.setFieldError(path, '');
+  },
+
+  /**
+   * 保存成功后同步界面
+   */
+  onSaved: function() {
+    ViewSettings.refreshValues();
+    ViewSettings.refreshChrome();
+    ViewSettings.setFieldErrors([]);
+    ViewSettings.applyAppearance(BusinessSettings.getSaved());
+  },
+
+  /**
+   * 将草稿值同步到已渲染控件
+   */
+  refreshValues: function() {
+    BusinessSettings.getFields().forEach(function(field) {
+      ViewSettings._syncControl(field);
+    });
+    ViewSettings._syncAvatar();
+  },
+
+  /**
+   * 刷新未保存状态栏
+   */
+  refreshChrome: function() {
+    const dirty = BusinessSettings.isDirty();
+    const bar = document.querySelector('[data-settings-savebar]');
+    if(!bar) return;
+    bar.classList.toggle('show', dirty);
+    const text = bar.querySelector('[data-savebar-text]');
+    if(text) text.textContent = '有 ' + BusinessSettings.getDirtyCount() + ' 项未保存的修改';
+  },
+
+  /**
+   * 应用外观设置（主题 / 强调色 / 字号）
+   * @param {Object} values - 设置快照
+   */
+  applyAppearance: function(values) {
+    const appearance = (values && values.appearance) ? values.appearance : {};
+    const root = document.documentElement;
+    if(appearance.theme === 'light' || appearance.theme === 'dark') {
+      root.setAttribute('data-theme', appearance.theme);
+    } else {
+      root.removeAttribute('data-theme');
+    }
+    const host = document.getElementById(ViewSettings.HOST_ID);
+    if(!host) return;
+    host.dataset.accent = appearance.accent || 'blue';
+    host.dataset.fontScale = appearance.fontSize || 'md';
+  },
+
+  /**
+   * 展示单个字段错误
+   * @param {string} path - 设置项路径
+   * @param {string} message - 错误文案，空字符串表示清除
+   */
+  setFieldError: function(path, message) {
+    const node = document.querySelector('[data-error-for="' + path + '"]');
+    if(node) node.textContent = message || '';
+    const input = document.querySelector('[data-setting-input="' + path + '"]');
+    if(input) input.setAttribute('aria-invalid', message ? 'true' : 'false');
+  },
+
+  /**
+   * 批量展示校验错误
+   * @param {Array} errors - [{ path, message }]
+   */
+  setFieldErrors: function(errors) {
+    document.querySelectorAll('[data-error-for]').forEach(function(node) {
+      node.textContent = '';
+    });
+    document.querySelectorAll('[data-setting-input]').forEach(function(input) {
+      input.setAttribute('aria-invalid', 'false');
+    });
+    (errors || []).forEach(function(err) {
+      ViewSettings.setFieldError(err.path, err.message);
+    });
+  },
+
+  /**
+   * 定位并聚焦首个错误字段
+   * @param {string} path - 设置项路径
+   */
+  focusField: function(path) {
+    const input = document.querySelector('[data-setting-input="' + path + '"]');
+    if(!input) return;
+    input.scrollIntoView({ block: 'center' });
+    input.focus({ preventScroll: true });
+  },
+
+  /**
+   * @private
+   * @returns {string} 页面骨架 HTML
+   */
+  _buildShellHtml: function() {
+    const sections = BusinessSettings.getCategories().map(function(category) {
+      return ViewSettings._buildSectionHtml(category.id);
+    }).join('');
+    return '<div class="settings-shell">'
+      + '<div class="settings-scroll" data-settings-body>'
+      + '<header class="settings-header"><h1 class="settings-title">设置</h1></header>'
+      + '<div class="settings-sections">'
+      + sections
+      + ViewSettings._buildResetSectionHtml()
+      + '</div></div>'
+      + ViewSettings._buildSaveBarHtml()
+      + '</div>';
+  },
+
+  /**
+   * @private
+   * @param {string} categoryId - 分类 id
+   * @returns {string} 分组卡片 HTML
+   */
+  _buildSectionHtml: function(categoryId) {
+    if(categoryId === 'account') return ViewSettings._buildAccountSectionHtml();
+    const rows = BusinessSettings.getFields(categoryId).map(function(field) {
+      return ViewSettings._buildRowHtml(field);
+    }).join('');
+    return '<section class="ios-section"><div class="ios-card">' + rows + '</div></section>';
+  },
+
+  /**
+   * @private
+   * @returns {string} 账号卡片（头像 + 昵称/邮箱 + 其余账号设置）
+   */
+  _buildAccountSectionHtml: function() {
+    const rows = BusinessSettings.getFields('account').filter(function(field) {
+      return field.path !== 'account.nickname' && field.path !== 'account.email';
+    }).map(function(field) {
+      return ViewSettings._buildRowHtml(field);
+    }).join('');
+    return '<section class="ios-section">'
+      + '<div class="ios-card">'
+      + ViewSettings._buildHeroHtml()
+      + rows
+      + '</div></section>';
+  },
+
+  /**
+   * @private
+   * @returns {string} 个人资料主行
+   */
+  _buildHeroHtml: function() {
+    const name = String(BusinessSettings.getValue('account.nickname') || '');
+    const email = String(BusinessSettings.getValue('account.email') || '');
+    const initial = name.trim() ? name.trim().slice(0, 1) : '访';
+    return '<div class="ios-row ios-row--hero">'
+      + '<div class="ios-avatar" data-settings-avatar aria-hidden="true">'
+      + Utils.escapeHtml(initial) + '</div>'
+      + '<div class="ios-hero-info">'
+      + '<input class="ios-hero-name" type="text" value="' + Utils.escapeHtml(name) + '"'
+      + ' placeholder="点击设置昵称" maxlength="20" autocomplete="off"'
+      + ' data-setting-input="account.nickname" aria-label="昵称">'
+      + '<input class="ios-hero-mail" type="email" value="' + Utils.escapeHtml(email) + '"'
+      + ' placeholder="添加邮箱，用于接收通知" maxlength="64" autocomplete="off"'
+      + ' data-setting-input="account.email" aria-label="邮箱">'
+      + '<span class="ios-field-error" data-error-for="account.nickname" role="alert"></span>'
+      + '<span class="ios-field-error" data-error-for="account.email" role="alert"></span>'
+      + '</div>'
+      + '<i class="fa-solid fa-chevron-right ios-chevron" aria-hidden="true"></i>'
+      + '</div>';
+  },
+
+  /**
+   * @private
+   * @returns {string} 恢复默认分组
+   */
+  _buildResetSectionHtml: function() {
+    return '<section class="ios-section ios-section--reset"><div class="ios-card">'
+      + '<button type="button" class="ios-row ios-row--danger" data-action="settingsResetAll">'
+      + '恢复所有设置</button>'
+      + '</div></section>';
+  },
+
+  /**
+   * @private
+   * @param {Object} field - 设置项定义
+   * @returns {string} 设置行 HTML
+   */
+  _buildRowHtml: function(field) {
+    if(field.type === 'switch') return ViewSettings._buildSwitchRow(field);
+    if(field.type === 'text' || field.type === 'email') return ViewSettings._buildTextRow(field);
+    return ViewSettings._buildValueRow(field);
+  },
+
+  /**
+   * @private
+   * @param {Object} field - 开关类设置项
+   */
+  _buildSwitchRow: function(field) {
+    const checked = BusinessSettings.getValue(field.path) === true;
+    return '<div class="ios-row">'
+      + ViewSettings._buildIconHtml(field)
+      + '<span class="ios-label">' + Utils.escapeHtml(field.label) + '</span>'
+      + '<button type="button" class="ios-switch" role="switch"'
+      + ' aria-checked="' + (checked ? 'true' : 'false') + '"'
+      + ' aria-label="' + Utils.escapeHtml(field.label) + '"'
+      + ' data-action="settingsToggle" data-setting="' + field.path + '">'
+      + '<span class="ios-switch-thumb"></span></button>'
+      + '</div>';
+  },
+
+  /**
+   * @private
+   * @param {Object} field - 选项类设置项（分段 / 下拉统一渲染为右侧取值行）
+   */
+  _buildValueRow: function(field) {
+    const value = BusinessSettings.getValue(field.path);
+    const options = (field.options || []).map(function(option) {
+      const selected = option.value === value ? ' selected' : '';
+      return '<option value="' + Utils.escapeHtml(option.value) + '"' + selected + '>'
+        + Utils.escapeHtml(option.label) + '</option>';
+    }).join('');
+    return '<div class="ios-row ios-row--value">'
+      + ViewSettings._buildIconHtml(field)
+      + '<span class="ios-label">' + Utils.escapeHtml(field.label) + '</span>'
+      + '<select class="ios-select" data-setting-input="' + field.path + '"'
+      + ' aria-label="' + Utils.escapeHtml(field.label) + '">' + options + '</select>'
+      + '<i class="fa-solid fa-chevron-right ios-chevron" aria-hidden="true"></i>'
+      + '</div>';
+  },
+
+  /**
+   * @private
+   * @param {Object} field - 文本 / 邮箱设置项
+   */
+  _buildTextRow: function(field) {
+    const value = String(BusinessSettings.getValue(field.path) || '');
+    const type = field.type === 'email' ? 'email' : 'text';
+    return '<div class="ios-row ios-row--value">'
+      + ViewSettings._buildIconHtml(field)
+      + '<span class="ios-label">' + Utils.escapeHtml(field.label) + '</span>'
+      + '<input class="ios-inline-input" type="' + type + '"'
+      + ' value="' + Utils.escapeHtml(value) + '"'
+      + ' placeholder="' + Utils.escapeHtml(field.placeholder || '') + '"'
+      + ' maxlength="' + (field.maxLength || 200) + '"'
+      + ' data-setting-input="' + field.path + '" autocomplete="off"'
+      + ' aria-label="' + Utils.escapeHtml(field.label) + '">'
+      + '</div>';
+  },
+
+  /**
+   * @private
+   * @param {Object} field - 设置项定义
+   */
+  _buildIconHtml: function(field) {
+    const style = ViewSettings._fieldStyle(field.path);
+    return '<span class="ios-icon" style="background:' + style.color + '">'
+      + '<i class="' + style.icon + '"></i></span>';
+  },
+
+  /**
+   * @private
+   * @param {string} path - 设置项路径
+   */
+  _fieldStyle: function(path) {
+    return ViewSettings.FIELD_STYLES[path] || { icon: 'fa-solid fa-gear', color: '#8E8E93' };
+  },
+
+  /**
+   * @private
+   */
+  _buildSaveBarHtml: function() {
+    return '<div class="settings-savebar" data-settings-savebar role="status">'
+      + '<span class="settings-savebar-text" data-savebar-text>有未保存的修改</span>'
+      + '<button type="button" class="settings-btn ghost" data-action="settingsDiscard">撤销</button>'
+      + '<button type="button" class="settings-btn primary" data-action="settingsSave">保存</button>'
+      + '</div>';
+  },
+
+  /**
+   * @private
+   */
+  _syncAvatar: function() {
+    const avatar = document.querySelector('[data-settings-avatar]');
+    if(!avatar) return;
+    const name = String(BusinessSettings.getValue('account.nickname') || '').trim();
+    avatar.textContent = name ? name.slice(0, 1) : '访';
+  },
+
+  /**
+   * @private
+   * @param {Object} field - 设置项定义
+   */
+  _syncControl: function(field) {
+    const value = BusinessSettings.getValue(field.path);
+    if(field.type === 'switch') {
+      const switchEl = document.querySelector('[data-setting="' + field.path + '"]');
+      if(switchEl) switchEl.setAttribute('aria-checked', value === true ? 'true' : 'false');
+      return;
+    }
+    const input = document.querySelector('[data-setting-input="' + field.path + '"]');
+    if(input && document.activeElement !== input) input.value = String(value || '');
+  }
+};
+
+window.ViewSettings = ViewSettings;

@@ -27,7 +27,10 @@ const Storage = {
     // 注：页面子标签记忆（profile/analysis/random）改由 TAB_MEMORY 配置表管理，见下方
     // v2.7.0 新增：历史数据 fetch 元数据（避免每秒 fetch 浪费带宽）
     //   结构: { lastFetchTime: number, lastEtag: string|null, lastLatestExpect: number, lastSuccess: boolean }
-    HISTORY_FETCH_META: 'historyFetchMeta'
+    HISTORY_FETCH_META: 'historyFetchMeta',
+    // 2026-11-30 新增：系统设置（分类设置项快照）
+    //   结构: { version: number, values: { account/notifications/privacy/appearance/locale/general } }
+    USER_SETTINGS: 'userSettings'
   }),
 
   /**
