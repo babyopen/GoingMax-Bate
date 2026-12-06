@@ -64,19 +64,19 @@ const BusinessSettings = {
     },
     {
       path: 'notifications.drawAlert', category: 'notifications', type: 'switch',
-      label: '开奖结果提醒', desc: '新一期开奖后发送提醒', default: true
+      label: '开奖结果提醒', desc: '预留：新一期开奖后发送提醒（尚未启用）', default: true
     },
     {
       path: 'notifications.sound', category: 'notifications', type: 'switch',
-      label: '提示音', desc: '提醒时播放提示音', default: true
+      label: '提示音', desc: '预留：提醒时播放提示音（尚未启用）', default: true
     },
     {
       path: 'notifications.vibration', category: 'notifications', type: 'switch',
-      label: '震动反馈', desc: '交互操作时提供触觉反馈', default: true
+      label: '震动反馈', desc: '预留：交互操作时提供触觉反馈（尚未启用）', default: true
     },
     {
       path: 'notifications.marketing', category: 'notifications', type: 'switch',
-      label: '活动与更新推送', desc: '接收功能更新与活动信息', default: false
+      label: '活动与更新推送', desc: '预留：接收功能更新与活动信息（尚未启用）', default: false
     },
     {
       path: 'privacy.hideExcluded', category: 'privacy', type: 'switch',
@@ -88,7 +88,7 @@ const BusinessSettings = {
     },
     {
       path: 'privacy.shareStats', category: 'privacy', type: 'switch',
-      label: '匿名使用统计', desc: '允许收集匿名使用数据以改进体验', default: true
+      label: '匿名使用统计', desc: '预留：允许收集匿名使用数据以改进体验（尚未启用）', default: true
     },
     {
       path: 'privacy.keepHistory', category: 'privacy', type: 'switch',
@@ -105,7 +105,7 @@ const BusinessSettings = {
     },
     {
       path: 'appearance.accent', category: 'appearance', type: 'segmented',
-      label: '强调色', desc: '设置页内按钮与高亮的强调色', default: 'blue',
+      label: '强调色', desc: '仅作用于设置页内按钮与高亮', default: 'blue',
       options: [
         { value: 'blue', label: '蓝色' },
         { value: 'green', label: '绿色' },
@@ -132,7 +132,7 @@ const BusinessSettings = {
     },
     {
       path: 'locale.timezone', category: 'locale', type: 'select',
-      label: '时区', desc: '开奖时间与日期按此时区展示', default: 'Asia/Shanghai',
+      label: '时区', desc: '预留：开奖时间与日期按此时区展示（尚未启用）', default: 'Asia/Shanghai',
       options: [
         { value: 'Asia/Shanghai', label: '中国标准时间 (UTC+8)' },
         { value: 'Asia/Hong_Kong', label: '香港时间 (UTC+8)' },
@@ -142,7 +142,7 @@ const BusinessSettings = {
     },
     {
       path: 'locale.dateFormat', category: 'locale', type: 'segmented',
-      label: '日期格式', desc: '选择日期展示格式', default: 'YYYY-MM-DD',
+      label: '日期格式', desc: '预留：选择日期展示格式（尚未启用）', default: 'YYYY-MM-DD',
       options: [
         { value: 'YYYY-MM-DD', label: '2026-11-30' },
         { value: 'DD/MM/YYYY', label: '30/11/2026' },
@@ -160,11 +160,11 @@ const BusinessSettings = {
     },
     {
       path: 'general.autoRefresh', category: 'general', type: 'switch',
-      label: '自动刷新', desc: '定时获取最新开奖数据', default: true
+      label: '自动刷新', desc: '预留：定时获取最新开奖数据（尚未启用）', default: true
     },
     {
       path: 'general.refreshInterval', category: 'general', type: 'select',
-      label: '刷新间隔', desc: '自动刷新时两请求之间的间隔', default: '30',
+      label: '刷新间隔', desc: '预留：自动刷新时两请求之间的间隔（尚未启用）', default: '30',
       options: [
         { value: '15', label: '15 秒' },
         { value: '30', label: '30 秒' },
@@ -383,7 +383,10 @@ const BusinessSettings = {
       console.error('设置自动保存失败', e);
     }
     if(!written) {
+      // 回滚已写入的 _saved，并同步回滚 _draft，避免草稿与已保存快照不一致
+      // 导致 isDirty() 为 true、状态栏残留"未保存"提示
       BusinessSettings._setPath(BusinessSettings._saved, path, previous);
+      BusinessSettings._setPath(BusinessSettings._draft, path, previous);
       return { ok: false, message: '自动保存失败，请稍后重试' };
     }
     return { ok: true, message: '' };
