@@ -22,6 +22,16 @@
 .card-mgr-desc{font-size:12px;color:var(--sub-text);line-height:1.5;margin:0;}
 .card-mgr-head .btn{margin-top:10px;align-self:flex-start;}
 
+/* ---------- 折叠条（默认折叠态只占一行标题） ---------- */
+.card-mgr-toggle{width:100%;min-height:44px;border:none;background:transparent;padding:0;display:flex;align-items:center;justify-content:space-between;cursor:pointer;touch-action:manipulation;color:var(--text);}
+.card-mgr-toggle-text{display:flex;align-items:center;gap:8px;min-width:0;}
+.card-mgr-toggle-title{font-size:16px;font-weight:600;line-height:1.4;}
+.card-mgr-toggle-arrow{font-size:14px;color:var(--sub-text);transition:transform .2s;}
+.card-mgr-toggle:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:8px;}
+.card-mgr.collapsed .card-mgr-head{margin-bottom:0;}
+.card-mgr.collapsed .card-mgr-list{display:none;}
+.card-mgr.collapsed .card-mgr-toggle-arrow{transform:rotate(-90deg);}
+
 .card-mgr-list{display:flex;flex-direction:column;gap:10px;}
 .card-mgr-item{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;}
 .card-mgr-item-main{display:flex;align-items:center;gap:8px;min-width:0;flex:1;}
@@ -108,5 +118,6 @@
   .switch-sm .slider,
   .switch-sm .slider:before,
   .card-mgr .btn,
-  .card-mgr-modal .btn{transition:none;}
+  .card-mgr-modal .btn,
+  .card-mgr-toggle-arrow{transition:none;}
 }

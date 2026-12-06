@@ -20,6 +20,7 @@ const ViewCardMgrPanel = {
   _draft: null, // 编辑中的卡片草稿
   _numTagIdx: null, // 正在编辑号码的标签索引
   _numSet: null, // 号码编辑临时集合 Set<number>
+  _collapsed: true, // 管理面板默认折叠，避免设置页被长列表占用首屏
 
   /** 挂载到设置页容器（在设置列表之前插入管理模块） */
   mount: (container) => {
@@ -45,31 +46,60 @@ const ViewCardMgrPanel = {
     ViewCardMgrPanel.ensureModals();
   },
 
-  /** 渲染模块头部（标题 + 新建按钮） */
+  /** 渲染模块头部容器（折叠条 + 展开后的说明与新建按钮） */
   renderRoot: () => {
     const root = document.getElementById(ViewCardMgrPanel.ROOT_ID);
     if (!root) return;
+    root.classList.toggle('collapsed', ViewCardMgrPanel._collapsed);
+
     const head = document.createElement('div');
     head.className = 'card-mgr-head';
-    const title = document.createElement('h3');
-    title.textContent = '主页卡片管理';
-    const desc = document.createElement('p');
-    desc.className = 'card-mgr-desc';
-    desc.textContent = '控制主页卡片显示与排序，或添加自定义卡片';
-    const addBtn = document.createElement('button');
-    addBtn.type = 'button';
-    addBtn.className = 'btn btn-primary btn-sm';
-    addBtn.setAttribute('data-action', 'cardMgrOpenEditor');
-    addBtn.setAttribute('data-id', '');
-    addBtn.textContent = '+ 新建卡片';
-    head.appendChild(title);
-    head.appendChild(desc);
-    head.appendChild(addBtn);
+    head.appendChild(ViewCardMgrPanel._buildToggleBtn());
+
+    // 展开后才显示说明与“新建卡片”按钮，折叠态只保留一行标题
+    if (!ViewCardMgrPanel._collapsed) {
+      const desc = document.createElement('p');
+      desc.className = 'card-mgr-desc';
+      desc.textContent = '控制主页卡片显示与排序，或添加自定义卡片';
+      head.appendChild(desc);
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'btn btn-primary btn-sm';
+      addBtn.setAttribute('data-action', 'cardMgrOpenEditor');
+      addBtn.setAttribute('data-id', '');
+      addBtn.textContent = '+ 新建卡片';
+      head.appendChild(addBtn);
+    }
+
     root.appendChild(head);
     const list = document.createElement('div');
     list.className = 'card-mgr-list';
     list.id = ViewCardMgrPanel.LIST_ID;
     root.appendChild(list);
+  },
+
+  /** 折叠 / 展开按钮（标题行，右侧箭头） */
+  _buildToggleBtn: () => {
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'card-mgr-toggle';
+    toggle.setAttribute('data-action', 'cardMgrToggleCollapsed');
+    toggle.setAttribute('aria-expanded', String(!ViewCardMgrPanel._collapsed));
+    toggle.setAttribute('aria-controls', ViewCardMgrPanel.LIST_ID);
+
+    const titleWrap = document.createElement('span');
+    titleWrap.className = 'card-mgr-toggle-text';
+    const title = document.createElement('span');
+    title.className = 'card-mgr-toggle-title';
+    title.textContent = '主页卡片管理';
+    const arrow = document.createElement('span');
+    arrow.className = 'card-mgr-toggle-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '▾';
+    titleWrap.appendChild(title);
+    titleWrap.appendChild(arrow);
+    toggle.appendChild(titleWrap);
+    return toggle;
   },
 
   /** 渲染卡片列表 */
@@ -406,8 +436,18 @@ const ViewCardMgrPanel = {
     ViewCardMgrPanel._showModal(ViewCardMgrPanel.MODAL_ID, false);
   },
 
+  /** 折叠 / 展开管理面板 */
+  toggleCollapsed: () => {
+    ViewCardMgrPanel._collapsed = !ViewCardMgrPanel._collapsed;
+    ViewCardMgrPanel.renderRoot();
+    if (!ViewCardMgrPanel._collapsed) {
+      ViewCardMgrPanel.renderList();
+    }
+  },
+
   /** action → 处理函数映射（替代大 switch，降低圈复杂度） */
   _handlers: {
+    cardMgrToggleCollapsed: () => ViewCardMgrPanel.toggleCollapsed(),
     cardMgrOpenEditor: (el) => ViewCardMgrPanel.openEditor(el.getAttribute('data-id') || ''),
     cardMgrToggleVisible: (el) => {
       BusinessCardManager.toggleVisible(el.getAttribute('data-id'));
