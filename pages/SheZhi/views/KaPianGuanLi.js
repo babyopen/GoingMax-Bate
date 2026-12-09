@@ -50,6 +50,9 @@ const ViewCardMgrPanel = {
   renderRoot: () => {
     const root = document.getElementById(ViewCardMgrPanel.ROOT_ID);
     if (!root) return;
+    // 幂等渲染：每次重建前清空 root 内所有旧节点，避免 toggleCollapsed / _refreshHome
+    // 等路径反复调用本函数时在已有 root 上叠加重复 head + list
+    root.innerHTML = '';
     root.classList.toggle('collapsed', ViewCardMgrPanel._collapsed);
 
     const head = document.createElement('div');
@@ -58,17 +61,7 @@ const ViewCardMgrPanel = {
 
     // 展开后才显示说明与“新建卡片”按钮，折叠态只保留一行标题
     if (!ViewCardMgrPanel._collapsed) {
-      const desc = document.createElement('p');
-      desc.className = 'card-mgr-desc';
-      desc.textContent = '控制主页卡片显示与排序，或添加自定义卡片';
-      head.appendChild(desc);
-      const addBtn = document.createElement('button');
-      addBtn.type = 'button';
-      addBtn.className = 'btn btn-primary btn-sm';
-      addBtn.setAttribute('data-action', 'cardMgrOpenEditor');
-      addBtn.setAttribute('data-id', '');
-      addBtn.textContent = '+ 新建卡片';
-      head.appendChild(addBtn);
+      ViewCardMgrPanel._appendExpandedExtras(head);
     }
 
     root.appendChild(head);
@@ -76,6 +69,21 @@ const ViewCardMgrPanel = {
     list.className = 'card-mgr-list';
     list.id = ViewCardMgrPanel.LIST_ID;
     root.appendChild(list);
+  },
+
+  /** 展开态头部附加内容：说明文字 + 新建卡片按钮 */
+  _appendExpandedExtras: (head) => {
+    const desc = document.createElement('p');
+    desc.className = 'card-mgr-desc';
+    desc.textContent = '控制主页卡片显示与排序，或添加自定义卡片';
+    head.appendChild(desc);
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'btn btn-primary btn-sm';
+    addBtn.setAttribute('data-action', 'cardMgrOpenEditor');
+    addBtn.setAttribute('data-id', '');
+    addBtn.textContent = '+ 新建卡片';
+    head.appendChild(addBtn);
   },
 
   /** 折叠 / 展开按钮（标题行，右侧箭头） */

@@ -17,6 +17,18 @@ const ViewZodiacGiong = {
   _cachedFreqResult: null,
 
   /**
+   * 缓存区域变动追踪完整记录，供弹窗打开时使用
+   * v2.7.0：展开更多改为弹窗展示，不再原地展开/折叠
+   */
+  _cachedZoneChangeRecords: null,
+  _cachedZoneChangeWindowSize: 12,
+  /**
+   * 缓存多窗口区域追踪完整数据，供弹窗打开时使用
+   */
+  _cachedZoneChangeMultiBaseRecords: null,
+  _cachedZoneChangeMultiRecordMaps: null,
+
+  /**
    * 频率评级主面板（12/24/36 期窗口的滑动 swiper）
    */
   renderFrequencyRating: function(freqResult) {
@@ -512,9 +524,13 @@ const ViewZodiacGiong = {
   renderZoneChangeTracking: function(changeData) {
     const container = ViewZodiacGiong._getZoneChangeContainer();
     if (!changeData || !changeData.records || !changeData.records.length) {
+      ViewZodiacGiong._cachedZoneChangeRecords = null;
       container.innerHTML = ViewZodiacGiong._renderZoneChangeEmpty(changeData);
       return;
     }
+    // 缓存完整记录供弹窗使用
+    ViewZodiacGiong._cachedZoneChangeRecords = changeData.records;
+    ViewZodiacGiong._cachedZoneChangeWindowSize = changeData.windowSize || 12;
     container.innerHTML = ViewZodiacGiong._renderZoneChangeContent(changeData);
   },
 
@@ -590,27 +606,25 @@ const ViewZodiacGiong = {
   },
 
   _renderZoneChangeRecords: function(records) {
-    const preferExpanded = Storage.getZoneChangeExpanded();
-    const listClass = preferExpanded ? 'zone-change-list expanded' : 'zone-change-list';
     const visibleCount = 2;
-    let html = '<div class="' + listClass + '">';
+    let html = '<div class="zone-change-list">';
     records.forEach(function(r, idx) {
-      html += ViewZodiacGiong._renderZoneChangeRecord(r, idx, visibleCount);
+      if (idx < visibleCount) {
+        html += ViewZodiacGiong._renderZoneChangeRecord(r);
+      }
     });
     if (records.length > visibleCount) {
-      html += ViewZodiacGiong._renderZoneChangeToggle(records.length, preferExpanded);
+      html += ViewZodiacGiong._renderZoneChangeToggle(records.length);
     }
     html += '</div>';
     return html;
   },
 
-  _renderZoneChangeRecord: function(r, idx, visibleCount) {
+  _renderZoneChangeRecord: function(r) {
     const changeClass = r.changed ? 'zone-changed' : 'zone-unchanged';
     const arrow = r.changed ? '↗' : '→';
-    // 始终标记前两条以后的记录，保证持久化的展开状态仍可收起
-    const hiddenClass = (idx >= visibleCount) ? ' zone-change-hidden' : '';
     const missText = r.missInterval === -1 ? '首现' : '隔' + r.missInterval + '期';
-    let html = '<div class="zone-change-item ' + changeClass + hiddenClass + '">';
+    let html = '<div class="zone-change-item ' + changeClass + '">';
     html += '<span class="zone-change-expect">' + r.expect + '期</span>';
     html += '<span class="zone-change-zodiac">' + r.zodiac + '</span>';
     html += '<span class="zone-change-miss">' + missText + '</span>';
@@ -621,12 +635,10 @@ const ViewZodiacGiong = {
     return html;
   },
 
-  _renderZoneChangeToggle: function(recordCount, preferExpanded) {
-    const toggleLabel = preferExpanded ? '收起' : '展开更多（共' + recordCount + '期）';
-    const toggleIconChar = preferExpanded ? '▲' : '▼';
+  _renderZoneChangeToggle: function(recordCount) {
     let html = '<div class="zone-change-toggle" data-action="toggleZoneChangeList">';
-    html += '<span class="zone-change-toggle-text">' + toggleLabel + '</span>';
-    html += '<span class="zone-change-toggle-icon">' + toggleIconChar + '</span></div>';
+    html += '<span class="zone-change-toggle-text">展开更多（共' + recordCount + '期）</span>';
+    html += '<span class="zone-change-toggle-icon">▼</span></div>';
     return html;
   },
 
@@ -663,9 +675,14 @@ const ViewZodiacGiong = {
     html += '<div class="zone-change-header"><span class="zone-change-title">区域追踪</span></div>';
     html += '<div class="zone-change-sub-line"><span class="zone-change-top-info">每期：12/24/36期窗口【变动前】所属区域</span></div>';
     if (!baseRecords.length) {
+      ViewZodiacGiong._cachedZoneChangeMultiBaseRecords = null;
+      ViewZodiacGiong._cachedZoneChangeMultiRecordMaps = null;
       html += '<div class="zone-change-empty-tip">数据不足（需至少13期历史数据）</div></div>';
       return html;
     }
+    // 缓存完整组合记录供弹窗使用
+    ViewZodiacGiong._cachedZoneChangeMultiBaseRecords = baseRecords;
+    ViewZodiacGiong._cachedZoneChangeMultiRecordMaps = recordMaps;
     html += ViewZodiacGiong._renderZoneChangeMultiStats(p12Data, p24Data, p36Data);
     html += ViewZodiacGiong._renderZoneChangeMultiList(baseRecords, recordMaps);
     html += '</div>';
@@ -760,7 +777,9 @@ const ViewZodiacGiong = {
     const comboVisibleCount = 2;
     let html = '<div class="zone-change-combo-list">';
     baseRecords.forEach(function(r, idx) {
-      html += ViewZodiacGiong._renderZoneChangeMultiItem(r, idx, recordMaps, comboVisibleCount);
+      if (idx < comboVisibleCount) {
+        html += ViewZodiacGiong._renderZoneChangeMultiItem(r, recordMaps);
+      }
     });
     if (baseRecords.length > comboVisibleCount) {
       html += ViewZodiacGiong._renderZoneChangeMultiToggle(baseRecords.length);
@@ -769,15 +788,14 @@ const ViewZodiacGiong = {
     return html;
   },
 
-  _renderZoneChangeMultiItem: function(r, idx, recordMaps, visibleCount) {
+  _renderZoneChangeMultiItem: function(r, recordMaps) {
     const rec12 = recordMaps.map12[r.expect];
     const rec24 = recordMaps.map24[r.expect];
     const rec36 = recordMaps.map36[r.expect];
     const z12 = rec12 ? rec12.prevZone : '-';
     const z24 = rec24 ? rec24.prevZone : '-';
     const z36 = rec36 ? rec36.prevZone : '-';
-    const hiddenClass = (idx >= visibleCount) ? ' zone-change-hidden' : '';
-    let html = '<div class="zone-change-combo-item' + hiddenClass + '">';
+    let html = '<div class="zone-change-combo-item">';
     html += '<span class="zone-change-expect">' + r.expect + '期</span>';
     html += '<span class="zone-change-zodiac">' + r.zodiac + '</span>';
     html += '<span class="zone-change-combo-zones">';

@@ -74,7 +74,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]){
     --bg:#000000;
-    --card:#1C1C1E;
+    --card:rgba(28, 28, 30, 0.72); /* 2026-12-09：磨砂玻璃半透明 */
     --text:#FFFFFF;
     --sub-text:#B0B0B8;
     --primary:#0A8EFF;
@@ -539,4 +539,111 @@
 /* backtest 未命中行红色边框 */
 .backtest-record-row.backtest-miss{
   border-left-color:var(--fg-red);
+}
+
+/* ========== 2026-12-09：浅色模式文字对比度修复 ==========
+   系统深色 + 用户手动浅色时，@media (prefers-color-scheme: dark) 下的
+   白色文字规则仍会生效，导致白字落在浅色半透明卡片上看不清。
+   此处强制覆盖为深色文字，确保可读性。 */
+[data-theme="light"] .latest-follow-card,
+[data-theme="light"] .latest-follow-name,
+[data-theme="light"] .follow-zodiac,
+[data-theme="light"] .backtest-record-period,
+[data-theme="light"] .backtest-record-predict,
+[data-theme="light"] .backtest-record-result,
+[data-theme="light"] .backtest-records-inline .backtest-record-period,
+[data-theme="light"] .backtest-records-inline .backtest-record-predict,
+[data-theme="light"] .backtest-records-inline .backtest-record-result,
+[data-theme="light"] .backtest-records-inline .backtest-record-result b,
+[data-theme="light"] .backtest-record-zodiacs > span[style*="color"],
+[data-theme="light"] .backtest-miss-row span:first-child,
+[data-theme="light"] .filter-item-name,
+/* 弹窗标题（zodiac-stat-modal / impossible-bm） */
+[data-theme="light"] #zodiac-stat-modal .zone-stat-section,
+[data-theme="light"] #zodiac-stat-modal .zone-stat-item-value,
+[data-theme="light"] #zodiac-stat-modal .zone-stat-period-title,
+[data-theme="light"] #zodiac-stat-modal .zone-stat-period-item,
+[data-theme="light"] #zodiac-stat-title,
+[data-theme="light"] #zodiac-stat-close,
+[data-theme="light"] .impossible-bm-title,
+[data-theme="light"] .impossible-bm-close,
+/* 其他深色模式文字 */
+[data-theme="light"] .backtest-stat-label,
+[data-theme="light"] .backtest-breakdown-item,
+[data-theme="light"] .backtest-miss-row,
+[data-theme="light"] .backtest-section-title,
+[data-theme="light"] .backtest-adaptive-info,
+[data-theme="light"] .filter-expand {
+  color: var(--text) !important;
+}
+
+[data-theme="light"] .follow-zodiac {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+/* 次要文字（#98989f / rgba(235,235,245,0.6) 等）在浅色下恢复为次级文字色 */
+[data-theme="light"] .latest-follow-subtitle,
+[data-theme="light"] #zodiac-stat-modal .zone-stat-title,
+[data-theme="light"] .impossible-bm-stats,
+[data-theme="light"] .impossible-bm-table thead th {
+  color: var(--sub-text) !important;
+}
+
+/* ========== 弹窗背景浅色覆盖 ========== */
+[data-theme="light"] .backtest-modal-content,
+[data-theme="light"] .backtest-modal-header,
+[data-theme="light"] #zodiac-stat-modal > div {
+  background: var(--card) !important;
+}
+
+[data-theme="light"] .impossible-bm-card {
+  background: var(--card) !important;
+}
+
+[data-theme="light"] .impossible-bm-table thead th {
+  background: var(--bg);
+}
+
+/* ========== 所有弹窗浅色模式统一覆盖 ==========
+   platform/web/modals/*.js 中内联注入的深色媒体查询样式，
+   在系统深色 + 用户手动浅色时仍会生效，此处统一覆盖。 */
+[data-theme="light"] #giongbeta-input-modal > div,
+[data-theme="light"] #level-predict-modal > div,
+[data-theme="light"] #unrec-source-modal > div,
+[data-theme="light"] #zodiac-stat-modal > div {
+  background: var(--card) !important;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* 弹窗标题/关闭按钮 */
+[data-theme="light"] #giongbeta-modal-title,
+[data-theme="light"] #level-predict-modal-title,
+[data-theme="light"] #level-predict-modal-close,
+[data-theme="light"] #zodiac-stat-title,
+[data-theme="light"] #zodiac-stat-close {
+  color: var(--text) !important;
+}
+
+/* 弹窗输入框 */
+[data-theme="light"] #giongbeta-modal-input {
+  background: var(--bg) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+
+[data-theme="light"] #giongbeta-modal-input::placeholder {
+  color: var(--sub-text) !important;
+}
+
+/* 弹窗表格 */
+[data-theme="light"] #level-predict-modal-content table,
+[data-theme="light"] #level-predict-modal-content th,
+[data-theme="light"] #level-predict-modal-content td {
+  color: var(--text);
+  border-color: var(--border) !important;
+}
+
+[data-theme="light"] #level-predict-modal-content th {
+  background: var(--bg) !important;
+  color: var(--sub-text) !important;
 }

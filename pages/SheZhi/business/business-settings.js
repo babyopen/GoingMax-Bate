@@ -122,6 +122,33 @@ const BusinessSettings = {
       ]
     },
     {
+      path: 'appearance.bgGradient', category: 'appearance', type: 'segmented',
+      label: '底色渐变', desc: '为整个应用背景选择柔和渐变方案（默认保持纯色）', default: 'none',
+      options: [
+        { value: 'none', label: '纯色' },
+        { value: 'cool', label: '冷色调' },
+        { value: 'warm', label: '暖色调' },
+        { value: 'morandi', label: '莫兰迪' },
+        { value: 'sakura', label: '樱花粉' },
+        { value: 'ocean', label: '海洋蓝' },
+        { value: 'custom', label: '自定义图片' }
+      ]
+    },
+    {
+      path: 'appearance.bgImageUrl', category: 'appearance', type: 'text',
+      label: '自定义背景图片 URL', desc: '支持网络图片地址（http/https）或留空后通过下方「上传图片」按钮从本机选择',
+      default: '',
+      placeholder: 'https://example.com/image.jpg', maxLength: 200000, // dataURL 可能很长（1.5MB 图片 base64 约 2MB）
+      validate: function(value) {
+        const text = String(value || '').trim();
+        if(!text) return '';
+        // 允许 http/https URL 或 data:base64（本地上传产物）
+        if(/^https?:\/\//i.test(text)) return '';
+        if(/^data:image\//i.test(text)) return '';
+        return '仅支持 http(s) 图片 URL 或本地图片数据';
+      }
+    },
+    {
       path: 'locale.language', category: 'locale', type: 'select',
       label: '语言', desc: '界面示例文案使用的语言', default: 'zh-CN',
       options: [

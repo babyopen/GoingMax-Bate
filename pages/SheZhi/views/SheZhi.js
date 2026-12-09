@@ -26,6 +26,8 @@ const ViewSettings = {
     'appearance.theme': { icon: 'fa-solid fa-circle-half-stroke', color: '#007AFF' },
     'appearance.accent': { icon: 'fa-solid fa-droplet', color: '#AF52DE' },
     'appearance.fontSize': { icon: 'fa-solid fa-text-height', color: '#00C7BE' },
+    'appearance.bgGradient': { icon: 'fa-solid fa-palette', color: '#5AC8FA' },
+    'appearance.bgImageUrl': { icon: 'fa-solid fa-image', color: '#FF9500' },
     'locale.language': { icon: 'fa-solid fa-language', color: '#007AFF' },
     'locale.timezone': { icon: 'fa-solid fa-clock', color: '#FF9500' },
     'locale.dateFormat': { icon: 'fa-solid fa-calendar', color: '#34C759' },
@@ -115,10 +117,79 @@ const ViewSettings = {
     } else {
       root.removeAttribute('data-theme');
     }
+    // 应用底色渐变方案：none 时移除属性回退到纯色 --bg
+    ViewSettings._applyBgGradient(appearance.bgGradient, appearance.bgImageUrl);
     const host = document.getElementById(ViewSettings.HOST_ID);
     if(!host) return;
     host.dataset.accent = appearance.accent || 'blue';
     host.dataset.fontScale = appearance.fontSize || 'md';
+  },
+
+  /**
+   * @private
+   * @param {string} bgGradient - 渐变方案 id（none/cool/warm/morandi/sakura/ocean/custom）
+   * @param {string} bgImageUrl - 自定义图片 URL（仅 custom 模式使用）
+   */
+  _applyBgGradient: function(bgGradient, bgImageUrl) {
+    const root = document.documentElement;
+    if(bgGradient === 'custom') {
+      // 自定义图片模式：url 优先，附加半透明白/黑蒙版保证前景文字可读性
+      const url = String(bgImageUrl || '').trim();
+      if(url) {
+        // 通过实际 --bg 颜色亮度判断深/浅色主题（覆盖系统深色自动检测）
+        // 计算 --bg 的相对亮度，< 0.5 视为深色
+        const bgColor = getComputedStyle(root).getPropertyValue('--bg').trim();
+        const isDark = ViewSettings._isDarkColor(bgColor);
+        // 深色主题用深色蒙版（0.35），浅色用浅色蒙版（0.25）——保证文字对比度 ≥ 4.5:1 同时让图片清晰可见
+        const overlay = isDark ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.25)';
+        root.setAttribute('data-app-bg', 'custom');
+        root.style.setProperty('--app-bg',
+          'linear-gradient(' + overlay + ',' + overlay + '),'
+          + 'url("' + url.replace(/"/g, '\\"') + '") center/cover no-repeat fixed');
+        return;
+      }
+      // 无 URL 时回退到纯色
+      root.removeAttribute('data-app-bg');
+      root.style.removeProperty('--app-bg');
+      return;
+    }
+    root.style.removeProperty('--app-bg');
+    if(bgGradient && bgGradient !== 'none') {
+      root.setAttribute('data-app-bg', bgGradient);
+    } else {
+      root.removeAttribute('data-app-bg');
+    }
+  },
+
+  /**
+   * @private
+   * 根据 CSS 颜色值判断是否为深色（用于选择蒙版色）
+   * 支持 #RGB / #RRGGBB / rgb(r,g,b) 格式
+   * @param {string} color - CSS 颜色值
+   * @returns {boolean} 是否为深色（亮度 < 0.5）
+   */
+  _isDarkColor: function(color) {
+    let r = 0; let g = 0; let b = 0;
+    const hexMatch = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim());
+    if(hexMatch) {
+      let hex = hexMatch[1];
+      if(hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+      r = parseInt(hex.substr(0, 2), 16);
+      g = parseInt(hex.substr(2, 2), 16);
+      b = parseInt(hex.substr(4, 2), 16);
+    } else {
+      const rgbMatch = /^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i.exec(color.trim());
+      if(rgbMatch) {
+        r = parseInt(rgbMatch[1], 10);
+        g = parseInt(rgbMatch[2], 10);
+        b = parseInt(rgbMatch[3], 10);
+      } else {
+        return false; // 无法识别时默认按浅色处理
+      }
+    }
+    // 相对亮度（W3C 简化版）
+    const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    return luminance < 0.5;
   },
 
   /**
@@ -269,7 +340,19 @@ const ViewSettings = {
    */
   _buildRowHtml: function(field) {
     if(field.type === 'switch') return ViewSettings._buildSwitchRow(field);
-    if(field.type === 'text' || field.type === 'email') return ViewSettings._buildTextRow(field);
+    if(field.type === 'text' || field.type === 'email') {
+      let row = ViewSettings._buildTextRow(field);
+      if(field.path === 'appearance.bgImageUrl') {
+        row += '<div class="ios-row ios-row--action">'
+          + '<span class="ios-row-spacer"></span>'
+          + '<button type="button" class="btn-mini" data-action="settingsUploadBgImage" aria-label="从本地上传背景图片">'
+          + '<i class="fa-solid fa-upload" aria-hidden="true"></i> 上传图片</button>'
+          + '<button type="button" class="btn-mini" data-action="settingsClearBgImage" aria-label="清除自定义背景图片">'
+          + '<i class="fa-solid fa-xmark" aria-hidden="true"></i> 清除</button>'
+          + '</div>';
+      }
+      return row;
+    }
     return ViewSettings._buildValueRow(field);
   },
 

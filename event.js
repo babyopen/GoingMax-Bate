@@ -589,6 +589,26 @@ const EventBinder = {
         Toast.show('已撤销未保存的修改');
       }
       else if(action === 'settingsResetAll') EventBinder._resetSettings();
+      // 2026-12-09：自定义背景图片上传 / 清除
+      else if(action === 'settingsUploadBgImage') EventBinder._uploadBgImage();
+      else if(action === 'settingsClearBgImage') {
+        // 同上传：直接写入 _saved 并持久化，绕过 commitField 的 init() 问题
+        BusinessSettings._setPath(BusinessSettings._saved, 'appearance.bgImageUrl', '');
+        let written = false;
+        try {
+          written = Storage.set(Storage.KEYS.USER_SETTINGS, {
+            version: BusinessSettings.VERSION,
+            values: Utils.deepClone(BusinessSettings._saved)
+          });
+        } catch(e) {
+          console.error('清除背景图片失败', e);
+        }
+        BusinessSettings._setPath(BusinessSettings._draft, 'appearance.bgImageUrl', '');
+        ViewSettings.applyAppearance(BusinessSettings.getSaved());
+        ViewSettings.refreshValues();
+        if(written) Toast.show('已清除自定义背景图片');
+        else Toast.show('清除失败，请稍后重试');
+      }
       // 底部导航右侧圆形按钮：打开独立「发现」页面并旋转图标
       else if(action === 'openBrowserPage') {
         if (typeof ViewFilter !== 'undefined' && ViewFilter.openBrowserPage) {
@@ -728,27 +748,21 @@ const EventBinder = {
         }
         return;
       }
-      // 区域变动追踪展开/折叠
+      // 区域变动追踪：打开弹窗展示完整记录
       else if(action === 'toggleZoneChangeList') {
-        const list = actionBtn.closest('.zone-change-list');
-        if (!list) return;
-        const isExpanded = list.classList.toggle('expanded');
-        const toggleText = list.querySelector('.zone-change-toggle-text');
-        const toggleIcon = list.querySelector('.zone-change-toggle-icon');
-        if (toggleText) toggleText.textContent = isExpanded ? '收起' : '展开更多';
-        if (toggleIcon) toggleIcon.textContent = isExpanded ? '▲' : '▼';
-        // 持久化用户偏好
-        Storage.saveZoneChangeExpanded(isExpanded);
+        if (!ViewZodiacGiong._cachedZoneChangeRecords) return;
+        ZoneChangeModal.show(
+          ViewZodiacGiong._cachedZoneChangeRecords,
+          ViewZodiacGiong._cachedZoneChangeWindowSize
+        );
       }
-      // 多窗口组合列表展开/折叠
+      // 多窗口组合列表：打开弹窗展示完整记录
       else if(action === 'toggleZoneChangeComboList') {
-        const comboList = actionBtn.closest('.zone-change-combo-list');
-        if (!comboList) return;
-        const isComboExpanded = comboList.classList.toggle('expanded');
-        const comboToggleText = comboList.querySelector('.zone-change-toggle-text');
-        const comboToggleIcon = comboList.querySelector('.zone-change-toggle-icon');
-        if (comboToggleText) comboToggleText.textContent = isComboExpanded ? '收起' : '展开更多';
-        if (comboToggleIcon) comboToggleIcon.textContent = isComboExpanded ? '▲' : '▼';
+        if (!ViewZodiacGiong._cachedZoneChangeMultiBaseRecords) return;
+        ZoneChangeModal.showCombo(
+          ViewZodiacGiong._cachedZoneChangeMultiBaseRecords,
+          ViewZodiacGiong._cachedZoneChangeMultiRecordMaps
+        );
       }
       // 多窗口组合统计区折叠/展开（默认折叠，只显示 header）
       else if(action === 'toggleComboStatsGrid') {
@@ -1076,6 +1090,65 @@ const EventBinder = {
   },
 
   /**
+   * 本地上传背景图片：通过隐藏的 <input type="file"> 读取为 dataURL 写入设置
+   * 为避免重复创建 DOM，使用一次性 file input + change 监听
+   */
+  _uploadBgImage: function() {
+    if(typeof BusinessSettings === 'undefined' || typeof ViewSettings === 'undefined') return;
+    // 复用同一个 file input，避免每次都 new
+    let input = document.getElementById('bgImageFileInput');
+    if(!input) {
+      input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.id = 'bgImageFileInput';
+      input.style.display = 'none';
+      document.body.appendChild(input);
+    }
+    input.onchange = function() {
+      const file = input.files && input.files[0];
+      input.value = ''; // 清空以便下次能选同一文件
+      if(!file) return;
+      // 限制大小：1.5MB 以内，避免 localStorage 溢出（一般 ~5MB 上限）
+      if(file.size > 1.5 * 1024 * 1024) {
+        Toast.show('图片过大，请选择 1.5MB 以内的图片');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function() {
+        const dataUrl = String(reader.result || '');
+        // 直接写入 _saved（绕过 commitField 的 init() 重置草稿问题）
+        // commitField 内部会先 init() 把 _draft 重置为 _saved，导致读取不到刚 update 的新值
+        BusinessSettings._setPath(BusinessSettings._saved, 'appearance.bgImageUrl', dataUrl);
+        if(BusinessSettings._getPath(BusinessSettings._saved, 'appearance.bgGradient') !== 'custom') {
+          BusinessSettings._setPath(BusinessSettings._saved, 'appearance.bgGradient', 'custom');
+        }
+        // 持久化
+        let written = false;
+        try {
+          written = Storage.set(Storage.KEYS.USER_SETTINGS, {
+            version: BusinessSettings.VERSION,
+            values: Utils.deepClone(BusinessSettings._saved)
+          });
+        } catch(e) {
+          console.error('背景图片保存失败', e);
+        }
+        // 同步草稿，保持一致
+        BusinessSettings._setPath(BusinessSettings._draft, 'appearance.bgImageUrl', dataUrl);
+        BusinessSettings._setPath(BusinessSettings._draft, 'appearance.bgGradient', 'custom');
+        ViewSettings.applyAppearance(BusinessSettings.getSaved());
+        ViewSettings.refreshValues();
+        Toast.show(written ? '背景图片已更新' : '保存失败，存储空间可能已满');
+      };
+      reader.onerror = function() {
+        Toast.show('图片读取失败，请重试');
+      };
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  },
+
+  /**
    * 底部导航切换：设置页存在未保存修改时二次确认
    * @param {number} index - 目标页面索引
    */
@@ -1120,8 +1193,11 @@ const EventBinder = {
     const result = BusinessSettings.validateField(path);
     ViewSettings.setFieldError(path, result.ok ? '' : result.message);
     // 2026-11-30：选项类控件（下拉/分段）与开关保持一致，变更即确认保存
+    // 2026-12-09：自定义背景图片 URL 也即时保存（用户粘贴 URL 后期望立即生效）
     const field = BusinessSettings.getField(path);
-    if(field && field.type !== 'text' && field.type !== 'email') {
+    const immediateCommit = field && (field.type !== 'text' && field.type !== 'email')
+      || path === 'appearance.bgImageUrl';
+    if(immediateCommit) {
       const committed = BusinessSettings.commitField(path);
       ViewSettings.onDraftChanged();
       if(!committed.ok) Toast.show(committed.message);

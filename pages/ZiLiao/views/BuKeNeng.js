@@ -187,8 +187,8 @@ const ViewImpossible = {
     html += '<div class="footer-cell"><span class="footer-cell-label">频率倒数</span><span class="footer-cell-weight">30%</span></div>';
     html += '<div class="footer-cell"><span class="footer-cell-label">遗漏衰减</span><span class="footer-cell-weight">25%</span></div>';
     html += '<div class="footer-cell"><span class="footer-cell-label">近期冷热</span><span class="footer-cell-weight">20%</span></div>';
-    html += '<div class="footer-cell"><span class="footer-cell-label">趋势方向</span><span class="footer-cell-weight">15%</span></div>';
     html += '<div class="footer-cell"><span class="footer-cell-label">反转信号</span><span class="footer-cell-weight">10%</span></div>';
+    html += '<div class="footer-cell"><span class="footer-cell-label">趋势方向</span><span class="footer-cell-weight">15%</span></div>';
     html += '</div>';
     html += '<div class="impossible-footer-tip">仅供娱乐参考 · 不构成投资建议</div>';
     return html + '</div>';

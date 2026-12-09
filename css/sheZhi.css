@@ -9,7 +9,7 @@
    本文件最后加载，完整重声明浅色变量，避免其他文件的深色媒体查询覆盖 */
 [data-theme="light"] {
   --bg: #F2F2F7;
-  --card: #FFFFFF;
+  --card: rgba(255, 255, 255, 0.72); /* 2026-12-09：磨砂玻璃半透明 */
   --text: #000000;
   --sub-text: #6B6B70;
   --primary: #0065DB;
@@ -55,7 +55,7 @@
   display: flex;
   flex-direction: column;
   padding-bottom: calc(84px + var(--safe-bottom));
-  background: var(--bg);
+  background: var(--app-bg, var(--bg));
   color: var(--text);
   font-size: calc(17px * var(--settings-scale));
   transition: background-color var(--anim-normal) var(--ease-out),
@@ -69,6 +69,16 @@
   overflow-x: hidden;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+}
+
+/* 自定义背景图片：操作按钮行（上传 / 清除） */
+.ios-row--action {
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 4px 16px 12px;
+}
+.ios-row--action .ios-row-spacer {
+  flex: 1;
 }
 
 /* ========== 页面标题 ========== */

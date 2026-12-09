@@ -12,8 +12,6 @@ const Storage = {
     ZODIAC_BACKTEST: 'zodiacBacktest',
     GIONG_BACKTEST_RECORDS: 'giongBacktestRecords',
     MARK_HINT_SHOWN: 'markHintShown',
-    // 用户偏好（区域变动追踪卡片展开状态）
-    ZONE_CHANGE_EXPANDED: 'zoneChangeExpanded',
     // 当前主页临时筛选状态（新增：用于后台返回/页面刷新后恢复未保存的筛选）
     CURRENT_FILTER: 'currentFilter',
     // 2026-06-20 新增：方案分组相关存储
@@ -258,22 +256,6 @@ const Storage = {
 
   saveGiongBacktestRecords: (records) => {
     return Storage.set(Storage.KEYS.GIONG_BACKTEST_RECORDS, records);
-  },
-
-  /**
-   * 获取区域变动追踪卡片的展开状态
-   * @returns {boolean} 是否展开
-   */
-  getZoneChangeExpanded: () => {
-    return Storage.get(Storage.KEYS.ZONE_CHANGE_EXPANDED, false);
-  },
-
-  /**
-   * 保存区域变动追踪卡片的展开状态
-   * @param {boolean} expanded - 是否展开
-   */
-  saveZoneChangeExpanded: (expanded) => {
-    return Storage.set(Storage.KEYS.ZONE_CHANGE_EXPANDED, !!expanded);
   },
 
   // ============================================================

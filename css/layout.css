@@ -3,7 +3,7 @@
    =================================== */
 
 /* 固定顶部展示区 */
-.top-box{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:99;padding:calc(10px + var(--safe-top)) 16px 10px;overflow:hidden}
+.top-box{position:fixed;top:0;left:0;right:0;background:var(--app-bg, var(--bg));background-attachment:fixed;z-index:99;padding:calc(10px + var(--safe-top)) 16px 10px;overflow:hidden}
 .top-card{background:var(--card);border-radius:var(--radius-lg);padding:16px;box-shadow:var(--shadow);height:var(--top-card-height)}
 .top-title{font-size:13px;color:var(--sub-text);display:flex;justify-content:space-between;margin-bottom:8px}
 .top-nums{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:160px;overflow-y:auto;overflow-x:hidden;padding-right:4px}
@@ -64,7 +64,7 @@
   width:100vw;height:100vh;
   overflow:hidden;
   z-index:100;
-  background:var(--bg);
+  background:var(--app-bg, var(--bg));
 }
 #settingsPage .zodiac-tab-panel iframe{
   width:100%;height:100%;
@@ -305,7 +305,8 @@
 /* ========== 顶部固定栏优化 ========== */
 .top-box{
   position:fixed;top:0;left:0;right:0;
-  background:var(--bg);
+  background:var(--app-bg, var(--bg));
+  background-attachment:fixed;
   z-index:99;
   /* v2.0.9：顶部栏增强阴影 */
   box-shadow:0 1px 0 var(--border);
@@ -361,7 +362,7 @@
   display:flex;gap:8px;margin-bottom:16px;
   /* v2.0.9：标签栏背景 */
   background:var(--card);
-  padding:6px;
+  padding:8px;
   border-radius:var(--radius-md);
   box-shadow:var(--shadow-xs);
 }

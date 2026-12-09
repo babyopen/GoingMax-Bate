@@ -16,7 +16,12 @@
 :root {
   /* ====== 基础色板（与 global.css 保持一致，避免破坏） ====== */
   --bg: #F2F2F7;
-  --card: #FFFFFF;
+  /* ====== 应用底色（可被 [data-app-bg="..."] 覆盖为渐变色） ======
+     默认与 --bg 相同，保证未启用渐变时行为不变；
+     选用值均经过 WCAG AA 对比度核算，与现有 --text/--sub-text 兼容。 */
+  --app-bg: var(--bg);
+  /* 2026-12-09：磨砂玻璃风格——卡片背景改为半透明白色，配合 backdrop-filter 透出下层渐变 */
+  --card: rgba(255, 255, 255, 0.72);
   --text: #000000;
   /* v2.7.2 WCAG AA 修复：#8E8E93 在 12-13px 小字上仅 3.26:1，下调至 5.30:1 */
   --sub-text: #6B6B70;
@@ -201,6 +206,22 @@
   --nav-glass-saturate: 180%;
   --nav-glass-top-line: linear-gradient(to bottom, rgba(0,0,0,0.10) 0%, transparent 100%);
 
+  /* ====== Liquid Glass 液态玻璃材质（iOS 27 风格） ======
+     适用于弹窗、卡片浮层等需要"玻璃感"的场景
+     与导航栏毛玻璃的区别：更强 blur + 更高饱和度 + 内高光阴影
+     iOS 27 更新：降低底色不透明度 + 增强深色边缘 + 明亮高光 */
+  --lg-bg: rgba(255, 255, 255, 0.55);
+  --lg-blur: 24px;
+  --lg-saturate: 200%;
+  --lg-border: rgba(255, 255, 255, 0.30);
+  --lg-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.40);
+  --lg-inset-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+  --lg-outer-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+  --lg-specular: linear-gradient(180deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.05) 50%, transparent 100%);
+  --lg-row-bg: rgba(255, 255, 255, 0.10);
+  --lg-row-border: rgba(0, 0, 0, 0.06);
+  --lg-header-bg: rgba(255, 255, 255, 0.14);
+
   /* ====== 区域配色（peak/high/ovht/mid/active/low/wait） ====== */
   --zone-peak: #FF453A;
   --zone-peak-bg: rgba(255, 69, 58, 0.18);
@@ -247,7 +268,9 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #000000;
-    --card: #1C1C1E;
+    --app-bg: var(--bg);
+    /* 2026-12-09：磨砂玻璃风格——深色卡片改为半透明黑色 */
+    --card: rgba(28, 28, 30, 0.72);
     --text: #FFFFFF;
     /* v2.7.2：深色下 sub-text 实测 5.94:1，达标，保持原值 */
     --sub-text: #98989F;
@@ -312,6 +335,19 @@
     --nav-glass-saturate: 200%;
     --nav-glass-top-line: linear-gradient(to bottom, rgba(255,255,255,0.15) 0%, transparent 100%);
 
+    /* Liquid Glass 暗色模式 —— iOS 27：更强模糊 + 深色边缘 + 弱高光 */
+    --lg-bg: rgba(28, 28, 30, 0.55);
+    --lg-blur: 28px;
+    --lg-saturate: 200%;
+    --lg-border: rgba(255, 255, 255, 0.15);
+    --lg-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    --lg-inset-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.30);
+    --lg-outer-shadow: 0 16px 48px rgba(0, 0, 0, 0.60);
+    --lg-specular: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 50%, transparent 100%);
+    --lg-row-bg: rgba(255, 255, 255, 0.05);
+    --lg-row-border: rgba(255, 255, 255, 0.08);
+    --lg-header-bg: rgba(255, 255, 255, 0.08);
+
     /* 生肖卡深色渐变（更柔和） */
     --grad-gold: linear-gradient(145deg, #5C4500 0%, #3A2A00 100%);
     --grad-silver: linear-gradient(145deg, #4A4A4F 0%, #3A3A3F 100%);
@@ -323,7 +359,9 @@
 /* ========== 手动切换深色模式（即使系统偏好浅色，也支持手动开启） ========== */
 [data-theme="dark"] {
   --bg: #000000;
-  --card: #1C1C1E;
+  --app-bg: var(--bg);
+  /* 2026-12-09：磨砂玻璃风格——深色卡片改为半透明黑色 */
+  --card: rgba(28, 28, 30, 0.72);
   --text: #FFFFFF;
   --sub-text: #98989F;
   /* v2.7.2 WCAG AA：与深色自动检测保持一致 */
@@ -336,6 +374,19 @@
   --bg-secondary: #2C2C2E;
   --nav-glass-bg: rgba(28, 28, 30, 0.55);
   --nav-glass-border: rgba(255, 255, 255, 0.1);
+
+  /* Liquid Glass 手动暗色模式 —— iOS 27 */
+  --lg-bg: rgba(28, 28, 30, 0.55);
+  --lg-blur: 28px;
+  --lg-saturate: 200%;
+  --lg-border: rgba(255, 255, 255, 0.15);
+  --lg-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  --lg-inset-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.30);
+  --lg-outer-shadow: 0 16px 48px rgba(0, 0, 0, 0.60);
+  --lg-specular: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 50%, transparent 100%);
+  --lg-row-bg: rgba(255, 255, 255, 0.05);
+  --lg-row-border: rgba(255, 255, 255, 0.08);
+  --lg-header-bg: rgba(255, 255, 255, 0.08);
   --nav-item-text: rgba(255, 255, 255, 0.5);
   --nav-item-active-text: rgba(255, 255, 255, 0.95);
 
@@ -382,4 +433,65 @@
                       box-shadow var(--anim-normal) var(--ease-out),
                       transform var(--anim-normal) var(--ease-out),
                       opacity var(--anim-normal) var(--ease-out);
+}
+
+/* ========== 应用底色渐变方案（可选） ==========
+   通过 <html data-app-bg="..."> 切换；未设置时 --app-bg 退化为 --bg。
+   设计约束：
+   1. 所有渐变颜色保持低饱和，保证与 --text / --sub-text 的对比度 ≥ 4.5:1（WCAG AA）；
+   2. 使用 0% / 50% / 100% 三档色标平滑过渡，避免色阶断层；
+   3. 使用 fixed-attachment 无关的 linear-gradient(160deg, ...) 方案，
+      在任何屏幕尺寸下铺满整个视口，不依赖滚动容器。
+   浅色主题（默认值，覆盖在 :root 上） */
+:root[data-app-bg="cool"] {
+  --app-bg: linear-gradient(160deg, #EEF2F8 0%, #E4ECF5 50%, #DCE6F1 100%);
+}
+:root[data-app-bg="warm"] {
+  --app-bg: linear-gradient(160deg, #FAF3EA 0%, #F6ECDF 50%, #F2E4D4 100%);
+}
+:root[data-app-bg="morandi"] {
+  --app-bg: linear-gradient(160deg, #EFECEA 0%, #E8E4E1 50%, #DFD9D4 100%);
+}
+:root[data-app-bg="sakura"] {
+  --app-bg: linear-gradient(160deg, #FAF0F2 0%, #F5E5EA 50%, #F0DCE2 100%);
+}
+:root[data-app-bg="ocean"] {
+  --app-bg: linear-gradient(160deg, #E6F0F4 0%, #DCE8EF 50%, #D2E0EA 100%);
+}
+
+/* 深色主题下的渐变方案（更深、更暗，与 --text: #FFFFFF 对比度 ≥ 7:1）
+   仅在深色模式命中时生效：
+   - 手动 [data-theme="dark"]
+   - 系统深色且未强制浅色 [data-theme="light"] */
+:root[data-theme="dark"][data-app-bg="cool"] {
+  --app-bg: linear-gradient(160deg, #1A2230 0%, #151C28 50%, #10161F 100%);
+}
+:root[data-theme="dark"][data-app-bg="warm"] {
+  --app-bg: linear-gradient(160deg, #2A2118 0%, #231B14 50%, #1C1610 100%);
+}
+:root[data-theme="dark"][data-app-bg="morandi"] {
+  --app-bg: linear-gradient(160deg, #242120 0%, #1E1B1A 50%, #181615 100%);
+}
+:root[data-theme="dark"][data-app-bg="sakura"] {
+  --app-bg: linear-gradient(160deg, #2A1F24 0%, #23191D 50%, #1C1418 100%);
+}
+:root[data-theme="dark"][data-app-bg="ocean"] {
+  --app-bg: linear-gradient(160deg, #16222A 0%, #111B22 50%, #0C141A 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-app-bg="cool"] {
+    --app-bg: linear-gradient(160deg, #1A2230 0%, #151C28 50%, #10161F 100%);
+  }
+  :root:not([data-theme="light"])[data-app-bg="warm"] {
+    --app-bg: linear-gradient(160deg, #2A2118 0%, #231B14 50%, #1C1610 100%);
+  }
+  :root:not([data-theme="light"])[data-app-bg="morandi"] {
+    --app-bg: linear-gradient(160deg, #242120 0%, #1E1B1A 50%, #181615 100%);
+  }
+  :root:not([data-theme="light"])[data-app-bg="sakura"] {
+    --app-bg: linear-gradient(160deg, #2A1F24 0%, #23191D 50%, #1C1418 100%);
+  }
+  :root:not([data-theme="light"])[data-app-bg="ocean"] {
+    --app-bg: linear-gradient(160deg, #16222A 0%, #111B22 50%, #0C141A 100%);
+  }
 }

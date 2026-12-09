@@ -132,12 +132,12 @@ const GIONGBETA_INPUT_MODAL = {
           border-color: #3A3A3C !important;
           color: #FFFFFF !important;
         }
-        #giongbeta-modal-cancel:hover {
-          background: #3A3A3C !important;
-        }
       }
     `;
-    document.head.appendChild(darkStyle);
+    // 仅在节点缺失时追加，避免重复 show/init 时向 head 重复插入 style
+    if (!document.getElementById(darkStyle.id)) {
+      document.head.appendChild(darkStyle);
+    }
   },
 
   show: (title, placeholder = '', defaultValue = '', callback) => {

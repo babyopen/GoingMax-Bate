@@ -159,9 +159,10 @@ const ViewFilterGroup = {
     tab.addEventListener('touchend', cancel);
     tab.addEventListener('touchmove', cancel);
     tab.addEventListener('touchcancel', cancel);
+    // 桌面端长按支持：mousedown/mouseup 不在项目禁用名单（见 event.js 注）；
+    // mouseleave 已按宪法红线移除，鼠标移出后由 mouseup 兜底清理 timer
     tab.addEventListener('mousedown', start);
     tab.addEventListener('mouseup', cancel);
-    tab.addEventListener('mouseleave', cancel);
     ViewFilterGroup._bindSuppressClickAfterLongPress(tab, () => state.triggered);
   },
 

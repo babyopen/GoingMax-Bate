@@ -193,10 +193,10 @@ const ViewCommon = {
    * 共用：ViewZodiacPredict.initPredSwiper / ViewZodiacGiong.initFreqSwiper
    * 2026-06-09 从 view-zodiac-predict.js 提取
    * 2026-06-22 重构：拆分纯触屏版 + 鼠标兼容版，移除红线 12（鼠标事件）
+   * 2026-12-09 清理：删除未被调用的鼠标兼容版（_createLegacySwiper 等整套死代码）
    *
-   * 行为差异：
-   *   - 默认 initSwiper：仅响应 touchstart/touchmove/touchend/touchcancel（移动端）
-   *   - PC 调试需要鼠标拖拽时手动调用 initLegacySwiper（兼容 PC 浏览器测试场景）
+   * 行为：
+   *   - 仅响应 touchstart/touchmove/touchend/touchcancel（移动端）
    *
    * config 字段：
    *   - wrapperId: 容器 ID
@@ -229,28 +229,6 @@ const ViewCommon = {
     const end = ViewCommon._touchSwiperEnd.bind(null, state);
     ViewCommon._bindTouchSwiper(w, start, moveHandler, end);
     w._cleanupSwiper = ViewCommon._cleanupTouchSwiper.bind(null, state, start, moveHandler, end);
-    ViewCommon._setupSwiper(state, slide);
-  },
-
-  /**
-   * 兼容鼠标 swiper（PC 调试用，v2.0.8 保留为可选）
-   * ⚠️ 包含鼠标事件，仅用于 PC 浏览器调试；移动端正式环境请用 _createSwiper / _createTouchSwiper
-   * 默认不调用此函数
-   */
-  _createLegacySwiper: function(config) {
-    const w = document.getElementById(config.wrapperId);
-    if (!w) return;
-    if (w.dataset.swiperInit) return;
-    w.dataset.swiperInit = '1';
-    const cards = w.querySelectorAll(config.cardSelector);
-    if (!cards || !cards.length) return;
-    const state = ViewCommon._createSwiperState(w, config, cards.length);
-    const slide = ViewCommon._slideSwiper.bind(null, state);
-    const start = ViewCommon._legacySwiperStart.bind(null, state);
-    const moveHandler = ViewCommon._legacySwiperMove.bind(null, state);
-    const end = ViewCommon._legacySwiperEnd.bind(null, state);
-    ViewCommon._bindLegacySwiper(w, start, moveHandler, end);
-    w._cleanupSwiper = ViewCommon._cleanupLegacySwiper.bind(null, state, start, moveHandler, end);
     ViewCommon._setupSwiper(state, slide);
   },
 
@@ -354,80 +332,11 @@ const ViewCommon = {
     ViewCommon._slideSwiper(state, state.idx, true);
   },
 
-  _getLegacyStartPoint: function(e) {
-    if (e.type === 'mousedown') return { x: e.clientX, y: 0 };
-    const touch = e.touches && e.touches[0];
-    return touch ? { x: touch.clientX, y: touch.clientY } : null;
-  },
-
-  _getLegacyMovePoint: function(state, e) {
-    if (e.type === 'mousemove') return { x: e.clientX, y: state.lastY };
-    const touch = e.touches && e.touches[0];
-    return touch ? { x: touch.clientX, y: touch.clientY } : null;
-  },
-
-  _legacySwiperStart: function(state, e) {
-    const point = ViewCommon._getLegacyStartPoint(e);
-    if (!point || !state.w.offsetWidth) return;
-    state.dragging = true;
-    state.w.style.transition = 'none';
-    if (state.animTimer) clearTimeout(state.animTimer);
-    state.sx = point.x;
-    state.cx = state.sx;
-    state.lastX = state.sx;
-    state.lastY = point.y;
-    state.lastT = Date.now();
-  },
-
-  _legacySwiperMove: function(state, e) {
-    if (!state.dragging) return;
-    const point = ViewCommon._getLegacyMovePoint(state, e);
-    if (!point) return;
-    const dx = Math.abs(point.x - state.lastX);
-    const dy = Math.abs(point.y - state.lastY);
-    if (e.type === 'touchmove' && e.cancelable !== false && dx > 2 && dx > dy) {
-      e.preventDefault();
-    }
-    state.cx = point.x;
-    state.lastX = point.x;
-    state.lastY = point.y;
-    state.lastT = Date.now();
-    const d = state.sx - state.cx;
-    const ww = state.w.offsetWidth;
-    if (!ww) return;
-    const offsetPercent = -(state.idx * 100) - (d / ww * 100);
-    state.w.style.transform = 'translate3d(' + offsetPercent + '%, 0, 0)';
-  },
-
-  _legacySwiperEnd: function(state, e) {
-    if (!state.dragging) return;
-    state.dragging = false;
-    if (e.type === 'touchend' && e.changedTouches && e.changedTouches.length) {
-      state.cx = e.changedTouches[0].clientX;
-    }
-    const d = state.sx - state.cx;
-    const ad = Math.abs(d);
-    const elapsed = Math.max(Date.now() - state.lastT, 16);
-    const vel = ad / elapsed;
-    const ww = state.w.offsetWidth;
-    if (!ww) { ViewCommon._slideSwiper(state, state.idx, true); return; }
-    state.idx = ViewCommon._getSwipedIndex(state, d, ad, vel, ww / state.total);
-    ViewCommon._slideSwiper(state, state.idx, true);
-  },
-
   _bindTouchSwiper: function(w, start, moveHandler, end) {
     w.addEventListener('touchstart', start, { passive: true });
     w.addEventListener('touchmove', moveHandler, { passive: false });
     w.addEventListener('touchend', end, { passive: true });
     w.addEventListener('touchcancel', end, { passive: true });
-  },
-
-  _bindLegacySwiper: function(w, start, moveHandler, end) {
-    ViewCommon._bindTouchSwiper(w, start, moveHandler, end);
-    w.addEventListener('mousedown', start);
-    w.addEventListener('mousemove', moveHandler);
-    w.addEventListener('mouseup', end);
-    w.addEventListener('mouseleave', end);
   },
 
   _cleanupTouchSwiper: function(state, start, moveHandler, end) {
@@ -437,14 +346,6 @@ const ViewCommon = {
     state.w.removeEventListener('touchcancel', end);
     if (state.animTimer) clearTimeout(state.animTimer);
     delete state.w.dataset.swiperInit;
-  },
-
-  _cleanupLegacySwiper: function(state, start, moveHandler, end) {
-    ViewCommon._cleanupTouchSwiper(state, start, moveHandler, end);
-    state.w.removeEventListener('mousedown', start);
-    state.w.removeEventListener('mousemove', moveHandler);
-    state.w.removeEventListener('mouseup', end);
-    state.w.removeEventListener('mouseleave', end);
   },
 
   _setSwiperUpdateRef: function(updateRef, slide) {
