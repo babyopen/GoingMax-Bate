@@ -236,6 +236,7 @@ const ViewCommonGiong = {
    * @param {string} config.title           - 弹窗标题（含 emoji）
    * @param {string} config.closeBtnId      - 关闭按钮 ID
    * @param {string} config.highlightColor  - 主色调
+   * @param {string} [config.highlightTextColor] - 主色调文字色（CSS 变量）
    * @param {string} config.predictedKey    - 明细中预测值的字段名
    *   - 大小：'predictedSize'
    *   - 单双：'predictedType'
@@ -253,6 +254,7 @@ const ViewCommonGiong = {
       title: config.title,
       closeBtnId: config.closeBtnId,
       highlightColor: config.highlightColor,
+      highlightTextColor: config.highlightTextColor,
       backtestData: backtestData,
       labels: { predicted: '预测', actual: '实际' },
       formatValue: function(item) {

@@ -99,6 +99,7 @@ const ViewZodiacGiongOddEven = {
       title: '📊 单双回测追踪',
       closeBtnId: 'closeOddEvenBacktestBtn',
       highlightColor: '#BF5AF2',
+      highlightTextColor: 'var(--fg-purple)',
       backtestData: backtestData,
       labels: { predicted: '预测', actual: '实际' },
       formatValue: function(item) {

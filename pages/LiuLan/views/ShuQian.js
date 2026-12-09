@@ -84,7 +84,7 @@ const ViewBookmark = {
    * @returns {string}
    */
   _buildInputModalBodyHtml: function() {
-    let html = '<div style="background:var(--card,#fff);border-radius:14px;padding:20px;width:90%;max-width:360px;box-shadow:0 10px 40px rgba(0,0,0,0.3);">';
+    let html = '<div style="background:var(--modal-bg,var(--card));border-radius:14px;padding:20px;width:90%;max-width:360px;box-shadow:0 10px 40px rgba(0,0,0,0.3);">';
     html += '<div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:16px;text-align:center;">添加网址书签</div>';
 
     html += '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">书签名</div>';
@@ -99,7 +99,7 @@ const ViewBookmark = {
     html += '<button data-action="bookmarkInputCancel" ' +
       'style="flex:1;padding:11px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text-secondary);font-size:14px;cursor:pointer;">取消</button>';
     html += '<button data-action="bookmarkInputConfirm" ' +
-      'style="flex:1;padding:11px;border:none;border-radius:8px;background:#007AFF;color:#fff;font-size:14px;font-weight:600;cursor:pointer;">保存并打开</button>';
+      'style="flex:1;padding:11px;border:none;border-radius:8px;background:var(--primary-bg);color:#fff;font-size:14px;font-weight:600;cursor:pointer;">保存并打开</button>';
     html += '</div>';
 
     html += '</div>';
@@ -113,19 +113,19 @@ const ViewBookmark = {
    * @returns {string}
    */
   _buildLongPressMenuBodyHtml: function(safeTitle, items) {
-    let html = '<div style="background:var(--card,#fff);width:100%;max-width:420px;border-radius:14px 14px 0 0;padding:6px 0 18px;">';
+    let html = '<div style="background:var(--modal-bg,var(--card));width:100%;max-width:420px;border-radius:14px 14px 0 0;padding:6px 0 18px;">';
     html += '<div style="padding:14px 16px;font-size:13px;color:var(--text-secondary);border-bottom:1px solid var(--border);">';
     html += '已选择：<span style="color:var(--text);font-weight:600;">' + safeTitle + '</span>';
     html += '</div>';
     items.forEach(function(item) {
-      const color = item.danger ? '#FF3B30' : 'var(--text)';
+      const color = item.danger ? 'var(--fg-ios-red)' : 'var(--text)';
       html += '<div data-action="' + ViewBookmark._escape(item.action) + '" ' +
         (item.payload ? 'data-payload=\'' + ViewBookmark._escape(String(item.payload)) + '\'' : '') +
         ' style="padding:14px 16px;font-size:15px;color:' + color + ';cursor:pointer;border-bottom:1px solid var(--border);">' +
         ViewBookmark._escape(item.label) +
       '</div>';
     });
-    html += '<div data-action="closeLongPressMenu" style="padding:14px 16px;font-size:15px;color:#FF3B30;text-align:center;cursor:pointer;margin-top:6px;">取消</div>';
+    html += '<div data-action="closeLongPressMenu" style="padding:14px 16px;font-size:15px;color:var(--fg-ios-red);text-align:center;cursor:pointer;margin-top:6px;">取消</div>';
     html += '</div>';
     return html;
   },

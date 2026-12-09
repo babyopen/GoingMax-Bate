@@ -110,7 +110,7 @@ const ViewAnalysisZodiac = {
   },
 
   _buildFinalBacktestHeaderHtml: function(backtestData) {
-    let html = '<div style="background:var(--card);border-radius:14px;width:100%;max-width:420px;max-height:86vh;overflow-y:auto;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,0.3);transform:scale(0.95);animation:scaleIn 0.25s ease forwards;">';
+    let html = '<div style="background:var(--modal-bg,var(--card));border-radius:14px;width:100%;max-width:420px;max-height:86vh;overflow-y:auto;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,0.3);transform:scale(0.95);animation:scaleIn 0.25s ease forwards;">';
     html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(128,128,128,0.18);">';
     html += '<h3 style="font-size:16px;font-weight:700;color:var(--text);margin:0;">📜 精选特码回测记录</h3>';
     html += '<button id="closeFinalBacktestBtn" style="background:none;border:none;font-size:24px;color:var(--sub-text);cursor:pointer;padding:4px 8px;line-height:1;">&times;</button>';
@@ -122,11 +122,11 @@ const ViewAnalysisZodiac = {
     html += '</div>';
     html += '<div style="background:rgba(48,209,88,0.12);padding:10px;border-radius:10px;text-align:center;">';
     html += '<div style="font-size:11px;color:var(--sub-text);margin-bottom:4px;">号码命中</div>';
-    html += '<div style="font-size:18px;font-weight:700;color:#30D158;">' + backtestData.totalHits + '</div>';
+    html += '<div style="font-size:18px;font-weight:700;color:var(--fg-green);">' + backtestData.totalHits + '</div>';
     html += '</div>';
     html += '<div style="background:rgba(10,132,255,0.12);padding:10px;border-radius:10px;text-align:center;">';
     html += '<div style="font-size:11px;color:var(--sub-text);margin-bottom:4px;">命中率</div>';
-    html += '<div style="font-size:18px;font-weight:700;color:#0A84FF;">' + backtestData.totalHitRate + '%</div>';
+    html += '<div style="font-size:18px;font-weight:700;color:var(--fg-ios-blue);">' + backtestData.totalHitRate + '%</div>';
     html += '</div>';
     html += '</div>';
     return html;
@@ -135,9 +135,9 @@ const ViewAnalysisZodiac = {
   _buildFinalStreakHtml: function(currentStreak) {
     let html = '';
     if (currentStreak > 0) {
-      html += '<div style="background:linear-gradient(135deg, rgba(255,159,10,0.15), rgba(255,159,10,0.06));border-left:3px solid #FF9F0A;padding:8px 12px;border-radius:8px;margin-bottom:12px;">';
+      html += '<div style="background:linear-gradient(135deg, rgba(255,159,10,0.15), rgba(255,159,10,0.06));border-left:3px solid var(--fg-orange);padding:8px 12px;border-radius:8px;margin-bottom:12px;">';
       html += '<div style="font-size:12px;color:var(--sub-text);">当前号码连中</div>';
-      html += '<div style="font-size:18px;font-weight:700;color:#FF9F0A;">' + currentStreak + ' 期 🔥</div>';
+      html += '<div style="font-size:18px;font-weight:700;color:var(--fg-orange);">' + currentStreak + ' 期 🔥</div>';
       html += '</div>';
     }
     return html;
@@ -149,20 +149,20 @@ const ViewAnalysisZodiac = {
     const predictNumsArr = pureNums.split(' ').filter(Boolean);
     const nextExpLabel = ViewAnalysisZodiac._getNextExpectLabel(nextExpect, details);
     const predictNumsHtml = predictNumsArr.map(function(n) {
-      return '<span style="color:#0A84FF;">' + Utils.formatNum(Number(n)) + '</span>';
+      return '<span style="color:var(--fg-ios-blue);">' + Utils.formatNum(Number(n)) + '</span>';
     }).join(' ');
     let html = '<div style="background:linear-gradient(135deg, rgba(10,132,255,0.10), rgba(10,132,255,0.04));border:1px solid rgba(10,132,255,0.25);border-radius:10px;padding:10px 12px;margin-bottom:12px;">';
     html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">';
-    html += '<div style="font-size:13px;font-weight:700;color:#0A84FF;">🔮 下期预测 · ' + nextExpLabel + '期</div>';
-    html += '<button data-action="copyPredictNums" data-predict-nums="' + pureNums.replace(/"/g, '&quot;') + '" style="background:rgba(10,132,255,0.15);border:none;color:#0A84FF;font-size:10px;padding:2px 8px;border-radius:4px;cursor:pointer;white-space:nowrap;">📋 复制</button>';
+    html += '<div style="font-size:13px;font-weight:700;color:var(--fg-ios-blue);">🔮 下期预测 · ' + nextExpLabel + '期</div>';
+    html += '<button data-action="copyPredictNums" data-predict-nums="' + pureNums.replace(/"/g, '&quot;') + '" style="background:rgba(10,132,255,0.15);border:none;color:var(--fg-ios-blue);font-size:10px;padding:2px 8px;border-radius:4px;cursor:pointer;white-space:nowrap;">📋 复制</button>';
     html += '</div>';
     html += '<div style="font-size:13px;line-height:1.7;">';
-    html += '<span style="color:#1a1a1a;">【</span>';
+    html += '<span style="color:var(--text);">【</span>';
     html += '<span style="letter-spacing:1px;">' + predictNumsHtml + '</span>';
-    html += '<span style="color:#1a1a1a;">】</span>';
-    html += '<span style="color:#1a1a1a;margin-left:6px;">开:</span>';
-    html += '<span style="color:#1a1a1a;font-weight:700;">—</span>';
-    html += '<span style="color:#fff;background:#0A84FF;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;margin-left:6px;">待开奖</span>';
+    html += '<span style="color:var(--text);">】</span>';
+    html += '<span style="color:var(--text);margin-left:6px;">开:</span>';
+    html += '<span style="color:var(--text);font-weight:700;">—</span>';
+    html += '<span style="color:#fff;background:var(--primary-bg);padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;margin-left:6px;">待开奖</span>';
     html += '</div></div>';
     return html;
   },
@@ -176,8 +176,8 @@ const ViewAnalysisZodiac = {
   },
 
   _buildFinalBacktestDetailsHtml: function(backtestData) {
-    let html = '<div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden;margin-bottom:12px;">';
-    html += '<div style="background:linear-gradient(180deg, #f7f7f7, #ececec);padding:8px 10px;font-size:12px;font-weight:700;color:#333;border-bottom:1px solid #e0e0e0;">';
+    let html = '<div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:12px;">';
+    html += '<div style="background:var(--card);padding:8px 10px;font-size:12px;font-weight:700;color:var(--text);border-bottom:1px solid var(--border);">';
     html += '📋 近期 ' + backtestData.recentTests + ' 期回测明细（红字=算法25推荐，灰字=随机补足5个，蓝字=命中）';
     html += '</div>';
     html += '<div style="max-height:46vh;overflow-y:auto;padding:2px 0;">';
@@ -189,17 +189,17 @@ const ViewAnalysisZodiac = {
   },
 
   _buildFinalBacktestDetailItem: function(item) {
-    const hitTag = item.isHit ? '<span style="color:#fff;background:#30D158;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;margin-left:4px;">准</span>'
-                              : '<span style="color:#fff;background:#FF3B30;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;margin-left:4px;">错</span>';
+    const hitTag = item.isHit ? '<span style="color:#fff;background:var(--green-btn-bg);padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;margin-left:4px;">准</span>'
+                              : '<span style="color:#fff;background:var(--danger);padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;margin-left:4px;">错</span>';
     const actualNumStr = Utils.formatNum(item.actualNumber || 0);
     const numsHtml = ViewAnalysisZodiac._buildFinalRecommendedNumsHtml(item);
-    let html = '<div style="display:flex;align-items:center;flex-wrap:wrap;padding:7px 10px;border-bottom:1px solid #f0f0f0;font-size:13px;line-height:1.6;">';
-    html += '<span style="font-weight:700;color:#1a1a1a;min-width:60px;">' + item.expect + '期</span>';
-    html += '<span style="color:#1a1a1a;margin:0 2px;">【</span>';
+    let html = '<div style="display:flex;align-items:center;flex-wrap:wrap;padding:7px 10px;border-bottom:1px solid var(--border);font-size:13px;line-height:1.6;">';
+    html += '<span style="font-weight:700;color:var(--text);min-width:60px;">' + item.expect + '期</span>';
+    html += '<span style="color:var(--text);margin:0 2px;">【</span>';
     html += '<span style="letter-spacing:1px;">' + numsHtml + '</span>';
-    html += '<span style="color:#1a1a1a;margin:0 2px;">】</span>';
-    html += '<span style="color:#1a1a1a;">开:</span>';
-    html += '<span style="color:#1e6dff;font-weight:700;">' + actualNumStr + '</span>';
+    html += '<span style="color:var(--text);margin:0 2px;">】</span>';
+    html += '<span style="color:var(--text);">开:</span>';
+    html += '<span style="color:var(--fg-ios-blue);font-weight:700;">' + actualNumStr + '</span>';
     html += hitTag;
     html += '</div>';
     return html;
@@ -211,12 +211,12 @@ const ViewAnalysisZodiac = {
       const isRandom = typeof item2 === 'object' && item2.isRandom === true;
       const ns = Utils.formatNum(n);
       if (n === item.actualNumber) {
-        return '<span style="color:#1e6dff;font-weight:700;">' + ns + '</span>';
+        return '<span style="color:var(--fg-ios-blue);font-weight:700;">' + ns + '</span>';
       }
       if (isRandom) {
-        return '<span style="color:#9aa0a6;">' + ns + '</span>';
+        return '<span style="color:var(--sub-text);">' + ns + '</span>';
       }
-      return '<span style="color:#e02020;">' + ns + '</span>';
+      return '<span style="color:var(--fg-red);">' + ns + '</span>';
     }).join(' ');
   },
 
@@ -224,7 +224,7 @@ const ViewAnalysisZodiac = {
     let html = '<div style="background:var(--bg-secondary);padding:10px 12px;border-radius:8px;font-size:11px;color:var(--sub-text);line-height:1.6;">';
     html += '• 算法：每期用其前 12 期窗口跑 5 维加权打分（头/尾/色/五行 + 跟随生肖）<br>';
     html += '• 展示 25 个算法推荐号 + 5 个从 1-49 随机补足号，共 30 个 vs 实际特码判定<br>';
-    html += '• 最近 ' + backtestData.recentTests + ' 期命中 <strong style="color:#30D158;">' + backtestData.recentHits + '</strong> 次 (' + backtestData.recentHitRate + '%)<br>';
+    html += '• 最近 ' + backtestData.recentTests + ' 期命中 <strong style="color:var(--fg-green);">' + backtestData.recentHits + '</strong> 次 (' + backtestData.recentHitRate + '%)<br>';
     html += '• 数据仅供参考，不构成投资建议';
     html += '</div></div>';
     return html;

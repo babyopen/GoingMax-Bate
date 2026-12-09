@@ -13,65 +13,78 @@ const GIONGBETA_INPUT_MODAL = {
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(0, 0, 0, 0.5);
+      background: rgba(0, 0, 0, 0.45);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 1000;
       opacity: 0;
       visibility: hidden;
-      transition: all 0.3s ease;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
     `;
     GIONGBETA_INPUT_MODAL._modal.innerHTML = `
-      <div style="
-        background: #fff;
-        border-radius: 12px;
-        padding: 24px;
+      <div id="giongbeta-modal-panel" style="
+        background: var(--modal-bg, var(--card));
+        border-radius: 20px;
+        padding: 24px 20px;
         width: 85%;
-        max-width: 320px;
-        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-        transform: scale(0.9);
-        transition: transform 0.3s ease;
+        max-width: 340px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+        -webkit-backdrop-filter: blur(20px) saturate(1.6);
+        backdrop-filter: blur(20px) saturate(1.6);
+        border: 0.5px solid var(--border);
+        transform: scale(0.95) translateY(10px);
+        transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
       ">
         <div id="giongbeta-modal-title" style="
           font-size: 16px;
           font-weight: 600;
-          color: #1a1a1a;
+          color: var(--text);
           margin-bottom: 16px;
           text-align: center;
+          letter-spacing: -0.01em;
         "></div>
         <input id="giongbeta-modal-input" type="text" style="
           width: 100%;
-          padding: 12px 16px;
-          border: 1px solid #e0e0e0;
-          border-radius: 8px;
+          padding: 12px 14px;
+          border: 1px solid var(--border);
+          border-radius: 12px;
           font-size: 14px;
+          background: var(--bg);
+          color: var(--text);
           box-sizing: border-box;
           outline: none;
-          transition: border-color 0.2s;
+          transition: border-color 0.2s ease, background 0.2s ease;
+          font-family: inherit;
         " placeholder="输入要排除的号码，空格/逗号/顿号/引号/竖线/点/横线分隔">
-        <div style="display: flex; gap: 12px; margin-top: 20px;">
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
           <button id="giongbeta-modal-cancel" style="
             flex: 1;
             padding: 12px;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-            background: #fff;
-            color: #666;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: transparent;
+            color: var(--sub-text);
             font-size: 14px;
+            font-weight: 500;
             cursor: pointer;
-            transition: background 0.2s;
+            transition: opacity 0.15s ease;
+            -webkit-tap-highlight-color: transparent;
           ">取消</button>
           <button id="giongbeta-modal-confirm" style="
             flex: 1;
             padding: 12px;
             border: none;
-            border-radius: 8px;
-            background: #007bff;
+            border-radius: 12px;
+            background: var(--primary-bg);
             color: #fff;
             font-size: 14px;
+            font-weight: 600;
             cursor: pointer;
-            transition: background 0.2s;
+            transition: opacity 0.15s ease;
+            -webkit-tap-highlight-color: transparent;
           ">确定</button>
         </div>
       </div>
@@ -80,7 +93,7 @@ const GIONGBETA_INPUT_MODAL = {
 
     GIONGBETA_INPUT_MODAL._title = document.getElementById('giongbeta-modal-title');
     GIONGBETA_INPUT_MODAL._input = document.getElementById('giongbeta-modal-input');
-    
+
     document.getElementById('giongbeta-modal-cancel').addEventListener('click', () => {
       GIONGBETA_INPUT_MODAL.hide();
       if(GIONGBETA_INPUT_MODAL._callback) {
@@ -108,52 +121,36 @@ const GIONGBETA_INPUT_MODAL = {
       }
     });
 
-    const darkStyle = document.createElement('style');
-    darkStyle.id = 'giongbeta-modal-dark-style';
-    darkStyle.textContent = `
-      @media (prefers-color-scheme: dark) {
-        #giongbeta-input-modal > div {
-          background: #1C1C1E !important;
-          box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5) !important;
-        }
-        #giongbeta-modal-title {
-          color: #FFFFFF !important;
-        }
-        #giongbeta-modal-input {
-          background: #2C2C2E !important;
-          border-color: #3A3A3C !important;
-          color: #FFFFFF !important;
-        }
-        #giongbeta-modal-input::placeholder {
-          color: #98989F !important;
-        }
-        #giongbeta-modal-cancel {
-          background: #2C2C2E !important;
-          border-color: #3A3A3C !important;
-          color: #FFFFFF !important;
-        }
-      }
-    `;
-    // 仅在节点缺失时追加，避免重复 show/init 时向 head 重复插入 style
-    if (!document.getElementById(darkStyle.id)) {
-      document.head.appendChild(darkStyle);
-    }
+    // 输入框与按钮的按下反馈
+    GIONGBETA_INPUT_MODAL._input.addEventListener('focus', () => {
+      GIONGBETA_INPUT_MODAL._input.style.borderColor = 'var(--fg-ios-blue)';
+    });
+    GIONGBETA_INPUT_MODAL._input.addEventListener('blur', () => {
+      GIONGBETA_INPUT_MODAL._input.style.borderColor = 'var(--border)';
+    });
+
+    const cancelBtn = document.getElementById('giongbeta-modal-cancel');
+    const confirmBtn = document.getElementById('giongbeta-modal-confirm');
+    cancelBtn.addEventListener('touchstart', () => { cancelBtn.style.opacity = '0.6'; });
+    cancelBtn.addEventListener('touchend', () => { cancelBtn.style.opacity = '1'; });
+    confirmBtn.addEventListener('touchstart', () => { confirmBtn.style.opacity = '0.85'; });
+    confirmBtn.addEventListener('touchend', () => { confirmBtn.style.opacity = '1'; });
   },
 
   show: (title, placeholder = '', defaultValue = '', callback) => {
     if(!GIONGBETA_INPUT_MODAL._modal) {
       GIONGBETA_INPUT_MODAL.init();
     }
-    
+
     GIONGBETA_INPUT_MODAL._title.innerText = title;
     GIONGBETA_INPUT_MODAL._input.placeholder = placeholder;
     GIONGBETA_INPUT_MODAL._input.value = defaultValue;
     GIONGBETA_INPUT_MODAL._callback = callback;
-    
+
     GIONGBETA_INPUT_MODAL._modal.style.opacity = '1';
     GIONGBETA_INPUT_MODAL._modal.style.visibility = 'visible';
-    GIONGBETA_INPUT_MODAL._modal.querySelector('div').style.transform = 'scale(1)';
-    
+    GIONGBETA_INPUT_MODAL._modal.querySelector('#giongbeta-modal-panel').style.transform = 'scale(1) translateY(0)';
+
     setTimeout(() => {
       GIONGBETA_INPUT_MODAL._input.focus();
     }, 100);
@@ -161,10 +158,10 @@ const GIONGBETA_INPUT_MODAL = {
 
   hide: () => {
     if(!GIONGBETA_INPUT_MODAL._modal) return;
-    
+
     GIONGBETA_INPUT_MODAL._modal.style.opacity = '0';
     GIONGBETA_INPUT_MODAL._modal.style.visibility = 'hidden';
-    GIONGBETA_INPUT_MODAL._modal.querySelector('div').style.transform = 'scale(0.9)';
+    GIONGBETA_INPUT_MODAL._modal.querySelector('#giongbeta-modal-panel').style.transform = 'scale(0.95) translateY(10px)';
     GIONGBETA_INPUT_MODAL._input.value = '';
   }
 };

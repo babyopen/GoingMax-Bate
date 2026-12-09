@@ -195,6 +195,7 @@ const ViewZodiacGiong = {
       title: modalTitle,
       closeBtnId: 'closeLatestFollowBacktestBtn',
       highlightColor: '#AF52DE',
+      highlightTextColor: 'var(--fg-purple)',
       backtestData: backtestData,
       labels: { predicted: '预测', actual: '实际' },
       formatValue: function(item) {
@@ -300,7 +301,7 @@ const ViewZodiacGiong = {
       modalId: 'tailBacktestModal',
       title: modalTitle,
       closeBtnId: 'closeTailBacktestBtn',
-      highlightColor: '#9333EA',
+      highlightColor: '#9333EA', highlightTextColor: 'var(--fg-purple)',
       backtestData: backtestData,
       labels: { predicted: '预测', actual: '实际' },
       // 2026-08-18：弹出窗口显示 Top 6 推荐（与卡片底部 Top 6 列表对齐）

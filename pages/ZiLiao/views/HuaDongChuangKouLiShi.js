@@ -114,8 +114,8 @@ const ViewSlidingWindowHistory = {
     const container = document.getElementById('mainBacktestStats');
     if (!container) return;
 
-    const hitRateStyle = stats.hitRate >= 80 ? 'color:#30D158;' : (stats.hitRate >= 50 ? 'color:#FF9F0A;' : 'color:#FF453A;');
-    const top3Style = stats.top3Rate >= 50 ? 'color:#30D158;' : (stats.top3Rate >= 30 ? 'color:#FF9F0A;' : 'color:var(--sub-text);');
+    const hitRateStyle = stats.hitRate >= 80 ? 'color:var(--fg-green);' : (stats.hitRate >= 50 ? 'color:var(--fg-orange);' : 'color:var(--fg-red);');
+    const top3Style = stats.top3Rate >= 50 ? 'color:var(--fg-green);' : (stats.top3Rate >= 30 ? 'color:var(--fg-orange);' : 'color:var(--sub-text);');
     let html = '<div class="sw-stats-grid">';
     html += this._renderBacktestStatItem('回测命中率', stats.hitRate.toFixed(1) + '%', '命中' + stats.hit + ' / 回测' + stats.total, hitRateStyle);
     html += this._renderBacktestStatItem('前三命中率', stats.top3Rate.toFixed(1) + '%', '第1/2/3名命中合计', top3Style);

@@ -93,13 +93,13 @@ const ImpossibleBacktrackModal = {
     const total = stats && stats.total != null ? stats.total : rows.length;
     const fullHit = stats && stats.fullHit != null ? stats.fullHit : 0;
     const acc = stats && stats.acc != null ? stats.acc : 0;
-    let accColor = '#DC2626';
-    if (acc >= 70) accColor = '#16a34a';
-    else if (acc >= 50) accColor = '#f59e0b';
+    let accColor = 'var(--fg-red)';
+    if (acc >= 70) accColor = 'var(--fg-green)';
+    else if (acc >= 50) accColor = 'var(--fg-orange)';
 
     modal.querySelector('.impossible-bm-stats').innerHTML =
       '共 <b>' + total + '</b> 期 · ' +
-      '5维全准 <b style="color:#16a34a;">' + fullHit + '</b> 期 · ' +
+      '5维全准 <b style="color:var(--fg-green);">' + fullHit + '</b> 期 · ' +
       '命中率 <b style="color:' + accColor + ';">' + acc + '%</b>';
 
     // 渲染表格

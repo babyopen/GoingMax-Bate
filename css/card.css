@@ -75,11 +75,11 @@
 }
 .zodiac-preview-tag.locked{
   background:rgba(255,59,48,0.12);
-  color:var(--danger);
+  color:var(--fg-red);
   border-color:rgba(255,59,48,0.4);
   /* ↓ v2.0.9 视觉优化合并 */
   background:var(--miss-bg);
-  color:var(--danger);
+  color:var(--fg-red);
   border-color:rgba(255,59,48,0.40);
 }
 .zodiac-preview-tag.marked{
@@ -136,7 +136,7 @@
   -webkit-tap-highlight-color:transparent;
 }
 .filter-item-btns button:active{opacity:0.6}
-.filter-item-btns .del{background:rgba(255,59,48,0.1);color:var(--danger)}
+.filter-item-btns .del{background:rgba(255,59,48,0.1);color:var(--fg-red)}
 .filter-expand{
   text-align:center;padding:8px;color:var(--fg-ios-blue);cursor:pointer;font-size:14px;
   background:var(--bg-secondary);border-radius:10px;margin-top:4px;
@@ -300,12 +300,13 @@
   letter-spacing:var(--letter-tight);
 }
 .hot-tag{
-  display:inline-block;background:rgba(255,59,48,0.1);color:var(--danger);font-size:11px;
+  display:inline-block;background:rgba(255,59,48,0.1);color:var(--fg-red);font-size:11px;
   font-weight:600;padding:2px 6px;border-radius:6px;margin-left:6px;
   /* ↓ v2.0.9 视觉优化合并 */
   display:inline-block;
   background:var(--miss-bg);
-  color:var(--danger);
+  /* 红字压在红色半透明底上：--danger 仅 4.38:1，--fg-red 为 5.05:1（AA 达标） */
+  color:var(--fg-red);
   font-size:11px;
   font-weight:var(--fw-semibold);
   padding:2px 7px;
@@ -373,11 +374,11 @@
 .follow-table-z th{background:var(--bg-secondary);font-weight:700}
 .data-item-z{background:var(--bg-secondary);border-radius:8px;padding:10px 6px;text-align:center;font-size:12px;color:var(--text)}
 .data-item-z.hot{background:rgba(19,166,98,0.1);color:var(--fg-green);font-weight:700}
-.data-item-z.cold{background:rgba(255,59,48,0.1);color:var(--danger);font-weight:700}
+.data-item-z.cold{background:rgba(255,59,48,0.1);color:var(--fg-red);font-weight:700}
 .data-item-z.warm{background:rgba(250,140,22,0.1);color:var(--attr-warm-fg)}
 /* 2026-08-17 新增：#tailZodiacGrid / #zodiacTotalGrid 二档配色：有次数=蓝，无次数=红 */
 .data-item-z.has{background:rgba(0,122,255,0.1);color:var(--fg-ios-blue);font-weight:700}
-.data-item-z.none{background:rgba(255,59,48,0.1);color:var(--danger);font-weight:700}
+.data-item-z.none{background:rgba(255,59,48,0.1);color:var(--fg-red);font-weight:700}
 
 /* 2026-08-17 新增：#tailZodiacGrid 回测弹窗样式 */
 .tail-backtest-modal{position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999}
@@ -578,7 +579,8 @@
   font-weight:600;
   /* ↓ v2.0.9 视觉优化合并 */
   display:inline-flex;align-items:center;gap:2px;
-  background:rgba(255,255,255,0.08);
+  /* 2026-12-09：改用 --bg-secondary（原白色半透明底在浅色模式下与卡片同色，chip 不可见） */
+  background:var(--bg-secondary);
   border-radius:8px;
   padding:4px 9px;
   font-size:12px;
@@ -739,7 +741,7 @@
 .db-miss-zodiac{font-size:13px;font-weight:700}
 .db-miss-count{font-size:10px;color:var(--sub-text)}
 .db-miss-tag{font-size:9px;font-weight:600;padding:1px 6px;border-radius:8px;margin-top:2px}
-.db-miss-tag.miss-hot{background:rgba(255,59,48,0.12);color:var(--danger)}
+.db-miss-tag.miss-hot{background:rgba(255,59,48,0.12);color:var(--fg-red)}
 .db-miss-tag.miss-warm{background:rgba(0,122,255,0.1);color:var(--fg-ios-blue)}
 .db-miss-tag.miss-cold{background:var(--border);color:var(--sub-text)}
 .db-miss-tag.miss-deep{background:rgba(175,82,222,0.12);color:#AF52DE}
@@ -5354,7 +5356,7 @@
 
 .filter-item-btns .del{
   background:var(--miss-bg);
-  color:var(--danger);
+  color:var(--fg-red);
 }
 
 .filter-expand:active{
@@ -5640,7 +5642,7 @@
 
 .data-item-z.cold{
   background:var(--miss-bg);
-  color:var(--danger);
+  color:var(--fg-red);
   font-weight:var(--fw-bold);
 }
 
@@ -5658,7 +5660,7 @@
 
 .data-item-z.none{
   background:var(--miss-bg);
-  color:var(--danger);
+  color:var(--fg-red);
   font-weight:var(--fw-bold);
 }
 
@@ -5867,7 +5869,7 @@
   margin-top:2px;
 }
 
-.db-miss-tag.miss-hot{background:var(--miss-bg);color:var(--danger)}
+.db-miss-tag.miss-hot{background:var(--miss-bg);color:var(--fg-red)}
 
 .db-miss-tag.miss-warm{background:rgba(0,122,255,0.12);color:var(--fg-ios-blue)}
 

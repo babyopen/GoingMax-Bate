@@ -56,7 +56,7 @@
 .nav-tab:active{background:var(--nav-item-active-bg);color:var(--nav-item-active-text)}
 .nav-tab.active{background:var(--primary-bg);color:#fff;border-color:var(--primary-bg);font-weight:700}
 .nav-tab[data-page="random"][data-tab-name="giong"].active{background:#AF52DE;border-color:#AF52DE}
-.nav-tab[data-page="analysis"][data-tab-name="zodiac"].active{background:#13a662;border-color:#13a662}
+.nav-tab[data-page="analysis"][data-tab-name="zodiac"].active{background:var(--green-btn-bg);border-color:var(--green-btn-bg)}
 
 /* 返回顶部按钮 - 毛玻璃 */
 .back-top-btn{
@@ -125,7 +125,7 @@
   .db-card-item.card-rank-other{background:var(--bg-secondary)}
   .db-card-item.card-rank-other .db-rank-badge{background:rgba(255,255,255,0.12);color:var(--sub-text)}
   .db-miss-item{background:rgba(0,0,0,0.2)}
-  .db-miss-tag.miss-hot{background:rgba(255,69,58,0.16);color:var(--danger)}
+  .db-miss-tag.miss-hot{background:rgba(255,69,58,0.16);color:var(--fg-red)}
   .db-miss-tag.miss-warm{background:rgba(10,132,255,0.14);color:var(--fg-ios-blue)}
   .db-miss-tag.miss-deep{background:rgba(191,90,242,0.16);color:#BF5AF2}
 
@@ -295,7 +295,7 @@
   box-shadow:0 2px 8px rgba(175,82,222,0.25);
 }
 .nav-tab[data-page="analysis"][data-tab-name="zodiac"].active{
-  background:#13a662;border-color:#13a662;
+  background:var(--green-btn-bg);border-color:var(--green-btn-bg);
   box-shadow:0 2px 8px rgba(19,166,98,0.25);
 }
 
@@ -604,46 +604,130 @@
   background: var(--bg);
 }
 
-/* ========== 所有弹窗浅色模式统一覆盖 ==========
-   platform/web/modals/*.js 中内联注入的深色媒体查询样式，
-   在系统深色 + 用户手动浅色时仍会生效，此处统一覆盖。 */
-[data-theme="light"] #giongbeta-input-modal > div,
-[data-theme="light"] #level-predict-modal > div,
-[data-theme="light"] #unrec-source-modal > div,
-[data-theme="light"] #zodiac-stat-modal > div {
-  background: var(--card) !important;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15) !important;
+/* 注：giongbeta / level-predict / unrec-source / zodiac-stat 四个弹窗
+   已改为直接使用设计变量（var(--card) / var(--text) / var(--sub-text) / var(--border)），
+   不再内联注入深色媒体查询样式，故此处无需再做浅色模式补丁覆盖。 */
+
+/* ========== impossible-bm 表格浅色模式补全 ========== */
+[data-theme="light"] .impossible-bm-header {
+  border-bottom-color: var(--border);
 }
 
-/* 弹窗标题/关闭按钮 */
-[data-theme="light"] #giongbeta-modal-title,
-[data-theme="light"] #level-predict-modal-title,
-[data-theme="light"] #level-predict-modal-close,
-[data-theme="light"] #zodiac-stat-title,
-[data-theme="light"] #zodiac-stat-close {
-  color: var(--text) !important;
+[data-theme="light"] .impossible-bm-table tbody tr {
+  border-bottom-color: var(--border);
 }
 
-/* 弹窗输入框 */
-[data-theme="light"] #giongbeta-modal-input {
-  background: var(--bg) !important;
-  border-color: var(--border) !important;
-  color: var(--text) !important;
+[data-theme="light"] .impossible-bm-table tbody tr:nth-child(even) {
+  background: rgba(0, 0, 0, 0.025);
 }
 
-[data-theme="light"] #giongbeta-modal-input::placeholder {
-  color: var(--sub-text) !important;
+[data-theme="light"] .impossible-bm-err-cell {
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.08);
 }
 
-/* 弹窗表格 */
-[data-theme="light"] #level-predict-modal-content table,
-[data-theme="light"] #level-predict-modal-content th,
-[data-theme="light"] #level-predict-modal-content td {
-  color: var(--text);
-  border-color: var(--border) !important;
+[data-theme="light"] .impossible-bm-status-ok {
+  background: rgba(34, 197, 94, 0.12);
+  color: #15803d;
 }
 
-[data-theme="light"] #level-predict-modal-content th {
-  background: var(--bg) !important;
-  color: var(--sub-text) !important;
+[data-theme="light"] .impossible-bm-status-err {
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+}
+
+/* ========== card.css 深色媒体查询补全（浅色覆盖） ========== */
+
+/* zodiac-stat-modal 区块 */
+[data-theme="light"] #zodiac-stat-modal .zone-stat-item,
+[data-theme="light"] #zodiac-stat-modal .zone-stat-period {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+/* size-analysis 大小分析卡片 */
+[data-theme="light"] .size-analysis-content {
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+[data-theme="light"] .size-seq-item.size-big {
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.10);
+}
+
+[data-theme="light"] .size-seq-item.size-small {
+  color: #2563eb;
+  background: rgba(37, 99, 235, 0.10);
+}
+
+[data-theme="light"] .size-stat-item {
+  background: rgba(0, 0, 0, 0.03);
+  border: 1px solid var(--border);
+}
+
+[data-theme="light"] .size-trend-section {
+  background: rgba(0, 0, 0, 0.02);
+  border-left-color: var(--primary);
+}
+
+/* latest-follow 跟随卡片 */
+[data-theme="light"] .latest-follow-content {
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+[data-theme="light"] .latest-follow-item {
+  background: rgba(0, 0, 0, 0.03);
+  border: 1px solid var(--border);
+}
+
+/* oddeven-analysis 单双分析 */
+[data-theme="light"] .oddeven-analysis-content {
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+/* impossible 不可能卡片 */
+[data-theme="light"] .impossible-card,
+[data-theme="light"] .impossible-entry {
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+[data-theme="light"] .impossible-summary,
+[data-theme="light"] .impossible-footer {
+  border-top-color: var(--border);
+}
+
+[data-theme="light"] .footer-cell {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+[data-theme="light"] .impossible-status-ok {
+  background: rgba(34, 197, 94, 0.12);
+  color: #15803d;
+}
+
+[data-theme="light"] .impossible-status-err,
+[data-theme="light"] .impossible-pill-err {
+  background: rgba(220, 38, 38, 0.10);
+  color: #b91c1c;
+}
+
+[data-theme="light"] .impossible-summary-acc-high {
+  color: #15803d;
+}
+
+[data-theme="light"] .impossible-summary-acc-mid {
+  color: #b45309;
+}
+
+[data-theme="light"] .impossible-summary-acc-low {
+  color: #b91c1c;
+}
+
+/* tail-follow 尾数跟随卡片 */
+[data-theme="light"] .tail-follow-content {
+  background: var(--card);
+  border: 1px solid var(--border);
 }

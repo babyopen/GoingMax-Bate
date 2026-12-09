@@ -60,7 +60,7 @@ const ViewZodiacMain = {
     if (rankNum === 1) cardClass = 'card-rank-1';
     else if (rankNum === 2) cardClass = 'card-rank-2';
     else if (rankNum === 3) cardClass = 'card-rank-3';
-    const scoreColor = item.score >= 60 ? 'color:#30D158;' : (item.score >= 30 ? 'color:#FF9F0A;' : 'color:var(--sub-text);');
+    const scoreColor = item.score >= 60 ? 'color:var(--fg-green);' : (item.score >= 30 ? 'color:var(--fg-orange);' : 'color:var(--sub-text);');
     return ViewCommon.renderZodiacCardHtml(
       item.shengxiao, rankNum, cardClass, item.emoji,
       '<div class="zodiac-static-sub" style="font-size:11px;' + scoreColor + '">评分:' + item.score + '</div>'
@@ -105,7 +105,7 @@ const ViewZodiacMain = {
 
   _renderSlidingWindowScoreCard: function(item, idx, candidates) {
     const isTop6 = candidates.some(function(c) { return c.shengxiao === item.shengxiao; });
-    const scoreStyle = item.score >= 60 ? 'color:#30D158;' : (item.score >= 30 ? 'color:#FF9F0A;' : 'color:var(--sub-text);');
+    const scoreStyle = item.score >= 60 ? 'color:var(--fg-green);' : (item.score >= 30 ? 'color:var(--fg-orange);' : 'color:var(--sub-text);');
     const top6Class = isTop6 ? ' sw-score-card-top6' : '';
     // 默认只展示第1张，其余折叠
     const collapsed = idx > 0 ? ' sw-score-card-collapsed' : '';

@@ -117,6 +117,7 @@ const ViewZodiacGiongWuxing = {
       title: '📊 五行回测追踪',
       closeBtnId: 'closeWuxingBacktestBtn',
       highlightColor: '#A78BFA',
+      highlightTextColor: 'var(--fg-purple)',
       backtestData: backtestData,
       labels: { predicted: '预测', actual: '实际' },
       // 2026-08-15 新增：五行 Top 3 推荐（predictedWuxingTop3）— 与综合分析面板底部展示一致

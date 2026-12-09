@@ -157,7 +157,8 @@ body{
 }
 .btn-mini.red{
   background:rgba(255,59,48,0.1);
-  color:var(--danger);
+  /* 红字压在红色半透明底上：--danger 仅 4.38:1，--fg-red 为 5.05:1（AA 达标） */
+  color:var(--fg-red);
 }
 
 /* 图标按钮（紧凑版） */
@@ -187,7 +188,7 @@ body{
 }
 .btn-icon-red{
   background:rgba(255,59,48,0.1) !important;
-  color:var(--danger) !important;
+  color:var(--fg-red) !important;
 }
 
 /* 主按钮（底部操作栏） */
@@ -263,7 +264,7 @@ body{
 }
 .tag.locked{
   background:rgba(255,59,48,0.12);
-  color:var(--danger);
+  color:var(--fg-red);
   cursor:default;
   border-color:rgba(255,59,48,0.30);
 }
@@ -535,11 +536,11 @@ body{
 }
 .batch-modal-input{
   width:100%;
-  padding:12px 14px;
+  padding:10px 12px;
   border:1px solid var(--border);
-  border-radius:var(--radius-md);
-  font-size:var(--fs-md);
-  background:var(--bg-secondary);
+  border-radius:12px;
+  font-size:13px;
+  background:var(--card);
   color:var(--text);
   /* v2.7.2 WCAG 2.4.7：移除 outline:none，焦点轮廓由全局 :focus-visible 提供 */
   margin-bottom:12px;
@@ -551,17 +552,16 @@ body{
 }
 .batch-modal-input:focus{
   border-color:var(--fg-ios-blue);
-  background:var(--card);
 }
 .batch-modal-btn{
   width:100%;
-  padding:12px;
+  padding:10px 12px;
   border:none;
-  border-radius:var(--radius-md);
+  border-radius:12px;
   background:var(--primary-bg);
   color:#fff;
-  font-size:var(--fs-lg);
-  font-weight:var(--fw-semibold);
+  font-size:13px;
+  font-weight:600;
   cursor:pointer;
   letter-spacing:var(--letter-tight);
   /* v2.0.9：微反馈更柔和 */

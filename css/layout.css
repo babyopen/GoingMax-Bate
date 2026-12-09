@@ -42,7 +42,7 @@
 }
 .analysis-tab-btn.active{background:var(--danger);color:#fff}
 .analysis-tab-btn[data-analysis-tab="analysis"].active{background:var(--primary-bg);color:#fff}
-.analysis-tab-btn[data-analysis-tab="zodiac"].active{background:#13a662;color:#fff}
+.analysis-tab-btn[data-analysis-tab="zodiac"].active{background:var(--green-btn-bg);color:#fff}
 
 /* 资料页标签栏 */
 .zodiac-tab-bar{display:flex;gap:clamp(6px,1.5vw,10px);margin-bottom:clamp(10px,2vw,16px)}
@@ -400,7 +400,7 @@
   box-shadow:0 2px 8px rgba(0,122,255,0.30);
 }
 .analysis-tab-btn[data-analysis-tab="zodiac"].active{
-  background:#13a662;
+  background:var(--green-btn-bg);
   color:#fff;
   box-shadow:0 2px 8px rgba(19,166,98,0.30);
 }

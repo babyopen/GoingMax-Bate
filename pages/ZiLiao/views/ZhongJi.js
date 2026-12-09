@@ -396,7 +396,7 @@ const ViewZodiacUltimate = {
   _renderUltimateTotalBacktest: function(summary, totalHitClass) {
     if (summary.totalHits === undefined) return '';
     let html = '<div class="backtest-section-group backtest-total-highlight" data-action="showBacktestDetail" style="cursor:pointer;">';
-    html += '<div class="backtest-section-title">📊 总计 (主推+备选) <span style="font-size:11px;color:#999;margin-left:8px;">点击查看详情 ▼</span></div>';
+    html += '<div class="backtest-section-title">📊 总计 (主推+备选) <span style="font-size:11px;color:var(--sub-text);margin-left:8px;">点击查看详情 ▼</span></div>';
     html += '<div class="backtest-summary-row">';
     html += '<div class="backtest-stat">';
     html += '<span class="backtest-stat-label">总命中</span>';
@@ -458,7 +458,7 @@ const ViewZodiacUltimate = {
         return z;
       }).join(' ');
     }
-    return '  <span style="color:#1a1a1a;">防:</span>' + _bHtml;
+    return '  <span style="color:var(--text);">防:</span>' + _bHtml;
   },
 
   _renderUltimateBacktestRecord: function(r) {
@@ -469,7 +469,7 @@ const ViewZodiacUltimate = {
     const blackInfo = r.blackListCount > 0 ? '<span class="backtest-black-info">降权' + r.blackListCount + '个</span>' : '';
     let html = '<div class="backtest-record-row ' + status.hitRowClass + '">';
     html += '<div class="backtest-record-period">' + r.expect + '期 ' + stageTag + '</div>';
-    html += '<span class="backtest-record-predict"><span class="backtest-record-zodiacs"><span style="color:#1a1a1a;">主:</span>' + topNText + backupText + '</span>' + blackInfo + '</span>';
+    html += '<span class="backtest-record-predict"><span class="backtest-record-zodiacs"><span style="color:var(--text);">主:</span>' + topNText + backupText + '</span>' + blackInfo + '</span>';
     html += '<div class="backtest-record-result">实际：<b>' + r.actualZodiac + '</b> ' + status.hitIcon + ' ' + status.hitText + '</div>';
     return html + '</div>';
   },

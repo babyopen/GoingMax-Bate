@@ -378,7 +378,8 @@ const ViewCommon = {
    * @param {string} config.modalId - 弹窗 ID
    * @param {string} config.title - 弹窗标题
    * @param {string} config.closeBtnId - 关闭按钮 ID
-   * @param {string} [config.highlightColor] - 主题色（如 '#30D158', '#BF5AF2'）
+   * @param {string} [config.highlightColor] - 主题色（如 '#30D158', '#BF5AF2'），用于底色拼接（需 hex）
+   * @param {string} [config.highlightTextColor] - 主题文字色（CSS 变量），浅色模式下达 AA 对比度；缺省时用 highlightColor
    * @param {Object} config.backtestData - 回测数据
    *   - totalTests: 总期数
    *   - totalHits: 命中数
@@ -414,10 +415,12 @@ const ViewCommon = {
   _renderBacktestHtml: function(config) {
     const bd = config.backtestData;
     const hl = config.highlightColor || 'var(--primary)';
-    return '<div style="background:var(--card);border-radius:16px;width:100%;max-width:400px;max-height:80vh;overflow-y:auto;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,0.3);transform:scale(0.95);animation:scaleIn 0.25s ease forwards;">' +
+    // 文字色与底色分开：底色需 hex 以拼接 alpha，文字色用语义变量以保证浅色模式对比度
+    const hlText = config.highlightTextColor || hl;
+    return '<div style="background:var(--modal-bg,var(--card));border-radius:16px;width:100%;max-width:400px;max-height:80vh;overflow-y:auto;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,0.3);transform:scale(0.95);animation:scaleIn 0.25s ease forwards;">' +
       ViewCommon._renderBacktestHeader(config) +
-      ViewCommon._renderBacktestSummary(bd, hl) +
-      ViewCommon._renderBacktestStreak(bd, hl) +
+      ViewCommon._renderBacktestSummary(bd, hl, hlText) +
+      ViewCommon._renderBacktestStreak(bd, hl, hlText) +
       ViewCommon._renderBacktestDetails(config) +
       ViewCommon._renderBacktestFooter(config) + '</div>';
   },
@@ -428,25 +431,25 @@ const ViewCommon = {
       '<button id="' + config.closeBtnId + '" style="background:none;border:none;font-size:24px;color:var(--sub-text);cursor:pointer;padding:4px 8px;line-height:1;">&times;</button></div>';
   },
 
-  _renderBacktestSummary: function(bd, hl) {
+  _renderBacktestSummary: function(bd, hl, hlText) {
     let html = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px;">';
     html += '<div style="background:var(--bg-secondary);padding:12px;border-radius:12px;text-align:center;">';
     html += '<div style="font-size:11px;color:var(--sub-text);margin-bottom:4px;">总测试</div>';
     html += '<div style="font-size:20px;font-weight:700;color:var(--text);">' + bd.totalTests + '</div></div>';
     html += '<div style="background:' + hl + '1f;padding:12px;border-radius:12px;text-align:center;">';
     html += '<div style="font-size:11px;color:var(--sub-text);margin-bottom:4px;">命中</div>';
-    html += '<div style="font-size:20px;font-weight:700;color:' + hl + ';">' + bd.totalHits + '</div></div>';
+    html += '<div style="font-size:20px;font-weight:700;color:' + hlText + ';">' + bd.totalHits + '</div></div>';
     html += '<div style="background:rgba(10,132,255,0.12);padding:12px;border-radius:12px;text-align:center;">';
     html += '<div style="font-size:11px;color:var(--sub-text);margin-bottom:4px;">命中率</div>';
-    html += '<div style="font-size:20px;font-weight:700;color:' + hl + ';">' + bd.totalHitRate + '%</div></div>';
+    html += '<div style="font-size:20px;font-weight:700;color:' + hlText + ';">' + bd.totalHitRate + '%</div></div>';
     return html + '</div>';
   },
 
-  _renderBacktestStreak: function(bd, hl) {
+  _renderBacktestStreak: function(bd, hl, hlText) {
     if (bd.currentStreak <= 0) return '';
     return '<div style="background:linear-gradient(135deg, ' + hl + '26, ' + hl + '14);border-left:3px solid ' + hl + ';padding:10px 12px;border-radius:8px;margin-bottom:16px;">' +
       '<div style="font-size:12px;color:var(--sub-text);">当前连中</div>' +
-      '<div style="font-size:22px;font-weight:700;color:' + hl + ';">' + bd.currentStreak + ' 期 🔥</div></div>';
+      '<div style="font-size:22px;font-weight:700;color:' + hlText + ';">' + bd.currentStreak + ' 期 🔥</div></div>';
   },
 
   _renderBacktestDetails: function(config) {
@@ -463,7 +466,7 @@ const ViewCommon = {
 
   _renderBacktestDetail: function(item, config, labels) {
     const hitBg = item.isHit ? 'rgba(59,130,246,0.12)' : 'rgba(255,69,58,0.12)';
-    const hitColor = item.isHit ? '#3B82F6' : '#FF453A';
+    const hitColor = item.isHit ? 'var(--fg-ios-blue)' : 'var(--fg-red)';
     const hitIcon = '';
     const fmtVal = config.formatValue ? config.formatValue(item) : { pred: item.predicted, actual: item.actual };
     const predHtml = ViewCommon._renderBacktestPrediction(fmtVal);

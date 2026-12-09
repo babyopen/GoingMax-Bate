@@ -99,6 +99,7 @@ const ViewZodiacGiongSize = {
       title: '📊 大小回测追踪',
       closeBtnId: 'closeSizeBacktestBtn',
       highlightColor: '#30D158',
+      highlightTextColor: 'var(--fg-green)',
       backtestData: backtestData,
       labels: { predicted: '预测', actual: '实际' },
       formatValue: function(item) {

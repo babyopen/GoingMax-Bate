@@ -138,7 +138,9 @@ const BusinessSettings = {
       path: 'appearance.bgImageUrl', category: 'appearance', type: 'text',
       label: '自定义背景图片 URL', desc: '支持网络图片地址（http/https）或留空后通过下方「上传图片」按钮从本机选择',
       default: '',
-      placeholder: 'https://example.com/image.jpg', maxLength: 200000, // dataURL 可能很长（1.5MB 图片 base64 约 2MB）
+      // 上传上限为 1.5MB 图片，base64 后约 2,097,152 字符；上限必须覆盖它，
+      // 否则刷新时 _loadSaved 的 _isValidValue 会判定非法并回退为空，背景图丢失
+      placeholder: 'https://example.com/image.jpg', maxLength: 2200000,
       validate: function(value) {
         const text = String(value || '').trim();
         if(!text) return '';

@@ -209,7 +209,7 @@ const ViewAnalysisFull = {
 
   _buildHotBacktestHeaderHtml: function(bd) {
     const hl = '#FF6B35';
-    let html = '<div style="background:var(--card);border-radius:16px;width:100%;max-width:420px;max-height:80vh;overflow-y:auto;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,0.3);transform:scale(0.95);animation:scaleIn 0.25s ease forwards;">';
+    let html = '<div style="background:var(--modal-bg,var(--card));border-radius:16px;width:100%;max-width:420px;max-height:80vh;overflow-y:auto;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,0.3);transform:scale(0.95);animation:scaleIn 0.25s ease forwards;">';
     html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">';
     html += '<h3 style="font-size:17px;font-weight:700;color:var(--text);margin:0;">🔥 热门特码回测追踪</h3>';
     html += '<button id="closeHotBacktestBtn" style="background:none;border:none;font-size:24px;color:var(--sub-text);cursor:pointer;padding:4px 8px;line-height:1;">&times;</button>';
@@ -237,7 +237,7 @@ const ViewAnalysisFull = {
     html += '<div style="display:flex;flex-direction:column;gap:6px;">';
     (details || []).forEach(function(item) {
       const hitBg = item.isHit ? 'rgba(59,130,246,0.12)' : 'rgba(255,69,58,0.12)';
-      const hitColor = item.isHit ? '#3B82F6' : '#FF453A';
+      const hitColor = item.isHit ? 'var(--fg-ios-blue)' : 'var(--fg-red)';
       const hitIcon = '';
       html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:8px;background:' + hitBg + ';color:' + hitColor + ';">';
       html += '<span style="font-size:12px;font-weight:600;min-width:80px;">' + item.expect + '期</span>';

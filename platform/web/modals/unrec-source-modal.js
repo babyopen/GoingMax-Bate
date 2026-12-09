@@ -17,27 +17,32 @@ const UnrecSourceModal = {
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(0, 0, 0, 0.5);
+      background: rgba(0, 0, 0, 0.45);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 1001;
       opacity: 0;
       visibility: hidden;
-      transition: all 0.3s ease;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
     `;
     UnrecSourceModal._modal.innerHTML = `
-      <div style="
-        background: #fff;
-        border-radius: 16px;
+      <div id="unrec-source-panel" style="
+        background: var(--modal-bg, var(--card));
+        border-radius: 20px;
         padding: 20px;
         width: 90%;
         max-width: 360px;
         max-height: 80vh;
         overflow-y: auto;
-        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-        transform: scale(0.9);
-        transition: transform 0.3s ease;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+        -webkit-backdrop-filter: blur(20px) saturate(1.6);
+        backdrop-filter: blur(20px) saturate(1.6);
+        border: 0.5px solid var(--border);
+        transform: scale(0.95) translateY(10px);
+        transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
       ">
         <div style="
           display: flex;
@@ -45,18 +50,19 @@ const UnrecSourceModal = {
           align-items: center;
           margin-bottom: 16px;
           padding-bottom: 12px;
-          border-bottom: 1px solid #eee;
+          border-bottom: 1px solid var(--border);
         ">
           <div id="unrec-source-title" style="
             font-size: 18px;
             font-weight: 600;
-            color: #1a1a1a;
+            color: var(--text);
+            letter-spacing: -0.01em;
           "></div>
           <button id="unrec-source-close" style="
             background: none;
             border: none;
             font-size: 24px;
-            color: #999;
+            color: var(--sub-text);
             cursor: pointer;
             padding: 0;
             width: 32px;
@@ -64,6 +70,8 @@ const UnrecSourceModal = {
             display: flex;
             align-items: center;
             justify-content: center;
+            border-radius: 50%;
+            -webkit-tap-highlight-color: transparent;
           ">×</button>
         </div>
         <div id="unrec-source-content"></div>
@@ -72,12 +80,13 @@ const UnrecSourceModal = {
             flex: 1;
             padding: 12px;
             border: none;
-            border-radius: 8px;
-            background: #007bff;
+            border-radius: 12px;
+            background: var(--primary-bg);
             color: #fff;
             font-size: 14px;
+            font-weight: 600;
             cursor: pointer;
-            transition: background 0.2s;
+            -webkit-tap-highlight-color: transparent;
           ">关闭</button>
         </div>
       </div>
@@ -89,25 +98,6 @@ const UnrecSourceModal = {
     UnrecSourceModal._modal.addEventListener('click', function(e) {
       if (e.target === UnrecSourceModal._modal) UnrecSourceModal.hide();
     });
-
-    // 暗色模式适配（参照 zodiac-stat-modal 风格）
-    const darkStyle = document.createElement('style');
-    darkStyle.id = 'unrec-source-modal-dark-style';
-    darkStyle.textContent = `
-      @media (prefers-color-scheme: dark) {
-        #unrec-source-modal > div {
-          background: #1C1C1E !important;
-        }
-        #unrec-source-title { color: #FFFFFF !important; }
-        #unrec-source-close  { color: #FFFFFF !important; }
-        #unrec-source-confirm { background: #0A84FF !important; }
-        #unrec-source-content .unrec-source-title { color: #FFFFFF !important; }
-        #unrec-source-content .unrec-chip { background: rgba(255,255,255,0.08) !important; color: #FFFFFF !important; }
-        #unrec-source-content .unrec-empty-tip { color: #98989F !important; }
-        #unrec-source-content .unrec-merged-title { color: #FFFFFF !important; }
-      }
-    `;
-    document.head.appendChild(darkStyle);
   },
 
   /**
@@ -121,13 +111,13 @@ const UnrecSourceModal = {
     document.getElementById('unrec-source-content').innerHTML = html || '';
     UnrecSourceModal._modal.style.opacity = '1';
     UnrecSourceModal._modal.style.visibility = 'visible';
-    UnrecSourceModal._modal.querySelector('div').style.transform = 'scale(1)';
+    UnrecSourceModal._modal.querySelector('#unrec-source-panel').style.transform = 'scale(1) translateY(0)';
   },
 
   hide: () => {
     if (!UnrecSourceModal._modal) return;
     UnrecSourceModal._modal.style.opacity = '0';
     UnrecSourceModal._modal.style.visibility = 'hidden';
-    UnrecSourceModal._modal.querySelector('div').style.transform = 'scale(0.9)';
+    UnrecSourceModal._modal.querySelector('#unrec-source-panel').style.transform = 'scale(0.95) translateY(10px)';
   }
 };

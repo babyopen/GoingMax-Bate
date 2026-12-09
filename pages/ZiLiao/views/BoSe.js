@@ -114,6 +114,7 @@ const ViewZodiacGiongColor = {
       title: '📊 波色回测追踪',
       closeBtnId: 'closeColorBacktestBtn',
       highlightColor: '#EF4444',
+      highlightTextColor: 'var(--fg-red)',
       backtestData: backtestData,
       labels: { predicted: '预测', actual: '实际' },
       // 2026-08-15 新增：波色 Top 2 推荐（predictedColorTop2）— 与综合分析面板底部展示一致
