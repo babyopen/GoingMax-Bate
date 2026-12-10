@@ -95,7 +95,7 @@ const ViewAnalysisZodiac = {
 
     const overlay = document.createElement('div');
     overlay.id = 'finalBacktestModal';
-    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:10000;padding:16px;opacity:0;animation:fadeIn 0.25s ease forwards;';
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:var(--modal-overlay-bg,rgba(0,0,0,0.45));-webkit-backdrop-filter:blur(var(--modal-overlay-blur,8px));backdrop-filter:blur(var(--modal-overlay-blur,8px));display:flex;align-items:center;justify-content:center;z-index:10000;padding:16px;opacity:0;animation:fadeIn 0.25s ease forwards;';
     overlay.innerHTML = ViewAnalysisZodiac._buildFinalBacktestHtml(backtestData, nextPredictText, nextExpect);
     document.body.appendChild(overlay);
     ViewAnalysisZodiac._bindFinalBacktestClose(overlay);
@@ -110,7 +110,7 @@ const ViewAnalysisZodiac = {
   },
 
   _buildFinalBacktestHeaderHtml: function(backtestData) {
-    let html = '<div style="background:var(--modal-bg,var(--card));border-radius:14px;width:100%;max-width:420px;max-height:86vh;overflow-y:auto;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,0.3);transform:scale(0.95);animation:scaleIn 0.25s ease forwards;">';
+    let html = '<div style="background:var(--modal-bg,var(--card));border-radius:var(--modal-panel-radius,20px);width:100%;max-width:420px;max-height:86vh;overflow-y:auto;padding:18px;box-shadow:var(--modal-panel-shadow,0 20px 60px rgba(0,0,0,0.25));-webkit-backdrop-filter:blur(var(--modal-glass-blur,30px)) saturate(var(--modal-glass-saturate,1.8));backdrop-filter:blur(var(--modal-glass-blur,30px)) saturate(var(--modal-glass-saturate,1.8));transform:scale(0.95);animation:scaleIn 0.25s ease forwards;">';
     html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(128,128,128,0.18);">';
     html += '<h3 style="font-size:16px;font-weight:700;color:var(--text);margin:0;">📜 精选特码回测记录</h3>';
     html += '<button id="closeFinalBacktestBtn" style="background:none;border:none;font-size:24px;color:var(--sub-text);cursor:pointer;padding:4px 8px;line-height:1;">&times;</button>';

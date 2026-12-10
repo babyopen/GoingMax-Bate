@@ -408,7 +408,7 @@ const ViewCommon = {
   _createBacktestOverlay: function(modalId) {
     const overlay = document.createElement('div');
     overlay.id = modalId;
-    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:10000;padding:20px;opacity:0;animation:fadeIn 0.25s ease forwards;';
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:var(--modal-overlay-bg,rgba(0,0,0,0.45));-webkit-backdrop-filter:blur(var(--modal-overlay-blur,8px));backdrop-filter:blur(var(--modal-overlay-blur,8px));display:flex;align-items:center;justify-content:center;z-index:10000;padding:20px;opacity:0;animation:fadeIn 0.25s ease forwards;';
     return overlay;
   },
 
@@ -417,7 +417,7 @@ const ViewCommon = {
     const hl = config.highlightColor || 'var(--primary)';
     // 文字色与底色分开：底色需 hex 以拼接 alpha，文字色用语义变量以保证浅色模式对比度
     const hlText = config.highlightTextColor || hl;
-    return '<div style="background:var(--modal-bg,var(--card));border-radius:16px;width:100%;max-width:400px;max-height:80vh;overflow-y:auto;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,0.3);transform:scale(0.95);animation:scaleIn 0.25s ease forwards;">' +
+    return '<div style="background:var(--modal-bg,var(--card));border-radius:var(--modal-panel-radius,20px);width:100%;max-width:400px;max-height:80vh;overflow-y:auto;padding:20px;box-shadow:var(--modal-panel-shadow,0 20px 60px rgba(0,0,0,0.25));-webkit-backdrop-filter:blur(var(--modal-glass-blur,30px)) saturate(var(--modal-glass-saturate,1.8));backdrop-filter:blur(var(--modal-glass-blur,30px)) saturate(var(--modal-glass-saturate,1.8));transform:scale(0.95);animation:scaleIn 0.25s ease forwards;">' +
       ViewCommon._renderBacktestHeader(config) +
       ViewCommon._renderBacktestSummary(bd, hl, hlText) +
       ViewCommon._renderBacktestStreak(bd, hl, hlText) +

@@ -488,16 +488,24 @@ body{
   left:0;
   width:100%;
   height:100%;
-  background:rgba(0,0,0,0.60);
+  /* 2026-12-10：对齐其它弹窗遮罩——半透明 + 模糊，
+     让面板的 backdrop-filter 有可模糊的内容，磨砂质感才可见 */
+  background:var(--modal-overlay-bg,rgba(0,0,0,0.45));
+  -webkit-backdrop-filter:blur(var(--modal-overlay-blur,8px));
+  backdrop-filter:blur(var(--modal-overlay-blur,8px));
 }
 .batch-modal-content{
   position:relative;
   width:90%;
   max-width:400px;
-  background:var(--card);
-  border-radius:var(--radius-lg);
+  /* 2026-12-10：对齐 giongbeta 弹窗磨砂基准（--modal-bg 做实底色 + 高强度模糊饱和） */
+  background:var(--modal-bg,var(--card));
+  -webkit-backdrop-filter:blur(var(--modal-glass-blur)) saturate(var(--modal-glass-saturate));
+  backdrop-filter:blur(var(--modal-glass-blur)) saturate(var(--modal-glass-saturate));
+  border:0.5px solid var(--border);
+  border-radius:var(--modal-panel-radius);
   overflow:hidden;
-  box-shadow:0 16px 40px rgba(0,0,0,0.30);
+  box-shadow:var(--modal-panel-shadow);
   transform:translateY(20px) scale(0.96);
   transition:transform var(--anim-normal) var(--ease-spring);
 }
@@ -540,7 +548,8 @@ body{
   border:1px solid var(--border);
   border-radius:12px;
   font-size:13px;
-  background:var(--card);
+  /* 2026-12-10：输入框用不透明底色，避免半透 --card 叠在磨砂面板上透出底层文字 */
+  background:var(--bg);
   color:var(--text);
   /* v2.7.2 WCAG 2.4.7：移除 outline:none，焦点轮廓由全局 :focus-visible 提供 */
   margin-bottom:12px;
@@ -675,11 +684,17 @@ body.low-performance-mode .exclude-tag{
   .back-top-btn,
   .modal-overlay,
   .batch-modal,
+  .batch-modal-content,
   .backtest-modal,
   .ios-bottom-sheet {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     background-color: var(--card) !important;
+  }
+  /* 2026-12-10：批量弹窗面板底色本就是 --modal-bg（更实），
+     沿用 --modal-bg 而非回退到半透 --card，避免降低透明度偏好下反而更透 */
+  .batch-modal-content {
+    background-color: var(--modal-bg) !important;
   }
   /* 高对比度下毛玻璃上的文字已经自然清晰，因为不再混色 */
 }
@@ -693,12 +708,16 @@ body.low-performance-mode .exclude-tag{
   .back-top-btn,
   .modal-overlay,
   .batch-modal,
+  .batch-modal-content,
   .backtest-modal,
   .ios-bottom-sheet {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     background-color: var(--card) !important;
     border: 1px solid var(--text) !important;
+  }
+  .batch-modal-content {
+    background-color: var(--modal-bg) !important;
   }
   /* 焦点指示加强：从 2px → 3px，偏移从 2px → 3px */
   :focus-visible {

@@ -14,7 +14,9 @@ const GIONGBETA_CONFIRM_MODAL = {
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(0, 0, 0, 0.5);
+      background: var(--modal-overlay-bg, rgba(0, 0, 0, 0.45));
+      -webkit-backdrop-filter: blur(var(--modal-overlay-blur, 8px));
+      backdrop-filter: blur(var(--modal-overlay-blur, 8px));
       display: flex;
       align-items: center;
       justify-content: center;
@@ -25,12 +27,15 @@ const GIONGBETA_CONFIRM_MODAL = {
     `;
     GIONGBETA_CONFIRM_MODAL._modal.innerHTML = `
       <div style="
-        background: var(--card, #fff);
-        border-radius: 12px;
+        background: var(--modal-bg, var(--card));
+        border-radius: var(--modal-panel-radius, 20px);
         padding: 24px;
         width: 85%;
         max-width: 320px;
-        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        box-shadow: var(--modal-panel-shadow, 0 20px 60px rgba(0, 0, 0, 0.25));
+        -webkit-backdrop-filter: blur(var(--modal-glass-blur, 30px)) saturate(var(--modal-glass-saturate, 1.8));
+        backdrop-filter: blur(var(--modal-glass-blur, 30px)) saturate(var(--modal-glass-saturate, 1.8));
+        border: 0.5px solid var(--border);
         transform: scale(0.9);
         transition: transform 0.3s ease;
       ">

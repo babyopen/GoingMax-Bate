@@ -84,7 +84,7 @@ const ViewBookmark = {
    * @returns {string}
    */
   _buildInputModalBodyHtml: function() {
-    let html = '<div style="background:var(--modal-bg,var(--card));border-radius:14px;padding:20px;width:90%;max-width:360px;box-shadow:0 10px 40px rgba(0,0,0,0.3);">';
+    let html = '<div style="background:var(--modal-bg,var(--card));border-radius:var(--modal-panel-radius,20px);padding:20px;width:90%;max-width:360px;box-shadow:var(--modal-panel-shadow,0 20px 60px rgba(0,0,0,0.25));-webkit-backdrop-filter:blur(var(--modal-glass-blur,30px)) saturate(var(--modal-glass-saturate,1.8));backdrop-filter:blur(var(--modal-glass-blur,30px)) saturate(var(--modal-glass-saturate,1.8));">';
     html += '<div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:16px;text-align:center;">添加网址书签</div>';
 
     html += '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">书签名</div>';
@@ -113,7 +113,7 @@ const ViewBookmark = {
    * @returns {string}
    */
   _buildLongPressMenuBodyHtml: function(safeTitle, items) {
-    let html = '<div style="background:var(--modal-bg,var(--card));width:100%;max-width:420px;border-radius:14px 14px 0 0;padding:6px 0 18px;">';
+    let html = '<div style="background:var(--modal-bg,var(--card));width:100%;max-width:420px;border-radius:var(--modal-panel-radius,20px) var(--modal-panel-radius,20px) 0 0;padding:6px 0 18px;box-shadow:var(--modal-panel-shadow,0 20px 60px rgba(0,0,0,0.25));-webkit-backdrop-filter:blur(var(--modal-glass-blur,30px)) saturate(var(--modal-glass-saturate,1.8));backdrop-filter:blur(var(--modal-glass-blur,30px)) saturate(var(--modal-glass-saturate,1.8));">';
     html += '<div style="padding:14px 16px;font-size:13px;color:var(--text-secondary);border-bottom:1px solid var(--border);">';
     html += '已选择：<span style="color:var(--text);font-weight:600;">' + safeTitle + '</span>';
     html += '</div>';
@@ -283,7 +283,7 @@ const ViewBookmark = {
   _initInputModal: function() {
     const overlay = document.createElement('div');
     overlay.id = 'bookmarkInputModal';
-    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:10001;';
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:var(--modal-overlay-bg,rgba(0,0,0,0.45));-webkit-backdrop-filter:blur(var(--modal-overlay-blur,8px));backdrop-filter:blur(var(--modal-overlay-blur,8px));display:none;align-items:center;justify-content:center;z-index:10001;';
 
     // 2026-07-04 重构：弹窗主体 HTML 挪到 _buildInputModalBodyHtml
     overlay.innerHTML = ViewBookmark._buildInputModalBodyHtml();
@@ -518,7 +518,7 @@ const ViewBookmark = {
   _createLongPressOverlay: function(titleText, items) {
     const overlay = document.createElement('div');
     overlay.id = 'bookmarkLongPressMenu';
-    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:10002;display:flex;align-items:flex-end;justify-content:center;';
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:var(--modal-overlay-bg,rgba(0,0,0,0.45));-webkit-backdrop-filter:blur(var(--modal-overlay-blur,8px));backdrop-filter:blur(var(--modal-overlay-blur,8px));z-index:10002;display:flex;align-items:flex-end;justify-content:center;';
     const safeTitle = ViewBookmark._escape(titleText);
     overlay.innerHTML = ViewBookmark._buildLongPressMenuBodyHtml(safeTitle, items);
     overlay.addEventListener('click', function(e) {

@@ -23,10 +23,11 @@ const LevelPredictModal = {
 
     LevelPredictModal._modal.innerHTML = [
       '<div id="level-predict-modal-panel" style="',
-        'background:var(--modal-bg,var(--card));border-radius:20px;padding:20px;',
+        'background:var(--modal-bg,var(--card));border-radius:var(--modal-panel-radius,20px);padding:20px;',
         'width:92%;max-width:400px;max-height:85vh;',
-        'overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.25);',
-        '-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);',
+        'overflow-y:auto;box-shadow:var(--modal-panel-shadow,0 20px 60px rgba(0,0,0,0.25));',
+        '-webkit-backdrop-filter:blur(var(--modal-glass-blur,30px)) saturate(var(--modal-glass-saturate,1.8));',
+        'backdrop-filter:blur(var(--modal-glass-blur,30px)) saturate(var(--modal-glass-saturate,1.8));',
         'border:0.5px solid var(--border);',
         'transform:scale(0.95) translateY(10px);',
         'transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);',

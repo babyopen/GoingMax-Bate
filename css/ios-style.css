@@ -132,7 +132,7 @@
   /* 弹窗深色适配 */
   .backtest-modal-content{background:#1c1c1e}
   .backtest-modal-header{background:#1c1c1e;border-bottom-color:rgba(255,255,255,0.1)}
-  #zodiac-stat-modal > div{background:#1c1c1e}
+  #zodiac-stat-modal > div{background:var(--modal-bg)}
   #zodiac-stat-modal > div > div:first-child{border-bottom-color:rgba(255,255,255,0.1)}
   #zodiac-stat-title{color:#ffffff}
   #zodiac-stat-close{color:#ffffff}
@@ -589,11 +589,16 @@
   color: var(--sub-text) !important;
 }
 
-/* ========== 弹窗背景浅色覆盖 ========== */
+/* ========== 弹窗背景浅色覆盖 ==========
+   注：zodiac-stat 面板使用内联 var(--modal-bg)，此处若用 !important 覆盖会
+   使 token 失效，故改用同一 token 保证浅深模式观感一致。 */
 [data-theme="light"] .backtest-modal-content,
-[data-theme="light"] .backtest-modal-header,
-[data-theme="light"] #zodiac-stat-modal > div {
+[data-theme="light"] .backtest-modal-header {
   background: var(--card) !important;
+}
+
+[data-theme="light"] #zodiac-stat-modal > div {
+  background: var(--modal-bg) !important;
 }
 
 [data-theme="light"] .impossible-bm-card {
