@@ -4,6 +4,8 @@ dist/
 build/
 .cache/
 .tmp/
+# 第三方库本地化产物（压缩后源码，非项目代码，不参与 lint）
+vendor/
 
 # IDE 与系统
 .vscode/

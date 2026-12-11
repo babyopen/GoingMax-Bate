@@ -1,18 +1,39 @@
 /**
  * 【平台层】直播弹窗组件
- * 职责：显示直播视频流弹窗，支持HLS(m3u8)格式播放
+ * 职责：显示直播视频流弹窗，支持多线路切换（HLS m3u8 / FLV）
  * 依赖方向：平台层，被视图层/事件层调用
  */
 const LiveModal = {
   _modal: null,
   _video: null,
   _hlsPlayer: null,
+  _flvPlayer: null,
   _closeBtn: null,
   _hlsLoaded: false,
+  _flvLoaded: false,
   _checkTimer: null,
   _countdownTimer: null,
+  _currentLine: 'hls',
 
-  LIVE_URL: 'https://live-macaujc.com/live/livestream/new.m3u8',
+  /**
+   * 直播线路配置
+   * hls: HLS(m3u8)，走 hls.js，兼容性最好（含 iOS Safari 原生播放）
+   * flv: FLV，走 flv.js(MSE)，Android/桌面可用，iOS Safari 不支持 MSE 需降级
+   */
+  LINES: {
+    hls: {
+      key: 'hls',
+      label: '线路一',
+      url: 'https://live-macaujc.com/live/livestream/new.m3u8',
+      type: 'hls'
+    },
+    flv: {
+      key: 'flv',
+      label: '线路二',
+      url: 'https://live-macaujc.com/live/livestream/new.flv',
+      type: 'flv'
+    }
+  },
 
   init: function() {
     if (this._modal) return;
@@ -50,11 +71,47 @@ const LiveModal = {
           display: flex;
           justify-content: space-between;
           align-items: center;
+          gap: 10px;
           padding: 12px 16px;
           background: rgba(0,0,0,0.8);
           color: #fff;
         ">
-          <span style="font-size: 16px; font-weight: 600;">直播</span>
+          <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
+            <span style="font-size: 16px; font-weight: 600;flex-shrink:0;">直播</span>
+            <div id="live-modal-line-switch" role="tablist" aria-label="直播线路切换" style="
+              display:flex;
+              gap:4px;
+              padding:3px;
+              background: rgba(255,255,255,0.12);
+              border-radius:999px;
+              min-width:0;
+            ">
+              <button class="live-line-btn" data-line="hls" role="tab" aria-selected="true" style="
+                padding:5px 14px;
+                border:none;
+                border-radius:999px;
+                background: rgba(255,255,255,0.9);
+                color:#000;
+                font-size:13px;
+                font-weight:600;
+                cursor:pointer;
+                white-space:nowrap;
+                transition: background 0.2s, color 0.2s;
+              ">线路一</button>
+              <button class="live-line-btn" data-line="flv" role="tab" aria-selected="false" style="
+                padding:5px 14px;
+                border:none;
+                border-radius:999px;
+                background: transparent;
+                color: rgba(255,255,255,0.85);
+                font-size:13px;
+                font-weight:600;
+                cursor:pointer;
+                white-space:nowrap;
+                transition: background 0.2s, color 0.2s;
+              ">线路二</button>
+            </div>
+          </div>
           <button id="live-modal-close" style="
             background: none;
             border: none;
@@ -69,6 +126,7 @@ const LiveModal = {
             justify-content: center;
             border-radius: 50%;
             transition: background 0.2s;
+            flex-shrink:0;
           ">×</button>
         </div>
         <div id="live-modal-video-container" style="position: relative; width: 100%; padding-top: 56.25%; background: #000; overflow: hidden;">
@@ -147,7 +205,7 @@ const LiveModal = {
             padding: 20px;
             box-sizing: border-box;
           ">
-            <div style="margin-bottom: 8px;">直播加载失败</div>
+            <div id="live-modal-error-text" style="margin-bottom: 8px;">直播加载失败</div>
             <button id="live-modal-retry" style="
               padding: 8px 20px;
               background: var(--primary, #007AFF);
@@ -169,14 +227,24 @@ const LiveModal = {
     this._closeBtn = document.getElementById('live-modal-close');
     this._loadingEl = document.getElementById('live-modal-loading');
     this._errorEl = document.getElementById('live-modal-error');
+    this._errorTextEl = document.getElementById('live-modal-error-text');
     this._offlineEl = document.getElementById('live-modal-offline');
     this._countdownEl = document.getElementById('live-modal-countdown');
     this._retryBtn = document.getElementById('live-modal-retry');
     this._refreshBtn = document.getElementById('live-modal-refresh');
+    this._lineSwitchEl = document.getElementById('live-modal-line-switch');
+    this._lineBtns = Array.from(this._lineSwitchEl.querySelectorAll('.live-line-btn'));
 
     this._closeBtn.addEventListener('click', () => this.hide());
     this._retryBtn.addEventListener('click', () => this._playLive());
     this._refreshBtn.addEventListener('click', () => this._playLive());
+
+    // 线路切换：组件自身生命周期行为，由组件自管（同文件既有绑定方式）
+    this._lineBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.switchLine(btn.dataset.line);
+      });
+    });
 
     this._modal.addEventListener('click', (e) => {
       if (e.target === this._modal) {
@@ -191,6 +259,10 @@ const LiveModal = {
     });
   },
 
+  /**
+   * 加载 hls.js（线路一依赖）
+   * 2026-12-12：改用本地化 vendor/hls.min.js，消除外网 CDN 依赖
+   */
   _loadHlsJs: function() {
     return new Promise((resolve, reject) => {
       if (typeof Hls !== 'undefined') {
@@ -206,7 +278,7 @@ const LiveModal = {
 
       this._hlsLoading = new Promise((res, rej) => {
         const script = document.createElement('script');
-        script.src = 'https://cdn.bootcdn.net/ajax/libs/hls.js/1.5.13/hls.min.js';
+        script.src = 'vendor/hls.min.js';
         script.onload = () => {
           this._hlsLoaded = true;
           res();
@@ -221,6 +293,65 @@ const LiveModal = {
     });
   },
 
+  /**
+   * 加载 flv.js（线路二依赖）
+   * 2026-12-12：本地化 vendor/flv.min.js，按需加载（仅切换到线路二时才请求）
+   */
+  _loadFlvJs: function() {
+    return new Promise((resolve, reject) => {
+      if (typeof flvjs !== 'undefined') {
+        this._flvLoaded = true;
+        resolve();
+        return;
+      }
+
+      if (this._flvLoading) {
+        this._flvLoading.then(resolve).catch(reject);
+        return;
+      }
+
+      this._flvLoading = new Promise((res, rej) => {
+        const script = document.createElement('script');
+        script.src = 'vendor/flv.min.js';
+        script.onload = () => {
+          this._flvLoaded = true;
+          res();
+          resolve();
+        };
+        script.onerror = () => {
+          rej(new Error('flv.js 加载失败'));
+          reject(new Error('flv.js 加载失败'));
+        };
+        document.head.appendChild(script);
+      });
+    });
+  },
+
+  /**
+   * 切换直播线路
+   * @param {string} lineKey - 'hls' | 'flv'
+   */
+  switchLine: function(lineKey) {
+    if (!this.LINES[lineKey] || lineKey === this._currentLine) return;
+    this._currentLine = lineKey;
+    this._updateLineButtons();
+    // 切线后立即按新线路重播（离线时段则仅更新倒计时界面）
+    this._playLive();
+  },
+
+  /**
+   * 同步线路按钮的选中态（胶囊分段控件）
+   */
+  _updateLineButtons: function() {
+    if (!this._lineBtns) return;
+    this._lineBtns.forEach((btn) => {
+      const active = btn.dataset.line === this._currentLine;
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      btn.style.background = active ? 'rgba(255,255,255,0.9)' : 'transparent';
+      btn.style.color = active ? '#000' : 'rgba(255,255,255,0.85)';
+    });
+  },
+
   _showLoading: function() {
     if (this._loadingEl) this._loadingEl.style.display = 'flex';
     if (this._errorEl) this._errorEl.style.display = 'none';
@@ -231,9 +362,16 @@ const LiveModal = {
     if (this._loadingEl) this._loadingEl.style.display = 'none';
   },
 
-  _showError: function() {
+  /**
+   * 显示错误态
+   * @param {string} [message] - 自定义提示文案
+   */
+  _showError: function(message) {
     this._hideLoading();
     this._hideOffline();
+    if (this._errorTextEl) {
+      this._errorTextEl.textContent = message || '直播加载失败';
+    }
     if (this._errorEl) this._errorEl.style.display = 'flex';
   },
 
@@ -323,6 +461,9 @@ const LiveModal = {
     return totalMinutes >= LIVE_START && totalMinutes <= LIVE_END;
   },
 
+  /**
+   * 按当前线路播放直播
+   */
   _playLive: function() {
     if (!this._isLiveTime()) {
       this._showOffline();
@@ -333,6 +474,19 @@ const LiveModal = {
     this._showLoading();
     this._destroyPlayer();
 
+    const line = this.LINES[this._currentLine];
+    if (line.type === 'flv') {
+      this._playFlvLine(line);
+    } else {
+      this._playHlsLine(line);
+    }
+  },
+
+  /**
+   * 线路一：HLS(m3u8) 播放
+   * 优先 hls.js；不支持时回退浏览器原生 HLS（iOS Safari）
+   */
+  _playHlsLine: function(line) {
     this._loadHlsJs().then(() => {
       if (Hls.isSupported()) {
         this._hlsPlayer = new Hls({
@@ -341,7 +495,7 @@ const LiveModal = {
           liveSyncDurationCount: 3
         });
 
-        this._hlsPlayer.loadSource(this.LIVE_URL);
+        this._hlsPlayer.loadSource(line.url);
         this._hlsPlayer.attachMedia(this._video);
 
         this._hlsPlayer.on(Hls.Events.ERROR, (event, data) => {
@@ -359,7 +513,7 @@ const LiveModal = {
           this._hideLoading();
         }, 8000);
       } else if (this._video.canPlayType('application/vnd.apple.mpegurl')) {
-        this._video.src = this.LIVE_URL;
+        this._video.src = line.url;
         this._video.addEventListener('loadedmetadata', () => {
           this._hideLoading();
           this._video.play().catch(() => {});
@@ -376,6 +530,51 @@ const LiveModal = {
     });
   },
 
+  /**
+   * 线路二：FLV 播放（flv.js，基于 MSE）
+   * iOS Safari 不支持 MSE，需提示切换线路
+   */
+  _playFlvLine: function(line) {
+    this._loadFlvJs().then(() => {
+      if (!flvjs.isSupported()) {
+        this._showError('当前设备不支持 FLV 播放，请切换线路一');
+        return;
+      }
+
+      this._flvPlayer = flvjs.createPlayer({
+        type: 'flv',
+        url: line.url,
+        isLive: true,
+        hasAudio: true,
+        hasVideo: true,
+        cors: true
+      }, {
+        enableWorker: false,
+        enableStashBuffer: false,
+        stashInitialSize: 128,
+        autoCleanupSourceBuffer: true
+      });
+
+      this._flvPlayer.attachMediaElement(this._video);
+      this._flvPlayer.load();
+
+      this._flvPlayer.on(flvjs.Events.ERROR, () => {
+        this._showError();
+      });
+
+      this._flvPlayer.on(flvjs.Events.MEDIA_INFO, () => {
+        this._hideLoading();
+        this._video.play().catch(() => {});
+      });
+
+      setTimeout(() => {
+        this._hideLoading();
+      }, 8000);
+    }).catch(() => {
+      this._showError('播放器加载失败，请切换线路一');
+    });
+  },
+
   _destroyPlayer: function() {
     if (this._hlsPlayer) {
       try {
@@ -383,6 +582,15 @@ const LiveModal = {
         this._hlsPlayer.destroy();
       } catch(e) {}
       this._hlsPlayer = null;
+    }
+    if (this._flvPlayer) {
+      try {
+        this._flvPlayer.pause();
+        this._flvPlayer.unload();
+        this._flvPlayer.detachMediaElement();
+        this._flvPlayer.destroy();
+      } catch(e) {}
+      this._flvPlayer = null;
     }
     if (this._video) {
       try {
@@ -401,6 +609,8 @@ const LiveModal = {
     this._modal.style.opacity = '1';
     this._modal.style.visibility = 'visible';
     this._modal.querySelector('div').style.transform = 'scale(1)';
+    // 同步线路按钮选中态（首次打开或上次切换后重新进入）
+    this._updateLineButtons();
 
     setTimeout(() => {
       this._playLive();
