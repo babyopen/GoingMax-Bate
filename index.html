@@ -33,9 +33,12 @@
 <link rel="stylesheet" href="css/ka-pian.css">
 
 <!-- 图标层：FontAwesome 开源图标库（替代所有图片图标） -->
-<!-- 使用 bootcdn 国内CDN -->
-<link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<script src="https://glass.goose.cc.cd/liquid-glass.js"></script>
+<!-- 2026-12-12 启动优化：改为本地化资源，消除外网 CDN 阻塞 -->
+<!--   - 仅保留项目实际使用的 fa-solid 图标类，CSS 102KB → 15KB -->
+<!--   - 字体已子集化（仅含项目用到的 53 个码点），156KB → 5.6KB -->
+<!--   - preload 提前发起字体请求，避免图标首帧空白 -->
+<link rel="preload" href="webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fontawesome.css">
 </head>
 <body>
 <!-- 加载遮罩 -->

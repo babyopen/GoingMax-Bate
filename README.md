@@ -72,7 +72,8 @@
 │   └── common/             # 通用工具（cache / string / platform）
 │
 ├── data/                   # 数据层（data-query.js / filter.js）
-├── css/                    # 全局样式（含 daoHang.css 底部胶囊导航）
+├── css/                    # 全局样式（含 daoHang.css 底部胶囊导航、fontawesome.css）
+├── webfonts/               # 本地化字体（FontAwesome solid 子集，仅含项目实际使用的图标字形）
 │
 ├── .trae/rules/            # 架构宪法与规则
 ├── .eslintrc.js            # ESLint 强制校验
@@ -86,6 +87,7 @@
 2. **单一职责**：一个文件只做一件事；页面专属文件放入对应 `pages/<页面>/`，跨页复用文件放入公共 `views/`、`business/`
 3. **受保护契约**：`core/config.js` / `core/state.js` / `core/storage.js` 可变更，但需检查引用并验证旧数据兼容
 4. **事件统一**：交互使用 `data-action`，事件集中在 `event.js`，禁止内联事件与 hover 交互
+5. **静态资源本地化**：图标库等资源走 `webfonts/` + `css/` 本地文件，避免外网 CDN 阻塞首屏；新增图标时需同步更新 `css/fontawesome.css` 与字体子集
 
 ## 文档
 
