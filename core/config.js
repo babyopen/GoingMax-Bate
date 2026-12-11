@@ -70,7 +70,21 @@ const CONFIG = Object.freeze({
   VERSION: '2.7.1',
   DATA_VERSION: 1,
   API: Object.freeze({
-    HISTORY: 'https://history.macaumarksix.com/history/macaujc2/y/'
+    HISTORY: 'https://history.macaumarksix.com/history/macaujc2/y/',
+    // 2026-12-12 新增：最新开奖实时接口（提供真实开奖时刻 openTime）
+    // 主备两个域名：macaumarksix.com 为官方主域，history 子域为可用备源
+    LIVE2: Object.freeze([
+      'https://macaumarksix.com/api/live2',
+      'https://history.macaumarksix.com/api/live2'
+    ])
+  }),
+  // 2026-12-12 新增：直播时段相对开奖时刻的偏移（分钟）
+  //   实际开奖时刻来自 LIVE2 接口的 openTime，此处定义直播窗口的相对关系
+  LIVE_WINDOW: Object.freeze({
+    // 直播开始 = 开奖时刻前 2 分钟
+    START_OFFSET_MIN: -2,
+    // 直播结束 = 开奖时刻后 6 分钟
+    END_OFFSET_MIN: 6
   }),
   TOAST_DURATION: 2000,
   SCROLL_HIDE_DELAY: 1500,

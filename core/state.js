@@ -36,7 +36,11 @@ const StateManager = {
       selectedNumCount: 12,
       showCount: 20,
       currentTab: 'history',
-      autoRefreshTimer: null
+      autoRefreshTimer: null,
+      // 2026-12-12 新增：真实开奖时刻（来自 live2 接口）
+      //   drawTimeOfDay: {hour, minute, second}，接口不可用时为 null（回退硬编码）
+      drawTimeOfDay: null,
+      drawTimeFetchedAt: 0
     }
   },
 

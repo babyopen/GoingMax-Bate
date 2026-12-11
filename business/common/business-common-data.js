@@ -63,6 +63,95 @@ const BusinessCommonData = {
   },
 
   // ============================================================
+  // 2026-12-12 新增：最新开奖实时数据（live2 接口）
+  // 用途：获取真实开奖时刻（openTime），替代原先硬编码的 21:32:32
+  // 说明：接口返回数组，首条即最新一期；字段 openTime 形如 "2026-12-11 21:32:32"
+  // ============================================================
+
+  /**
+   * 拉取最新开奖实时数据
+   * 主备域名依次尝试，任一成功即返回
+   * @returns {Promise<{ok: boolean, item: Object|null, error: string}>}
+   */
+  fetchLiveLatest: async () => {
+    const urls = (typeof CONFIG !== 'undefined' && CONFIG.API && CONFIG.API.LIVE2) || [];
+    let lastError = '';
+    for (let i = 0; i < urls.length; i++) {
+      try {
+        const res = await fetch(urls[i], {
+          signal: (typeof AbortController !== 'undefined') ? AbortSignal.timeout(10000) : undefined
+        });
+        if (!res.ok) {
+          lastError = 'HTTP ' + res.status;
+          continue;
+        }
+        const data = await res.json();
+        // 接口返回数组，首条为最新一期；兼容单对象返回
+        const item = Array.isArray(data) ? data[0] : data;
+        if (item && item.openTime) {
+          return { ok: true, item: item, error: '' };
+        }
+        lastError = '数据格式异常';
+      } catch (e) {
+        lastError = (e && e.message) || '网络异常';
+      }
+    }
+    return { ok: false, item: null, error: lastError };
+  },
+
+  /**
+   * 从 openTime 字符串解析出「时刻部分」（时:分:秒）
+   * 接口返回 "2026-12-11 21:32:32"，开奖每天固定同一时刻，故只需时分秒
+   * @param {string} openTime
+   * @returns {{hour:number, minute:number, second:number}|null}
+   */
+  parseOpenTimeOfDay: (openTime) => {
+    if (!openTime || typeof openTime !== 'string') return null;
+    const m = openTime.match(/(\d{1,2}):(\d{2}):(\d{2})/);
+    if (!m) return null;
+    const hour = Number(m[1]);
+    const minute = Number(m[2]);
+    const second = Number(m[3]);
+    if (hour > 23 || minute > 59 || second > 59) return null;
+    return { hour: hour, minute: minute, second: second };
+  },
+
+  /**
+   * 计算下一次开奖时刻的 Date
+   * @param {{hour:number,minute:number,second:number}} tod - 开奖时刻（时分秒）
+   * @param {Date} [now] - 当前时间（便于测试注入）
+   * @returns {Date} 下一次开奖的时刻
+   */
+  getNextDrawTime: (tod, now) => {
+    const base = now || new Date();
+    if (!tod) return null;
+    const target = new Date(base);
+    target.setHours(tod.hour, tod.minute, tod.second, 0);
+    if (target <= base) {
+      target.setDate(target.getDate() + 1);
+    }
+    return target;
+  },
+
+  /**
+   * 判断当前是否处于开奖时段（开奖时刻前后若干分钟内）
+   * @param {{hour:number,minute:number,second:number}} tod - 开奖时刻
+   * @param {number} [windowMin] - 时段窗口（分钟）
+   * @param {Date} [now]
+   * @returns {boolean}
+   */
+  isInDrawWindow: (tod, windowMin, now) => {
+    if (!tod) return false;
+    const w = typeof windowMin === 'number' ? windowMin : 8;
+    const base = now || new Date();
+    const target = new Date(base);
+    target.setHours(tod.hour, tod.minute, tod.second, 0);
+    const diff = target.getTime() - base.getTime();
+    // 开奖时刻 ± windowMin 内视为开奖时段
+    return diff <= w * 60000 && diff >= -w * 60000;
+  },
+
+  // ============================================================
   // v2.7.0 新增：分析快照缓存层
   // 解决问题：refreshHistory / renderFullAnalysis / renderZodiacAnalysis / initGiongTab
   //   每次都会重新遍历 historyData 计算 specials + 各种统计。

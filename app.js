@@ -78,6 +78,10 @@ async function initApp() {
     // 12. 启动分析页面倒计时和自动刷新检查
     Business.startCountdown();
     Business.checkDrawTimeLoop();
+    // 12.1 拉取真实开奖时刻（live2 接口，主备双域名）
+    //   - 异步执行，不阻塞首屏；失败时倒计时保持硬编码回退
+    //   - 成功后 syncDrawTime 内部会重启 startCountdown，切换到真实时刻
+    try { Business.syncDrawTime(); } catch(e) { console.warn('同步开奖时刻失败:', e); }
     // 13. 后台静默更新历史数据
     Business.refreshHistory(true);
     // 14. 新增：初始化当前主页临时筛选状态持久化（必须在 renderAll 之前完成恢复）

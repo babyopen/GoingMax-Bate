@@ -1217,9 +1217,9 @@ Object.assign(Business, {
 
     const timer = CommonCache.TimerManager.setInterval('countdown', () => {
       const now = new Date();
-      const target = new Date();
-      target.setHours(21, 32, 32, 0);
-      if(now > target) target.setDate(target.getDate() + 1);
+      // 2026-12-12：开奖时刻改由 live2 接口提供，接口不可用时回退硬编码 21:32:32
+      const target = Business.getNextDrawTime(now);
+      if(!target) return;
       const diff = target - now;
       const h = String(Math.floor(diff / 3600000)).padStart(2, '0');
       const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
@@ -1237,11 +1237,79 @@ Object.assign(Business, {
   },
 
   /**
+   * 获取下一次开奖时刻
+   * 优先使用 live2 接口返回的真实开奖时刻，接口不可用时回退硬编码 21:32:32
+   * @param {Date} [now] - 当前时间（便于测试注入）
+   * @returns {Date|null} 下一次开奖时刻
+   */
+  getNextDrawTime: (now) => {
+    const base = now || new Date();
+    const tod = Business.getDrawTimeOfDay();
+    if(tod) {
+      const target = BusinessCommonData.getNextDrawTime(tod, base);
+      if(target) return target;
+    }
+    // 回退：接口不可用时保持原有硬编码行为
+    const fallback = new Date(base);
+    fallback.setHours(21, 32, 32, 0);
+    if(base > fallback) fallback.setDate(fallback.getDate() + 1);
+    return fallback;
+  },
+
+  /**
+   * 获取当前生效的开奖时刻（时分秒）
+   * @returns {{hour:number,minute:number,second:number}|null}
+   */
+  getDrawTimeOfDay: () => {
+    const state = StateManager._state;
+    return (state && state.analysis && state.analysis.drawTimeOfDay) || null;
+  },
+
+  /**
+   * 拉取真实开奖时刻并写入 state（2026-12-12 新增）
+   * 主备域名自动切换；失败时保留原有硬编码行为，不影响功能
+   * @returns {Promise<boolean>} 是否成功获取
+   */
+  syncDrawTime: async () => {
+    try {
+      const res = await BusinessCommonData.fetchLiveLatest();
+      if(!res.ok || !res.item) {
+        console.warn('[Business.syncDrawTime] 获取开奖时刻失败，回退默认时刻:', res.error);
+        return false;
+      }
+      const tod = BusinessCommonData.parseOpenTimeOfDay(res.item.openTime);
+      if(!tod) {
+        console.warn('[Business.syncDrawTime] openTime 解析失败:', res.item.openTime);
+        return false;
+      }
+      const state = StateManager._state;
+      const newAnalysis = {
+        ...state.analysis,
+        drawTimeOfDay: tod,
+        drawTimeFetchedAt: Date.now()
+      };
+      StateManager.setState({ analysis: newAnalysis }, false);
+      // 倒计时目标时刻可能变化，重启以立即生效
+      Business.startCountdown();
+      return true;
+    } catch(e) {
+      console.warn('[Business.syncDrawTime] 异常:', e);
+      return false;
+    }
+  },
+
+  /**
    * 检查是否在开奖时间
+   * 2026-12-12：优先按 live2 接口的真实开奖时刻判断，接口不可用时回退硬编码 21:32-21:40
    * @returns {boolean} 是否在开奖时间
    */
   isInDrawTime: () => {
     const now = new Date();
+    const tod = Business.getDrawTimeOfDay();
+    if(tod) {
+      // 开奖时刻 ±8 分钟视为开奖时段（与原有 21:32-21:40 窗口接近）
+      return BusinessCommonData.isInDrawWindow(tod, 8, now);
+    }
     const h = now.getHours();
     const m = now.getMinutes();
     return h === 21 && m >= 32 && m <= 40;

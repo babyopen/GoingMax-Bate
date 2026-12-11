@@ -415,21 +415,34 @@ const LiveModal = {
   _updateCountdown: function() {
     if (!this._countdownEl) return;
     const now = new Date();
-    const LIVE_START_HOUR = 21;
-    const LIVE_START_MIN = 30;
-    const LIVE_END_MIN = 38;
+    // 2026-12-12：直播窗口相对真实开奖时刻偏移（CONFIG.LIVE_WINDOW）
+    // 平台层不直接引用 Business，防御式读取；读取不到回退硬编码 21:30-21:38
+    const tod = this._getDrawTimeOfDay();
+    const windowCfg = (typeof CONFIG !== 'undefined' && CONFIG.LIVE_WINDOW) || null;
+
+    let targetStart, liveStartMinutes, liveEndMinutes;
+    if (tod && windowCfg) {
+      const baseMinutes = tod.hour * 60 + tod.minute;
+      liveStartMinutes = baseMinutes + windowCfg.START_OFFSET_MIN;
+      liveEndMinutes = baseMinutes + windowCfg.END_OFFSET_MIN;
+      targetStart = new Date(now);
+      targetStart.setHours(tod.hour, tod.minute, 0, 0);
+      targetStart.setMinutes(targetStart.getMinutes() + windowCfg.START_OFFSET_MIN);
+    } else {
+      liveStartMinutes = 21 * 60 + 30;
+      liveEndMinutes = 21 * 60 + 38;
+      targetStart = new Date(now);
+      targetStart.setHours(21, 30, 0, 0);
+    }
 
     let targetTime;
     const currentMinutes = now.getHours() * 60 + now.getMinutes();
-    const liveStartMinutes = LIVE_START_HOUR * 60 + LIVE_START_MIN;
 
     if (currentMinutes < liveStartMinutes) {
-      targetTime = new Date(now);
-      targetTime.setHours(LIVE_START_HOUR, LIVE_START_MIN, 0, 0);
-    } else if (currentMinutes > LIVE_START_HOUR * 60 + LIVE_END_MIN) {
-      targetTime = new Date(now);
+      targetTime = targetStart;
+    } else if (currentMinutes > liveEndMinutes) {
+      targetTime = new Date(targetStart);
       targetTime.setDate(targetTime.getDate() + 1);
-      targetTime.setHours(LIVE_START_HOUR, LIVE_START_MIN, 0, 0);
     } else {
       this._countdownEl.textContent = '直播中...';
       return;
@@ -451,14 +464,37 @@ const LiveModal = {
 
   _isLiveTime: function() {
     const now = new Date();
-    const hours = now.getHours();
-    const minutes = now.getMinutes();
-    const totalMinutes = hours * 60 + minutes;
+    const tod = this._getDrawTimeOfDay();
+    const windowCfg = (typeof CONFIG !== 'undefined' && CONFIG.LIVE_WINDOW) || null;
 
-    const LIVE_START = 21 * 60 + 30;
-    const LIVE_END = 21 * 60 + 38;
+    let startMin, endMin;
+    if (tod && windowCfg) {
+      const baseMinutes = tod.hour * 60 + tod.minute;
+      startMin = baseMinutes + windowCfg.START_OFFSET_MIN;
+      endMin = baseMinutes + windowCfg.END_OFFSET_MIN;
+    } else {
+      // 回退硬编码窗口 21:30-21:38
+      startMin = 21 * 60 + 30;
+      endMin = 21 * 60 + 38;
+    }
+    const totalMinutes = now.getHours() * 60 + now.getMinutes();
+    return totalMinutes >= startMin && totalMinutes <= endMin;
+  },
 
-    return totalMinutes >= LIVE_START && totalMinutes <= LIVE_END;
+  /**
+   * 防御式读取真实开奖时刻（时分秒）
+   * 平台层不直接依赖 Business，因此 typeof 检查 + try/catch 兜底
+   * @returns {{hour:number,minute:number,second:number}|null}
+   */
+  _getDrawTimeOfDay: function() {
+    try {
+      if (typeof Business !== 'undefined' && typeof Business.getDrawTimeOfDay === 'function') {
+        return Business.getDrawTimeOfDay();
+      }
+    } catch (e) {
+      // 读取失败时静默回退硬编码
+    }
+    return null;
   },
 
   /**
