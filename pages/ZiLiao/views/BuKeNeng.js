@@ -142,7 +142,7 @@ const ViewImpossible = {
   },
 
   /**
-   * 实际渲染 DOM：标题 + 下一期预测条 + 回测入口按钮 + 评分规则说明
+   * 实际渲染 DOM：标题 + 下一期预测条 + 回测入口按钮
    */
   _render: function(card, nowData, btRows) {
     let html = '';
@@ -156,7 +156,6 @@ const ViewImpossible = {
 
     // 回测入口（点击弹窗）
     html += this._renderBacktrackEntry(btRows);
-    html += this._renderFooter();
     html += '</div>';
 
     card.innerHTML = html;
@@ -177,20 +176,6 @@ const ViewImpossible = {
     html += '<span class="impossible-title">禁</span>';
     html += '<span class="impossible-subtitle">基于最近 24 期 · 5 维加权评分 · 每期=杀掉该选项</span>'; // v2.6.3: 波色只显示 红/绿/蓝，算法已统一使用纯波色判定
     html += '</div>';
-    return html + '</div>';
-  },
-
-  _renderFooter: function() {
-    let html = '<div class="impossible-footer">';
-    html += '<div class="impossible-footer-title">评分规则（5 维加权）</div>';
-    html += '<div class="impossible-footer-grid">';
-    html += '<div class="footer-cell"><span class="footer-cell-label">频率倒数</span><span class="footer-cell-weight">30%</span></div>';
-    html += '<div class="footer-cell"><span class="footer-cell-label">遗漏衰减</span><span class="footer-cell-weight">25%</span></div>';
-    html += '<div class="footer-cell"><span class="footer-cell-label">近期冷热</span><span class="footer-cell-weight">20%</span></div>';
-    html += '<div class="footer-cell"><span class="footer-cell-label">反转信号</span><span class="footer-cell-weight">10%</span></div>';
-    html += '<div class="footer-cell"><span class="footer-cell-label">趋势方向</span><span class="footer-cell-weight">15%</span></div>';
-    html += '</div>';
-    html += '<div class="impossible-footer-tip">仅供娱乐参考 · 不构成投资建议</div>';
     return html + '</div>';
   },
 
@@ -236,6 +221,8 @@ const ViewImpossible = {
     const color = nowData.color.top.name; // 只显示波色 红/绿/蓝
     const t = nowData.tail.top.name;
     const h = nowData.head.top.name;
+    const colorTone = { '红': 'red', '蓝': 'blue', '绿': 'green' }[color] || '';
+    const colorCellClass = colorTone ? ' impossible-next-color-cell impossible-next-color-' + colorTone : '';
 
     return '<div class="impossible-next-block">' +
       '<div class="impossible-next-title">第 ' + nextExpect + ' 期 · 待开奖</div>' +
@@ -244,16 +231,12 @@ const ViewImpossible = {
           '<div class="impossible-next-td"><b>' + nextExpect + '</b></div></div>' +
         '<div class="impossible-next-cell"><div class="impossible-next-th">生肖</div>' +
           '<div class="impossible-next-td">' + this._pill(z) + '</div></div>' +
-        '<div class="impossible-next-cell"><div class="impossible-next-th">波色</div>' +
+        '<div class="impossible-next-cell' + colorCellClass + '"><div class="impossible-next-th">波色</div>' +
           '<div class="impossible-next-td">' + this._pill(color) + '</div></div>' +
         '<div class="impossible-next-cell"><div class="impossible-next-th">头数</div>' +
           '<div class="impossible-next-td">' + this._pill(h) + '</div></div>' +
         '<div class="impossible-next-cell"><div class="impossible-next-th">尾数</div>' +
           '<div class="impossible-next-td">' + this._pill(t) + '</div></div>' +
-        '<div class="impossible-next-cell"><div class="impossible-next-th">结果</div>' +
-          '<div class="impossible-next-td"><span class="impossible-td-pending">？</span></div></div>' +
-        '<div class="impossible-next-cell"><div class="impossible-next-th">状态</div>' +
-          '<div class="impossible-next-td"><span class="impossible-status impossible-status-pending">待开</span></div></div>' +
       '</div>' +
     '</div>';
   },

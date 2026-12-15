@@ -139,7 +139,6 @@ const ViewZodiacGiongColor = {
       sequence: data.sequence || [],
       typePrefix: 'cl',
       valueKey: 'color',
-      colors: { '红': '#EF4444', '蓝': '#3B82F6', '绿': '#22C55E' },
       stats: colorData ? colorData.count : null,
       total: colorData ? colorData.period : 0,
       patterns: data.patterns || [],

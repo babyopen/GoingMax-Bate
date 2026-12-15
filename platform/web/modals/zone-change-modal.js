@@ -89,7 +89,8 @@ const ZoneChangeModal = {
       const changeClass = r.changed ? 'zone-changed' : 'zone-unchanged';
       const arrow = r.changed ? '↗' : '→';
       const missText = r.missInterval === -1 ? '首现' : '隔' + r.missInterval + '期';
-      html += '<div class="zone-change-item ' + changeClass + '" style="background:var(--lg-row-bg);border-radius:8px;padding:8px;border:0.5px solid var(--lg-row-border);">';
+      const rowCardStyle = r.changed ? 'background:var(--lg-row-bg);border:0.5px solid var(--lg-row-border);' : 'background:transparent;border:0.5px solid transparent;';
+      html += '<div class="zone-change-item ' + changeClass + '" style="border-radius:8px;padding:8px;' + rowCardStyle + '">';
       html += '<span class="zone-change-expect">' + r.expect + '期</span>';
       html += '<span class="zone-change-zodiac">' + r.zodiac + '</span>';
       html += '<span class="zone-change-miss">' + missText + '</span>';

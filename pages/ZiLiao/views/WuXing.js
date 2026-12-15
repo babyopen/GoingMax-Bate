@@ -142,7 +142,6 @@ const ViewZodiacGiongWuxing = {
       sequence: data.sequence || [],
       typePrefix: 'wx',
       valueKey: 'wuxing',
-      colors: { '金': '#FFD700', '木': '#22C55E', '水': '#0EA5E9', '火': '#EF4444', '土': '#A78BFA' },
       stats: wuxingData ? wuxingData.count : null,
       total: wuxingData ? wuxingData.period : 0,
       patterns: data.patterns || [],

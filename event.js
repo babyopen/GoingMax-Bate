@@ -641,6 +641,16 @@ const EventBinder = {
         });
       }
       else if(action === 'toggleDetail') Business.toggleDetail(actionBtn.dataset.target);
+      else if(action === 'toggleFollowCollapse') {
+        const content = document.getElementById(actionBtn.getAttribute('aria-controls'));
+        if (content) {
+          const willExpand = content.hidden;
+          content.hidden = !willExpand;
+          actionBtn.setAttribute('aria-expanded', String(willExpand));
+          const label = actionBtn.querySelector('.follow-collapse-label');
+          if (label) label.textContent = willExpand ? '收起' : '展开';
+        }
+      }
       else if(action === 'loadMoreHistory') Business.loadMoreHistory();
       else if(action === 'toggleExcludeLock') {
         // v2.0.9 架构修复：事件层读取 DOM 状态，传递给业务层（业务层禁止读取 DOM）

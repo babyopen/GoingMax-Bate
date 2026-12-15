@@ -132,13 +132,15 @@ const ViewZodiacGiong = {
       return;
     }
 
-    let html = '<div class="latest-follow-card"><div class="latest-follow-header">';
-    html += '<div class="latest-follow-subtitle">第' + latestData.expect + '期 <strong>' + latestData.zodiac + '</strong> 出现后的跟随情况</div>';
-    html += '</div>';
+    let html = '<div class="latest-follow-card">';
+    html += '<button type="button" class="latest-follow-header follow-collapse-header" data-action="toggleFollowCollapse" aria-expanded="false" aria-controls="latestFollowContent">';
+    html += '<span class="latest-follow-subtitle">第' + latestData.expect + '期 <strong>' + latestData.zodiac + '</strong> 出现后的跟随情况</span>';
+    html += '<span class="follow-collapse-label">展开</span>';
+    html += '</button>';
     if (latestData.topFollowers && latestData.topFollowers.length > 0) {
       html += ViewZodiacGiong._renderLatestFollowContent(latestData);
     } else {
-      html += '<div class="latest-follow-empty">暂无跟随数据</div>';
+      html += '<div class="latest-follow-empty follow-collapse-content" id="latestFollowContent" hidden>暂无跟随数据</div>';
     }
     html += '</div>';
     container.innerHTML = html;
@@ -147,7 +149,7 @@ const ViewZodiacGiong = {
   _renderLatestFollowContent: function(latestData) {
     // 复制按钮阻止冒泡，避免触发父级的回测弹窗动作
     const zodiacsTop6 = latestData.topFollowers.slice(0, 6).map(function(it){ return it.zodiac; }).join(' ');
-    let html = '<div class="latest-follow-content" data-action="showLatestFollowBacktest" data-zodiac="' + latestData.zodiac + '" style="cursor:pointer;">';
+    let html = '<div class="latest-follow-content follow-collapse-content" id="latestFollowContent" data-action="showLatestFollowBacktest" data-zodiac="' + latestData.zodiac + '" style="cursor:pointer;" hidden>';
     html += '<button type="button" class="latest-follow-copy-btn" data-action="copyZodiacTop6" data-tails="' + zodiacsTop6 + '" title="复制 Top 6 跟随生肖" aria-label="复制 Top 6 跟随生肖">';
     html += '<svg class="latest-follow-copy-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">';
     html += '<path fill="currentColor" d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/>';
@@ -225,11 +227,13 @@ const ViewZodiacGiong = {
       return;
     }
 
-    let html = '<div class="tail-follow-card"><div class="tail-follow-header">';
-    html += '<div class="tail-follow-subtitle">第' + tailData.expect + '期 尾数 <strong class="tail-follow-current">' + tailData.tail + '</strong> 后，过去 ' + tailData.windowSize + ' 期内的跟随分布</div>';
-    html += '</div>';
+    let html = '<div class="tail-follow-card">';
+    html += '<button type="button" class="tail-follow-header follow-collapse-header" data-action="toggleFollowCollapse" aria-expanded="false" aria-controls="tailFollowContent">';
+    html += '<span class="tail-follow-subtitle">第' + tailData.expect + '期 尾数 <strong class="tail-follow-current">' + tailData.tail + '</strong> 后的跟随情况</span>';
+    html += '<span class="follow-collapse-label">展开</span>';
+    html += '</button>';
     if (tailData.sampleCount === 0) {
-      html += '<div class="tail-follow-empty">过去 ' + tailData.windowSize + ' 期内未出现相同尾数，暂无跟随数据</div>';
+      html += '<div class="tail-follow-empty follow-collapse-content" id="tailFollowContent" hidden>过去 ' + tailData.windowSize + ' 期内未出现相同尾数，暂无跟随数据</div>';
     } else {
       html += ViewZodiacGiong._renderLatestTailFollowContent(tailData);
     }
@@ -241,7 +245,7 @@ const ViewZodiacGiong = {
   _renderLatestTailFollowContent: function(tailData) {
     // 复制按钮阻止冒泡，避免触发父级的回测弹窗动作
     const tailsTop6 = tailData.topFollowers.slice(0, 6).map(function(it){ return it.tail; }).join(' ');
-    let html = '<div class="tail-follow-content" data-action="showTailBacktest" data-tail="' + tailData.tail + '" style="cursor:pointer;">';
+    let html = '<div class="tail-follow-content follow-collapse-content" id="tailFollowContent" data-action="showTailBacktest" data-tail="' + tailData.tail + '" style="cursor:pointer;" hidden>';
     html += '<button type="button" class="tail-follow-copy-btn" data-action="copyTailTop6" data-tails="' + tailsTop6 + '" title="复制 Top 6 跟随尾数" aria-label="复制 Top 6 跟随尾数">';
     html += '<svg class="tail-follow-copy-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">';
     html += '<path fill="currentColor" d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/>';

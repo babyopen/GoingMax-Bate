@@ -49,7 +49,7 @@ const ImpossibleBacktrackModal = {
           '<div class="impossible-bm-title">回测记录</div>' +
           '<button class="impossible-bm-close" type="button" aria-label="关闭">×</button>' +
         '</div>' +
-        '<div class="impossible-bm-stats"></div>' +
+        '<div class="impossible-bm-stats" aria-label="回测统计"></div>' +
         '<div class="impossible-bm-body">' +
           '<div class="impossible-bm-content"></div>' +
         '</div>' +
@@ -93,14 +93,23 @@ const ImpossibleBacktrackModal = {
     const total = stats && stats.total != null ? stats.total : rows.length;
     const fullHit = stats && stats.fullHit != null ? stats.fullHit : 0;
     const acc = stats && stats.acc != null ? stats.acc : 0;
-    let accColor = 'var(--fg-red)';
-    if (acc >= 70) accColor = 'var(--fg-green)';
-    else if (acc >= 50) accColor = 'var(--fg-orange)';
+    let accClass = 'is-low';
+    if (acc >= 70) accClass = 'is-high';
+    else if (acc >= 50) accClass = 'is-mid';
 
     modal.querySelector('.impossible-bm-stats').innerHTML =
-      '共 <b>' + total + '</b> 期 · ' +
-      '5维全准 <b style="color:var(--fg-green);">' + fullHit + '</b> 期 · ' +
-      '命中率 <b style="color:' + accColor + ';">' + acc + '%</b>';
+      '<div class="impossible-bm-stat">' +
+        '<span class="impossible-bm-stat-label">总期数</span>' +
+        '<strong class="impossible-bm-stat-value">' + total + '<small>期</small></strong>' +
+      '</div>' +
+      '<div class="impossible-bm-stat">' +
+        '<span class="impossible-bm-stat-label">5维全准</span>' +
+        '<strong class="impossible-bm-stat-value is-hit">' + fullHit + '<small>期</small></strong>' +
+      '</div>' +
+      '<div class="impossible-bm-stat">' +
+        '<span class="impossible-bm-stat-label">命中率</span>' +
+        '<strong class="impossible-bm-stat-value ' + accClass + '">' + acc + '%</strong>' +
+      '</div>';
 
     // 渲染表格
     modal.querySelector('.impossible-bm-content').innerHTML = ImpossibleBacktrackModal._renderTable(rows);

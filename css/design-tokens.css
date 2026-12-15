@@ -70,6 +70,11 @@
   --attr-warm-fg: #A05D00;   /* 温：rgba(250,140,22,.10) 底 */
   --attr-hot-fg: #1D7F35;    /* 热：绿色系 */
   --attr-cold-fg: #C41D14;   /* 冷：红色系 */
+  --attr-metal-fg: #8A5A00;  /* 金：柔和金属色，浅底可读 */
+  --attr-wood-fg: #1D7F35;   /* 木 */
+  --attr-water-fg: #0065DB;  /* 水 */
+  --attr-fire-fg: #C41D14;   /* 火 */
+  --attr-earth-fg: #7C2BC4;  /* 土 */
 
   /* ====== v2.7.2 通用语义前景色（AA 达标） ======
      原始值在浅色/深色卡片上均 < 3:1（如 drop-arrow-yellow #FFCC00
@@ -319,6 +324,11 @@
     --attr-warm-fg: #FFB44D;
     --attr-hot-fg: #5BD672;
     --attr-cold-fg: #FF6961;
+    --attr-metal-fg: #E8BD5A;
+    --attr-wood-fg: #5BD672;
+    --attr-water-fg: #74C8FF;
+    --attr-fire-fg: #FF7875;
+    --attr-earth-fg: #C77DFF;
 
     /* ====== v2.7.2 深色通用语义前景色（AA 达标） ====== */
     --fg-yellow: #FFCC00;    /* 黄：保持 iOS 亮黄 */
@@ -425,6 +435,11 @@
   --attr-warm-fg: #FFB44D;
   --attr-hot-fg: #5BD672;
   --attr-cold-fg: #FF6961;
+  --attr-metal-fg: #E8BD5A;
+  --attr-wood-fg: #5BD672;
+  --attr-water-fg: #74C8FF;
+  --attr-fire-fg: #FF7875;
+  --attr-earth-fg: #C77DFF;
 
   /* ====== v2.7.2 深色通用语义前景色（AA 达标） ====== */
   --fg-yellow: #FFCC00;

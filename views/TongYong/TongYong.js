@@ -544,7 +544,6 @@ const ViewCommon = {
    * @param {string} config.trendAction - 趋势点击 action
    * @param {string} [config.typePrefix] - CSS class 前缀（如 'size-', 'oddeven-'）
    * @param {string} [config.valueKey] - 序列数据项中取值的 key（如 'wuxing', 'color'）
-   * @param {Object} [config.colors] - 值到颜色的映射 { '金': '#FFD700', '木': '#22C55E' }
    * @returns {string} HTML
    */
   renderCombinedAnalysisContent: function(config) {
@@ -557,15 +556,21 @@ const ViewCommon = {
       ViewCommon._renderCombinedTrend(config);
   },
 
+  _getCombinedToneClass: function(value) {
+    const tones = {
+      '金': 'jin', '木': 'mu', '水': 'shui', '火': 'huo', '土': 'tu',
+      '红': 'hong', '蓝': 'lan', '绿': 'lv'
+    };
+    return tones[value] ? 'combined-tone-' + tones[value] : '';
+  },
+
   _renderCombinedSequence: function(config) {
     const prefix = config.typePrefix || '';
     const valueKey = config.valueKey || 'value';
-    const colors = config.colors || {};
     return '<div class="combined-sequence-row">' + config.sequence.slice().reverse().map(function(item) {
       const val = item[valueKey] || item.value || '';
-      const color = colors[val] || '#999';
-      const fg = Utils.getAccessibleTextColor(color);
-      return '<span class="combined-seq-item ' + prefix + '-item" style="background:' + color + ';color:' + fg + ';">' + val + '</span>';
+      const tone = ViewCommon._getCombinedToneClass(val);
+      return '<span class="combined-seq-item combined-tone ' + prefix + '-item ' + tone + '">' + val + '</span>';
     }).join('') + '</div>';
   },
 
@@ -580,21 +585,18 @@ const ViewCommon = {
 
   _renderCombinedStat: function(key, config) {
     const prefix = config.typePrefix || '';
-    const colors = config.colors || {};
     const count = config.stats[key] || 0;
     const total = config.total || 1;
     const percent = total > 0 ? Math.round((count / total) * 100) : 0;
-    const color = colors[key] || '#999';
-    return '<div class="' + prefix + '-stat"><span class="' + prefix + '-name">' + key + '</span><span class="' + prefix + '-count">' + count + '</span><span class="' + prefix + '-bar-bg"><span class="' + prefix + '-bar-fill" style="width:' + percent + '%;background:' + color + ';"></span></span><span class="' + prefix + '-pct">' + percent + '%</span></div>';
+    const tone = ViewCommon._getCombinedToneClass(key);
+    return '<div class="' + prefix + '-stat combined-tone ' + tone + '"><span class="' + prefix + '-name">' + key + '</span><span class="' + prefix + '-count">' + count + '</span><span class="' + prefix + '-bar-bg"><span class="' + prefix + '-bar-fill" style="width:' + percent + '%;"></span></span><span class="' + prefix + '-pct">' + percent + '%</span></div>';
   },
 
   _renderCombinedPatterns: function(config) {
     if (!config.patterns || config.patterns.length === 0) return '';
-    const colors = config.colors || {};
     return '<div class="combined-patterns">' + config.patterns.map(function(p) {
-      const pColor = colors[p.type.charAt(0)] || '#666';
-      const pFg = Utils.getAccessibleTextColor(pColor);
-      return '<span class="pattern-tag" style="background:' + pColor + ';color:' + pFg + ';">' + p.type + p.count + '</span>';
+      const tone = ViewCommon._getCombinedToneClass(p.type.charAt(0));
+      return '<span class="pattern-tag combined-tone ' + tone + '">' + p.type + p.count + '</span>';
     }).join('') + '</div>';
   },
 
@@ -626,20 +628,17 @@ const ViewCommon = {
     const value = item[valueKey] || item.prediction;
     if (!value || value === '-') return '';
     const prefix = config.typePrefix || '';
-    const colors = config.colors || {};
-    const color = colors[value] || '#999';
-    const fg = Utils.getAccessibleTextColor(color);
-    return '<span class="trend-predict ' + prefix + '-predict trend-' + suffix + '-item" data-idx="' + idx + '" style="background:' + color + ';color:' + fg + ';">' + value + '</span>' +
+    const tone = ViewCommon._getCombinedToneClass(value);
+    return '<span class="trend-predict combined-tone ' + prefix + '-predict trend-' + suffix + '-item ' + tone + '" data-idx="' + idx + '">' + value + '</span>' +
       '<span class="trend-conf trend-' + suffix + '-conf">' + item.confidence + '%</span>';
   },
 
   _renderCombinedSingleTrend: function(config) {
     const prefix = config.typePrefix || '';
-    const colors = config.colors || {};
-    const predColor = colors[config.trend.prediction] || '#999';
-    const tFg = Utils.getAccessibleTextColor(predColor);
+    const prediction = config.trend.prediction;
+    const tone = ViewCommon._getCombinedToneClass(prediction);
     let html = '<div class="combined-trend" data-action="' + config.trendAction + '" style="cursor:pointer;">';
-    html += '<span class="trend-predict ' + prefix + '-predict" style="background:' + predColor + ';color:' + tFg + ';">' + config.trend.prediction + '</span>';
+    html += '<span class="trend-predict combined-tone ' + prefix + '-predict ' + tone + '">' + prediction + '</span>';
     html += '<span class="trend-conf">' + config.trend.confidence + '%</span>';
     if (config.trend.reason) html += '<span class="trend-reason">' + config.trend.reason + '</span>';
     return html + '</div>';
