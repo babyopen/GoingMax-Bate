@@ -41,3 +41,7 @@ yarn.lock
 .profile
 .bash_history
 .nyc_output
+
+# ============ 打包产物 ============
+# 分享用 zip 由本地打包生成，不纳入版本管理
+.trae-html-share-packages/*.zip
