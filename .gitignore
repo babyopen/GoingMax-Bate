@@ -45,3 +45,27 @@ yarn.lock
 # ============ 打包产物 ============
 # 分享用 zip 由本地打包生成，不纳入版本管理
 .trae-html-share-packages/*.zip
+
+# ============ Capacitor 原生工程 ============
+# Web 资源构建副本（由 npm run build:web 生成，不手工维护）
+www/
+# 原生构建产物
+build/
+android/.gradle/
+android/app/build/
+android/build/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/capacitor-cordova-android-plugins/
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/capacitor.plugins.json
+ios/App/Pods/
+ios/App/Podfile.lock
+ios/App/build/
+ios/App/App.xcworkspace/xcuserdata/
+ios/App/App.xcodeproj/xcuserdata/
+ios/DerivedData/
+# 本机 SDK 路径，不应提交
+android/local.properties

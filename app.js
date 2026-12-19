@@ -1,5 +1,8 @@
 async function initApp() {
   try {
+    // 0.3 原生状态栏与主题同步；Web 预览内部自动降级
+    NativeBridge.initAppearance();
+
     // 0.4. 启动期预热号码→颜色/五行反查 Map（2026-07-04 性能优化 P2）
     //   必须在 Render.buildNumList() 之前调用；不影响任何外部行为
     if (typeof Utils !== 'undefined' && typeof Utils.prewarmNumMaps === 'function') {
@@ -52,6 +55,7 @@ async function initApp() {
         BusinessSettings.init();
         ViewSettings.mount();
         ViewSettings.applyAppearance(BusinessSettings.getSaved());
+        NativeBridge.checkLocalVersionNotice();
       } catch (e) {
         console.warn('系统设置初始化失败:', e);
       }
@@ -107,8 +111,14 @@ async function initApp() {
       // 1) 同步方案分组和筛选状态
       // 2) 同步滑动窗口 LRU 缓存（由业务层提供处理函数）
       window.addEventListener('storage', function(e) {
-        try { Business.FilterGroup._persistGroups(); } catch(_) {}
-        try { if (Business._flushCurrentFilter) Business._flushCurrentFilter(); } catch(_) {}
+        const key = e && e.key;
+        const keys = (typeof Storage !== 'undefined' && Storage.KEYS) ? Storage.KEYS : null;
+        if (!key || !keys || key === keys.FILTER_GROUPS || key === keys.CURRENT_GROUP_ID) {
+          try { Business.FilterGroup._persistGroups(); } catch(_) {}
+        }
+        if (!key || !keys || key === keys.CURRENT_FILTER) {
+          try { if (Business._flushCurrentFilter) Business._flushCurrentFilter(); } catch(_) {}
+        }
         // 调用滑动窗口业务层提供的处理函数同步 LRU 缓存
         try {
           if (typeof BusinessSlidingWindow !== 'undefined' && typeof BusinessSlidingWindow._handleStorageEvent === 'function') {
@@ -128,6 +138,11 @@ async function initApp() {
     //   关键渲染（renderResult / renderTagStatus / renderExcludeGrid 已在 15 完成）保留同步
     scheduleIdleStartupTail();
 
+    // 15.2 注册原生返回键行为（Android）：先关闭内嵌 iframe，再退回上一个底部标签，最后交还系统退出
+    //   入口层负责组装具体行为，平台层只提供分发通道
+    NativeBridge.registerNativeBackHandler(handleNativeBack);
+    NativeBridge.listenNativeBack();
+
     // 16. 隐藏加载遮罩
     Render.hideLoading();
 
@@ -146,6 +161,31 @@ async function initApp() {
     Toast.show('页面初始化失败，请刷新重试');
     Render.hideLoading();
   }
+}
+
+/**
+ * 原生返回键的统一处理（入口层组装：内嵌 iframe → 底部标签 → 交还系统）
+ * @returns {boolean} true 表示已消费返回键
+ */
+function handleNativeBack() {
+  // 1) 浏览页内嵌 iframe 正在显示：优先关闭 iframe
+  const wrap = document.getElementById('bookmarkIframeWrap');
+  if (wrap && wrap.style.display === 'block') {
+    if (typeof ViewBookmark !== 'undefined' && ViewBookmark.closeIframe) {
+      ViewBookmark.closeIframe();
+      return true;
+    }
+  }
+  // 2) 非主页标签：退回上一个底部标签
+  if (typeof BusinessQuickNav !== 'undefined' && BusinessQuickNav._currentBottomNavIndex > 0) {
+    const target = BusinessQuickNav._currentBottomNavIndex - 1;
+    if (typeof Business !== 'undefined' && Business.switchBottomNav) {
+      Business.switchBottomNav(target);
+    }
+    return true;
+  }
+  // 3) 已在主页：交还系统（退出应用）
+  return false;
 }
 
 /**

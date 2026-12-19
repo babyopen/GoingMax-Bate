@@ -64,19 +64,19 @@ const BusinessSettings = {
     },
     {
       path: 'notifications.drawAlert', category: 'notifications', type: 'switch',
-      label: '开奖结果提醒', desc: '预留：新一期开奖后发送提醒（尚未启用）', default: true
+      label: '开奖结果提醒', desc: '新一期开奖后弹出提醒（浏览器已授权时同步发系统通知）', default: true
     },
     {
       path: 'notifications.sound', category: 'notifications', type: 'switch',
-      label: '提示音', desc: '预留：提醒时播放提示音（尚未启用）', default: true
+      label: '提示音', desc: '开奖与更新提醒时播放轻柔提示音', default: true
     },
     {
       path: 'notifications.vibration', category: 'notifications', type: 'switch',
-      label: '震动反馈', desc: '预留：交互操作时提供触觉反馈（尚未启用）', default: true
+      label: '震动反馈', desc: '底部导航与提醒时提供触觉反馈', default: true
     },
     {
       path: 'notifications.marketing', category: 'notifications', type: 'switch',
-      label: '活动与更新推送', desc: '预留：接收功能更新与活动信息（尚未启用）', default: false
+      label: '活动与更新推送', desc: '开启后提示本地版本更新（远程推送需接入 APNs/FCM）', default: false
     },
     {
       path: 'privacy.hideExcluded', category: 'privacy', type: 'switch',

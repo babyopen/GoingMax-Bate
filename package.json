@@ -1,9 +1,21 @@
 {
   "name": "gomini-project",
-  "version": "1.2.1",
+  "version": "2.8.3",
   "private": true,
   "description": "Gemini 彩票预测分析前端项目（Gomini 架构）",
   "scripts": {
+    "build:web": "node scripts/build-web.js",
+    "sync": "npm run build:web && cap sync",
+    "sync:ios": "npm run build:web && cap sync ios",
+    "sync:android": "npm run build:web && cap sync android",
+    "open:ios": "cap open ios",
+    "open:android": "cap open android",
+    "run:ios": "cap run ios",
+    "run:android": "cap run android",
+    "version:bump": "node scripts/bump-version.js",
+    "version:bump:build": "node scripts/bump-version.js build",
+    "pack:ipa": "node scripts/pack-unsigned-ipa.js",
+    "build:android:debug": "npm run sync:android && cd android && ./gradlew assembleDebug",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:business": "eslint \"business/**/*.js\" \"pages/**/business/**/*.js\"",
@@ -11,6 +23,7 @@
     "lint:event": "eslint event.js"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "eslint": "^8.57.0",
     "lint-staged": "^15.2.2"
   },
@@ -28,5 +41,13 @@
     "zodiac",
     "analysis",
     "gomini"
-  ]
+  ],
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/status-bar": "^9.0.2"
+  }
 }

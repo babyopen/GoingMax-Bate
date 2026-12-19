@@ -14,6 +14,7 @@
 
 /* ========== 浅色主题（默认） ========== */
 :root {
+  color-scheme: light;
   /* ====== 基础色板（与 global.css 保持一致，避免破坏） ====== */
   --bg: #F2F2F7;
   /* ====== 应用底色（可被 [data-app-bg="..."] 覆盖为渐变色） ======
@@ -203,6 +204,8 @@
   /* ====== 安全区 ====== */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 
   /* ====== 布局常量（保留 v2.0.8 已有变量） ====== */
   --top-card-height: 210px;
@@ -286,6 +289,7 @@
    即使在深色系统下也能回退到 :root 的浅色变量 */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg: #000000;
     --app-bg: var(--bg);
     /* 2026-12-09：磨砂玻璃风格——深色卡片改为半透明黑色 */
@@ -384,6 +388,7 @@
 
 /* ========== 手动切换深色模式（即使系统偏好浅色，也支持手动开启） ========== */
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg: #000000;
   --app-bg: var(--bg);
   /* 2026-12-09：磨砂玻璃风格——深色卡片改为半透明黑色 */

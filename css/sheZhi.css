@@ -424,8 +424,9 @@
   display: none;
 }
 
-/* ========== 未保存状态栏 ========== */
+/* ========== 未保存状态栏（已移除双悬浮条） ========== */
 .settings-savebar {
+  display: none !important;
   flex-shrink: 0;
   display: none;
   align-items: center;

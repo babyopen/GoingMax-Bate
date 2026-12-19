@@ -193,6 +193,10 @@ Object.assign(Business, {
         Business.renderHistory();
         Business.renderFullAnalysis();
         Business.renderZodiacAnalysis();
+        // 仅当已有旧期数且检测到更新期号时触发开奖提醒（避免首次空缓存冷启动误报）
+        if(currentLatestExpect > 0 && latestItem && typeof NativeBridge !== 'undefined' && typeof NativeBridge.notifyDrawResult === 'function') {
+          NativeBridge.notifyDrawResult(latestItem);
+        }
         if(!silentUpdate) Toast.show('数据加载成功');
       } else if(cacheLatestExpect > currentLatestExpect) {
         const newAnalysis = {

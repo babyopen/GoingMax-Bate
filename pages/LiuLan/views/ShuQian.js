@@ -693,7 +693,10 @@ const ViewBookmark = {
       + '<button type="button" data-action="refreshBookmarkIframe" aria-label="刷新" style="width:36px;height:36px;border:none;border-radius:50%;background:rgba(0,0,0,0.45);color:#fff;font-size:17px;cursor:pointer;">&#8635;</button>'
       + '<button type="button" data-action="closeBookmarkIframe" aria-label="关闭" style="width:36px;height:36px;border:none;border-radius:50%;background:rgba(0,0,0,0.45);color:#fff;font-size:19px;cursor:pointer;">&times;</button>'
       + '</div>'
-      + '<iframe id="bookmarkIframe" title="书签浏览" style="width:100%;height:100%;border:none;background:#fff;"></iframe>'
+      // 2026-12-19 安全加固：书签 iframe 加载用户输入的外部网址，必须与宿主隔离。
+      //   sandbox 不含 allow-same-origin → iframe 成为不透明源，无法读取宿主 localStorage、
+      //   无法调用 Capacitor 原生桥接；referrerpolicy 避免把 App 内部地址带给外部站点。
+      + '<iframe id="bookmarkIframe" title="书签浏览" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" style="width:100%;height:100%;border:none;background:#fff;"></iframe>'
       + '</div>';
     return html;
   },

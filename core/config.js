@@ -28,13 +28,32 @@ const _LIUHE = Object.freeze({
   '马':'丑','羊':'子','猴':'巳','鸡':'寅','狗':'未','猪':'午'
 });
 
-// 号码 → 生肖映射源数据（1-49，每年春节后需更新）
-const _NUM_TO_ZODIAC_DATA = Object.freeze({
-  1:'马',2:'蛇',3:'龙',4:'兔',5:'虎',6:'牛',7:'鼠',8:'猪',9:'狗',10:'鸡',11:'猴',12:'羊',
-  13:'马',14:'蛇',15:'龙',16:'兔',17:'虎',18:'牛',19:'鼠',20:'猪',21:'狗',22:'鸡',23:'猴',24:'羊',
-  25:'马',26:'蛇',27:'龙',28:'兔',29:'虎',30:'牛',31:'鼠',32:'猪',33:'狗',34:'鸡',35:'猴',36:'羊',
-  37:'马',38:'蛇',39:'龙',40:'兔',41:'虎',42:'牛',43:'鼠',44:'猪',45:'狗',46:'鸡',47:'猴',48:'羊',49:'马'
+// 春节公历日期表（2025-2030，单一数据源，供生肖映射与 CONFIG.SPRING_FESTIVAL 共用）
+const _SPRING_FESTIVAL = Object.freeze({
+  2025:'2025-01-29',2026:'2026-02-17',2027:'2027-02-06',
+  2028:'2028-01-26',2029:'2029-02-13',2030:'2030-02-03'
 });
+
+// 号码 → 生肖映射源数据（1-49，按当前日期与春节表自动按农历年轮换）
+const _NUM_TO_ZODIAC_DATA = Object.freeze((function() {
+  const zodiacOrder = ['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪'];
+  const now = new Date();
+  const y = now.getFullYear();
+  const sfStr = _SPRING_FESTIVAL[y];
+  let lunarYear = y;
+  if (sfStr) {
+    const parts = sfStr.split('-').map(Number);
+    const sfDate = new Date(parts[0], parts[1] - 1, parts[2]);
+    if (now < sfDate) lunarYear = y - 1;
+  }
+  // 2020 年为鼠年（索引 0）
+  const yearIdx = ((lunarYear - 2020) % 12 + 12) % 12;
+  const map = {};
+  for (let i = 1; i <= 49; i++) {
+    map[i] = zodiacOrder[(yearIdx - ((i - 1) % 12) + 12) % 12];
+  }
+  return map;
+})());
 
 // 生肖 → 号码映射（从 _NUM_TO_ZODIAC_DATA 反向构建）
 const _ZODIAC_TO_NUM = Object.freeze((function() {
@@ -67,7 +86,7 @@ const _TAIL_MAP = Object.freeze((function() {
 // CONFIG 主对象（只读常量）
 // ============================================================
 const CONFIG = Object.freeze({
-  VERSION: '2.8.0',
+  VERSION: '2.8.3',
   DATA_VERSION: 1,
   API: Object.freeze({
     HISTORY: 'https://history.macaumarksix.com/history/macaujc2/y/',
@@ -102,10 +121,7 @@ const CONFIG = Object.freeze({
     '午':'马','未':'羊','申':'猴','酉':'鸡','戌':'狗','亥':'猪'
   }),
   EARTHLY_BRANCHES: Object.freeze(['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥']),
-  SPRING_FESTIVAL: Object.freeze({
-    2025:'2025-01-29',2026:'2026-02-17',2027:'2027-02-06',
-    2028:'2028-01-26',2029:'2029-02-13',2030:'2030-02-03'
-  }),
+  SPRING_FESTIVAL: _SPRING_FESTIVAL,
 
   // ========== 分类配置 ==========
   JIAQIN: Object.freeze(['马','牛','羊','鸡','狗','猪']),

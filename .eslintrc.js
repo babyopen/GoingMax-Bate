@@ -80,6 +80,7 @@ module.exports = {
     ViewZodiacUltimate: "readonly",
     ViewZodiacTongji: "readonly",
     ViewSlidingWindowHistory: "readonly",
+    NativeBridge: "readonly", // 平台层：Capacitor 原生能力适配（安全降级）
     EventBinder: "readonly",
     initApp: "readonly"
   },

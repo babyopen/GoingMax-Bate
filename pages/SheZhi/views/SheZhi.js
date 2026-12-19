@@ -96,14 +96,7 @@ const ViewSettings = {
   /**
    * 刷新未保存状态栏
    */
-  refreshChrome: function() {
-    const dirty = BusinessSettings.isDirty();
-    const bar = document.querySelector('[data-settings-savebar]');
-    if(!bar) return;
-    bar.classList.toggle('show', dirty);
-    const text = bar.querySelector('[data-savebar-text]');
-    if(text) text.textContent = '有 ' + BusinessSettings.getDirtyCount() + ' 项未保存的修改';
-  },
+  refreshChrome: function() {},
 
   /**
    * 应用外观设置（主题 / 强调色 / 字号）
@@ -247,7 +240,6 @@ const ViewSettings = {
       + sections
       + ViewSettings._buildResetSectionHtml()
       + '</div></div>'
-      + ViewSettings._buildSaveBarHtml()
       + '</div>';
   },
 
@@ -444,17 +436,6 @@ const ViewSettings = {
    */
   _fieldStyle: function(path) {
     return ViewSettings.FIELD_STYLES[path] || { icon: 'fa-solid fa-gear', color: '#8E8E93' };
-  },
-
-  /**
-   * @private
-   */
-  _buildSaveBarHtml: function() {
-    return '<div class="settings-savebar" data-settings-savebar role="status">'
-      + '<span class="settings-savebar-text" data-savebar-text>有未保存的修改</span>'
-      + '<button type="button" class="settings-btn ghost" data-action="settingsDiscard">撤销</button>'
-      + '<button type="button" class="settings-btn primary" data-action="settingsSave">保存</button>'
-      + '</div>';
   },
 
   /**

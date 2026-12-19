@@ -20,7 +20,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#007AFF">
-<title>Gemini</title>
+<!-- 2026-12-19 安全加固：内容安全策略（纵深防御，降低 XSS 与外部资源注入风险）
+     - script-src 'self'：项目 84 个脚本全部为本地外链，无内联脚本，可完全禁用 unsafe-inline
+     - style-src 保留 'unsafe-inline'：项目大量使用行内 style 属性（CSS 自定义属性写入）
+     - connect-src 放行开奖数据与直播源；media-src 放行直播流；frame-src 供浏览页 iframe
+     - object-src 'none' / base-uri 'none' / form-action 'none'：阻断插件嵌入与 base 劫持 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' blob: https: http:; connect-src 'self' blob: https: http:; font-src 'self' data:; frame-src https: http:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>MiniMax</title>
 <!-- 样式层：统一设计系统 → 全局变量/组件 → 卡片组件 → 布局响应式 → iOS适配 -->
 <link rel="stylesheet" href="css/design-tokens.css">
 <link rel="stylesheet" href="css/global.css">
@@ -824,6 +830,13 @@
     </div>
   </div>
 </div>
+
+<!-- 原生运行时：Capacitor 核心与插件（浏览器预览时安全降级，不阻塞首屏） -->
+<script src="vendor/capacitor-core.js"></script>
+<script src="vendor/capacitor-haptics.js"></script>
+<script src="vendor/capacitor-status-bar.js"></script>
+<script src="vendor/capacitor-app.js"></script>
+<script src="platform/web/native-bridge.js"></script>
 
 <!-- 平台层：模态框（APP切换只需替换此文件夹） -->
 <!-- 弹窗组件（2026-06-05 整理到 platform/web/modals/） -->

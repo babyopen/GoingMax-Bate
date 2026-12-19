@@ -4,7 +4,7 @@
 
 ## 项目简介
 
-面向生肖彩票数据的预测分析前端，基于 **Gomini 架构**（平台层 / 核心层 / 业务层 / 视图层 / 事件层 / 入口层）实现。
+面向生肖彩票数据的预测分析前端，基于 **Gomini 架构**（平台层 / 核心层 / 业务层 / 视图层 / 事件层 / 入口层）实现，并使用 **Capacitor 9** 封装 iOS / Android 原生应用。
 
 底部导航共 5 个入口，命名已全局统一（导航标签 / aria-label / 页面容器 / 路由 pageKey）：
 
@@ -13,12 +13,95 @@
 | 主页 | `filterPage` | `filter` | 筛选方案、生肖/波色/五行/头尾数等多维筛选、号码排除 |
 | 广播 | `analysisPage` | `analysis` | 历史记录、全维度分析、生肖关联分析 |
 | 资料 | `randomPage` | `random` | 主推、Giong、Gemini 预测、终极算法、滑动窗口回测 |
-| 设置 | `settingsPage` | `settings` | 空白预留页，待后续开发 |
+| 设置 | `settingsPage` | `settings` | 系统设置、外观主题与主页卡片管理 |
 | 浏览（圆形按钮） | `browserPage` | — | 书签管理（增删/列表）+ 内置 iframe 浏览 |
+
+## Capacitor 原生应用
+
+- App 名称：`MiniMax`
+- Bundle ID / Application ID：`com.gemini.macau`
+- `webDir`：`www`（由 `npm run build:web` 从源码生成，不手工编辑）
+- 已集成：`@capacitor/app`、`@capacitor/haptics`、`@capacitor/status-bar`
+- iOS 最低版本 16.0；Capacitor 9 需要 Xcode 27+
+- Android：compileSdk / targetSdk 37，minSdk 26，JDK 21，Gradle Wrapper 9.8.2
+
+原生能力统一经 `platform/web/native-bridge.js` 适配，浏览器预览时全部安全降级：
+
+| 能力 | 说明 |
+|---|---|
+| 状态栏 | 跟随手动主题或系统外观切换前景色；`capacitor.config.json` 不重复声明状态栏样式 |
+| 触觉 | 底部导航切换与浏览按钮点击调用 `ImpactStyle.Light` |
+| 返回键 | Android 硬件返回键链路：内嵌 iframe → 上一底部标签 → 交还系统退出；由 `app.js` 组装、平台层只负责分发 |
+
+```bash
+# 1. 安装依赖（按 package-lock.json）
+npm ci
+
+# 2. 仅构建 Web 运行资源并校验 index.html 与 CSS 的本地引用
+npm run build:web
+
+# 3. 首次生成原生工程（ios/、android/ 已存在时不要重复 add）
+npx cap add ios
+npx cap add android
+
+# 4. Web 源码变化后，复制资源并同步插件到双端
+npm run sync
+npm run sync:ios
+npm run sync:android
+
+# 5. 用 Xcode / Android Studio 打开
+npm run open:ios
+npm run open:android
+
+# 6. 命令行运行（连接设备或启动模拟器后按提示选择目标）
+npm run run:ios
+npm run run:android
+
+# 7. Android Debug APK
+npm run build:android:debug
+# 产物：android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Android 命令行构建需要设置 `JAVA_HOME` 与 `ANDROID_HOME`，并安装 SDK Platform 37.0、Build-Tools 37.0.0。SDK 包名是 `platforms;android-37.0`，不是 `platforms;android-37`。`android/local.properties` 只记录本机 SDK 路径，不应提交。
+
+```bash
+export JAVA_HOME=/path/to/jdk-21/Contents/Home   # macOS；其他平台指向 JDK 21 根目录
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+```
+
+### 发布构建
+
+iOS：在 Xcode 的 **Signing & Capabilities** 选择 Team 与 Provisioning Profile，归档 `App` scheme：
+
+```bash
+xcodebuild -workspace ios/App/App.xcworkspace \
+  -scheme App -configuration Release \
+  -destination 'generic/platform=iOS' archive \
+  -archivePath build/Gemini.xcarchive
+# 之后在 Xcode Organizer 或 xcodebuild -exportArchive 中按正式 ExportOptions.plist 导出 .ipa
+```
+
+Android：由 Android Studio 的 **Generate Signed Bundle / APK** 配置正式 keystore，或在 `android/` 中配置不入库的签名属性后执行：
+
+```bash
+cd android
+./gradlew bundleRelease   # .aab，用于应用商店
+./gradlew assembleRelease # 未提供签名时生成未签名 release 包，不能直接安装发布
+```
+
+正式 `.ipa`、`.apk`、`.aab` 必须使用发布团队自己的证书和 keystore。当前仓库不包含这些秘密材料。
+
+### 当前验证边界
+
+已实际执行的检查：ESLint 强制校验退出码 0（0 错 0 警）；`npm run build:web` 校验 94 个 HTML 引用 + 1 个 CSS 引用通过；`npx cap sync` 双端成功并识别 App / Haptics / Status Bar 三个插件；iOS 模拟器 Debug 构建 `BUILD SUCCEEDED`（Xcode 27.2）；Android `./gradlew assembleDebug` `BUILD SUCCESSFUL`，产物 `app-debug.apk` 约 5.2 MB，`aapt` 读出 `com.gemini.macau` / versionName 2.8.0 / minSdk 26 / targetSdk 37。
+
+未验证项：双端真机的安全区、触觉手感、键盘、后台恢复、iframe 与视频播放、帧率，以及正式签名发布。模拟器构建成功不等于真机验收通过。Android Debug APK 使用 Debug 签名，仅供测试，不是正式上架包。应用图标与启动图仍为 Capacitor 默认素材，发布前需替换。
 
 ## 架构宪法
 
-完整规则见 [.trae/rules/Going.md](file:///Users/macbook/Documents/Gemini-app/MiniMax/Safil%20UI/.trae/rules/Going.md)，核心红线：
+完整规则见 [.trae/rules/Going.md](.trae/rules/Going.md)，核心红线：
 
 | 层级 | 允许 | 禁止 |
 |---|---|---|
@@ -49,8 +132,9 @@
 │   │   │                   #   TongJi / ZhongJi / HuaDongChuangKouLiShi / PaiChu / BuKeNeng
 │   │   └── business/       #   business-zodiac-*.js ×7、business-ultimate、business-giong、
 │   │                       #   business-sliding-window ×2、business-impossible
-│   ├── SheZhi/             # 设置（空白预留）
-│   │   └── views/          #   WoDe.js
+│   ├── SheZhi/             # 设置
+│   │   ├── views/          #   SheZhi.js、KaPianGuanLi.js、WoDe.js
+│   │   └── business/       #   business-settings.js
 │   └── LiuLan/             # 浏览（书签）
 │       ├── views/          #   ShuQian.js
 │       └── business/       #   business-bookmark.js
@@ -64,8 +148,8 @@
 │   ├── main/               # 主业务（quick-nav / view-helper / cross-exclusion 等）
 │   └── common/             # 通用业务（data / lru / sort / specials / hot-backtest）
 │
-├── platform/               # 平台层（通用 DOM / 渲染 / 弹窗组件）
-│   └── web/                # dom / render / toast / input-modal / modals
+├── platform/               # 平台层（通用 DOM / 渲染 / 弹窗 / 原生桥接）
+│   └── web/                # dom / render / toast / native-bridge / modals
 │
 ├── core/                   # 核心层（受保护契约，变更需说明影响）
 │   ├── config.js / utils.js / state.js / storage.js
@@ -73,8 +157,14 @@
 │
 ├── data/                   # 数据层（data-query.js / filter.js）
 ├── css/                    # 全局样式（含 daoHang.css 底部胶囊导航、fontawesome.css）
+├── scripts/build-web.js    # 仅复制 Web 运行资源并校验引用
+├── capacitor.config.json   # appId / webDir / iOS / Android / StatusBar 配置
+├── ios/                    # Xcode 工程（Swift Package Manager 依赖）
+├── android/                # Android Studio / Gradle 工程
+├── www/                    # Web 构建副本（生成目录，不手工维护）
 ├── webfonts/               # 本地化字体（FontAwesome solid 子集，仅含项目实际使用的图标字形）
 ├── vendor/                 # 本地化第三方库（hls.min.js 线路一 HLS 播放、flv.min.js 线路二 FLV 播放，按需加载）
+│                           # + capacitor-*.js（Capacitor 运行时与插件）
 │
 ├── .trae/rules/            # 架构宪法与规则
 ├── .eslintrc.js            # ESLint 强制校验

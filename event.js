@@ -50,8 +50,11 @@ const EventBinder = {
       type = 'medium';
     }
 
-    // Android/支持vibrate的设备：使用系统震动
-    if (navigator.vibrate && !this._isIOS) {
+    // 统一走 NativeBridge.lightImpact()：自动联动设置页「震动反馈」开关，
+    // iOS / Android 真机调用 Capacitor Haptics，Web 端回退 navigator.vibrate
+    if (typeof NativeBridge !== 'undefined' && typeof NativeBridge.lightImpact === 'function') {
+      NativeBridge.lightImpact();
+    } else if (navigator.vibrate && !this._isIOS) {
       try {
         navigator.vibrate(pattern);
       } catch (_) {}
@@ -611,6 +614,7 @@ const EventBinder = {
       }
       // 底部导航右侧圆形按钮：打开独立「发现」页面并旋转图标
       else if(action === 'openBrowserPage') {
+        NativeBridge.lightImpact();
         if (typeof ViewFilter !== 'undefined' && ViewFilter.openBrowserPage) {
           ViewFilter.openBrowserPage();
         }
@@ -1163,19 +1167,8 @@ const EventBinder = {
    * @param {number} index - 目标页面索引
    */
   _handleBottomNav: function(index) {
-    const settingsPage = document.getElementById('settingsPage');
-    const onSettings = settingsPage && settingsPage.classList.contains('active');
-    const dirty = typeof BusinessSettings !== 'undefined' && BusinessSettings.isDirty();
-    if(!onSettings || index === 3 || !dirty) {
-      Business.switchBottomNav(index);
-      return;
-    }
-    GIONGBETA_CONFIRM_MODAL.show('有未保存的设置修改，确定放弃并离开？', function(ok) {
-      if(!ok) return;
-      BusinessSettings.discard();
-      ViewSettings.onDraftChanged();
-      Business.switchBottomNav(index);
-    });
+    NativeBridge.lightImpact();
+    Business.switchBottomNav(index);
   },
 
   /**
@@ -1202,12 +1195,8 @@ const EventBinder = {
     ViewSettings.onFieldInput(path);
     const result = BusinessSettings.validateField(path);
     ViewSettings.setFieldError(path, result.ok ? '' : result.message);
-    // 2026-11-30：选项类控件（下拉/分段）与开关保持一致，变更即确认保存
-    // 2026-12-09：自定义背景图片 URL 也即时保存（用户粘贴 URL 后期望立即生效）
-    const field = BusinessSettings.getField(path);
-    const immediateCommit = field && (field.type !== 'text' && field.type !== 'email')
-      || path === 'appearance.bgImageUrl';
-    if(immediateCommit) {
+    // 所有设置项变更即保存（开关、选项、文本输入均无需二次点底部保存条）
+    if(result.ok) {
       const committed = BusinessSettings.commitField(path);
       ViewSettings.onDraftChanged();
       if(!committed.ok) Toast.show(committed.message);

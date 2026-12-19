@@ -7,6 +7,11 @@ build/
 # 第三方库本地化产物（压缩后源码，非项目代码，不参与 lint）
 vendor/
 
+# Capacitor 原生工程与 Web 资源构建副本（生成目录，非源码）
+www/
+ios/
+android/
+
 # IDE 与系统
 .vscode/
 .idea/
