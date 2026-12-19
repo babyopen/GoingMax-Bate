@@ -31,18 +31,21 @@
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.10);
   --shadow-xl: 0 16px 40px rgba(0, 0, 0, 0.14);
-  --dock-bar-bg: rgba(255, 255, 255, 0.52);
-  --dock-bar-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 0.5px rgba(255, 255, 255, 0.65);
-  --dock-bar-shadow: 0 10px 30px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
-  --dock-well-bg: rgba(255, 255, 255, 0.78);
-  --dock-well-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(255, 255, 255, 0.7);
-  --dock-blur: blur(22px) saturate(180%);
-  --dock-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 45%, rgba(255, 255, 255, 0.16));
-  --dock-text: #3A3A3C;
-  --dock-accent: #0065DB;
+  --dock-bar-bg: rgba(255, 255, 255, 0.44);
+  --dock-bar-inset: inset 0 1px 0.5px rgba(255, 255, 255, 0.95), inset 0 -0.5px 0 rgba(0, 0, 0, 0.08);
+  --dock-bar-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.10), 0 12px 34px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06);
+  --dock-rim: linear-gradient(150deg, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0.28) 38%, rgba(0, 0, 0, 0.06) 65%, rgba(255, 255, 255, 0.78) 100%);
+  --dock-well-bg: rgba(255, 255, 255, 0.74);
+  --dock-well-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 2px 10px rgba(0, 0, 0, 0.10), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  --dock-blur: blur(32px) saturate(200%) brightness(1.04);
+  --dock-gloss: radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.10) 46%, rgba(255, 255, 255, 0) 72%);
+  --dock-solid-bg: #FFFFFF;
+  --dock-solid-border: rgba(0, 0, 0, 0.18);
+  --dock-text: rgba(28, 28, 30, 0.76);
+  --dock-accent: #007AFF;
   --dock-icon-line: #FFFFFF;
-  --dock-ball: #E8E8ED;
-  --dock-focus: #0065DB;
+  --dock-ball: #E5E5EA;
+  --dock-focus: #007AFF;
 }
 
 /* ========== 页面骨架 ========== */

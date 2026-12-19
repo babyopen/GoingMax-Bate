@@ -160,15 +160,51 @@ const NativeBridge = {
     }
   },
 
-  syncStatusBar: function(isDark) {
+  _resolveTopSafeColor: function(isDark) {
+    try {
+      const root = document.documentElement;
+      const styles = window.getComputedStyle(root);
+      const appBg = (styles.getPropertyValue('--app-bg') || '').trim();
+      const match = appBg.match(/#[0-9a-fA-F]{3,8}|rgba?\([^)]+\)/);
+      if (match && match[0]) return match[0];
+      const bg = (styles.getPropertyValue('--bg') || '').trim();
+      const bgMatch = bg.match(/#[0-9a-fA-F]{3,8}|rgba?\([^)]+\)/);
+      if (bgMatch && bgMatch[0]) return bgMatch[0];
+    } catch (_) {}
+    return isDark ? '#000000' : '#F2F2F7';
+  },
+
+  _toHexColor: function(color, fallback) {
+    const val = String(color || '').trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(val)) return val;
+    const shortHex = /^#([0-9a-fA-F])([0-9a-fA-F])([0-9a-fA-F])$/.exec(val);
+    if (shortHex) return '#' + shortHex[1] + shortHex[1] + shortHex[2] + shortHex[2] + shortHex[3] + shortHex[3];
+    const rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(val);
+    if (rgb) {
+      const hex = [rgb[1], rgb[2], rgb[3]].map(function(n) {
+        return Math.max(0, Math.min(255, parseInt(n, 10))).toString(16).padStart(2, '0');
+      }).join('');
+      return '#' + hex;
+    }
+    return fallback;
+  },
+
+  syncStatusBar: function(isDark, bgColor) {
     try {
       if (typeof capacitorStatusBar === 'undefined' || !capacitorStatusBar.StatusBar) return;
       const StatusBar = capacitorStatusBar.StatusBar;
       const Style = capacitorStatusBar.Style;
+      if (typeof StatusBar.setOverlaysWebView === 'function') {
+        Promise.resolve(StatusBar.setOverlaysWebView({ overlay: true })).catch(function() {});
+      }
       // Capacitor 约定：Style.Dark = 深色背景上的浅色/白色文字；Style.Light = 浅色背景上的深色文字
       Promise.resolve(StatusBar.setStyle({
         style: isDark ? Style.Dark : Style.Light
       })).catch(function() {});
+      if (bgColor && typeof StatusBar.setBackgroundColor === 'function') {
+        const hex = NativeBridge._toHexColor(bgColor, isDark ? '#000000' : '#F2F2F7');
+        Promise.resolve(StatusBar.setBackgroundColor({ color: hex })).catch(function() {});
+      }
     } catch (_) {
       // Web 预览没有 StatusBar 实现。
     }
@@ -180,12 +216,16 @@ const NativeBridge = {
 
     const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
     const update = function() {
-      const theme = document.documentElement.getAttribute('data-theme');
+      const root = document.documentElement;
+      const theme = root.getAttribute('data-theme');
       const isDark = theme === 'dark' || (!theme && !!media && media.matches);
-      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-      NativeBridge.syncStatusBar(isDark);
-      const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', isDark ? '#000000' : '#F2F2F7');
+      root.style.colorScheme = isDark ? 'dark' : 'light';
+      const topColor = NativeBridge._resolveTopSafeColor(isDark);
+      NativeBridge.syncStatusBar(isDark, topColor);
+      const metas = document.querySelectorAll('meta[name="theme-color"]');
+      metas.forEach(function(meta) {
+        meta.setAttribute('content', topColor);
+      });
     };
 
     if (media) {
@@ -196,7 +236,7 @@ const NativeBridge = {
       const observer = new MutationObserver(update);
       observer.observe(document.documentElement, {
         attributes: true,
-        attributeFilter: ['data-theme']
+        attributeFilter: ['data-theme', 'data-app-bg', 'style']
       });
     }
     update();

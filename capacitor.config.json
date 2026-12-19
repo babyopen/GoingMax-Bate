@@ -2,16 +2,13 @@
   "appId": "com.gemini.macau",
   "appName": "MiniMax",
   "webDir": "www",
-  "backgroundColor": "#F2F2F7",
   "loggingBehavior": "production",
   "ios": {
     "contentInset": "never",
-    "allowsLinkPreview": false,
-    "backgroundColor": "#F2F2F7"
+    "allowsLinkPreview": false
   },
   "android": {
     "allowMixedContent": false,
-    "backgroundColor": "#F2F2F7",
     "webContentsDebuggingEnabled": false
   },
   "server": {

@@ -72,10 +72,12 @@ const ViewFilter = {
 
     const bodyBox = document.querySelector('.body-box');
     if(bodyBox) {
+      // 对齐设置页：滚动容器始终贴合顶部 top:0，改用 paddingTop 避开灵动岛安全区
+      bodyBox.style.marginTop = '0px';
       if(index === 0) {
-        bodyBox.style.marginTop = 'calc(var(--top-offset) + var(--safe-top))';
+        bodyBox.style.paddingTop = 'calc(var(--top-offset) + var(--safe-top))';
       } else {
-        bodyBox.style.marginTop = 'calc(12px + var(--safe-top))';
+        bodyBox.style.paddingTop = 'calc(12px + var(--safe-top))';
       }
     }
   },
@@ -151,7 +153,8 @@ const ViewFilter = {
     // 与其它非主页一致：隐藏顶部结果条、调整内容区上边距
     const topBox = document.getElementById('topBox');
     if (topBox) topBox.style.display = 'none';
-    bodyBox.style.marginTop = 'calc(12px + var(--safe-top))';
+    bodyBox.style.marginTop = '0px';
+    bodyBox.style.paddingTop = 'calc(12px + var(--safe-top))';
 
     // 独立页面：不参与底部导航高亮，隐藏快捷导航栏
     document.querySelectorAll('.app-dock-tab').forEach(function(el) {

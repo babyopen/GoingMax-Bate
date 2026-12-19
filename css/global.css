@@ -44,12 +44,14 @@ html{
   height:100%;
   width:100%;
   overflow:hidden;
+  background-color:var(--bg);
+  background:var(--app-bg, var(--bg));
   -webkit-text-size-adjust:100%;
 }
 
 body{
+  background-color:var(--bg);
   background:var(--app-bg, var(--bg));
-  background-attachment:fixed;
   color:var(--text);
   min-height:100vh;
   height:100%;
@@ -725,39 +727,6 @@ body.low-performance-mode .exclude-tag{
   }
 }
 
-/* ========== 2026-12-09：全局磨砂玻璃效果 ==========
-   所有使用 var(--card) 背景的容器自动获得 backdrop-filter 模糊，
-   使下层渐变/图片背景透出，形成半透明磨砂质感。
-   不改动任何具体卡片的选择器，仅通过统一变量 + 通用规则实现。 */
-.card,
-.filter-item,
-.analysis-card,
-.hot-card,
-.hot-card.full,
-.db-card,
-.tail-backtest-content,
-.settings-shell,
-.zodiac-tab-panel,
-.top-box,
-.card-mgr,
-.card-mgr-item,
-.ka-pian-card,
-.zone-card,
-.data-item-z,
-.rank-box,
-.hot-summary-row,
-.detail-box,
-.core-conclusion,
-.follow-table-z,
-.db-miss-item,
-.db-card-item,
-.db-miss-tag,
-.zone-peak,
-.zone-high,
-.zone-ovht,
-.zone-mid,
-.zone-active,
-.zone-low {
-  backdrop-filter: blur(20px) saturate(1.6);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-}
+/* ========== 2026-12-19：对齐 iOS 27 Liquid Glass 规范 ==========
+   液态玻璃仅用于悬浮导航与控制层（底部胶囊、弹窗、顶栏渐隐），
+   不应用于内容层卡片/列表/底色，避免「玻璃叠玻璃」浑浊并提升滚动帧率。 */
