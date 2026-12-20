@@ -116,3 +116,29 @@ test('书签 URL：https-only、http 自动升级、内网与危险协议拒绝'
   assert.strictEqual(Bookmark.isOpenableUrl('https://172.16.0.1/'), false);
   assert.strictEqual(Bookmark.isOpenableUrl('https://[::1]/'), false);
 });
+
+test('默认书签：首次未初始化写入官方网站，手动删除后不再复活', () => {
+  const realStore = {};
+  const mockLocalStorage = {
+    getItem: (k) => (k in realStore ? realStore[k] : null),
+    setItem: (k, v) => { realStore[k] = String(v); },
+    removeItem: (k) => { delete realStore[k]; }
+  };
+  const prevLS = global.localStorage;
+  const prevStorage = global.Storage;
+  global.localStorage = mockLocalStorage;
+  try {
+    const StorageImpl = eval(
+      fs.readFileSync(path.join(root, 'core/storage.js'), 'utf8') + ';Storage'
+    );
+    const first = StorageImpl.loadBookmarks();
+    assert.strictEqual(first.length, 1);
+    assert.strictEqual(first[0].title, '官方网站');
+    assert.strictEqual(first[0].url, 'https://macaujc.com/');
+    assert.strictEqual(StorageImpl.removeBookmark(first[0].id), true);
+    assert.deepStrictEqual(StorageImpl.loadBookmarks(), []);
+  } finally {
+    global.localStorage = prevLS;
+    global.Storage = prevStorage;
+  }
+});

@@ -402,11 +402,34 @@ const Storage = {
   // ============================================================
 
   /**
-   * 加载并校验书签列表
+   * 默认预置书签（首次启动无本地记录时自动写入）
+   * @readonly
+   */
+  DEFAULT_BOOKMARKS: Object.freeze([
+    Object.freeze({
+      id: 1,
+      title: '官方网站',
+      url: 'https://macaujc.com/',
+      createdAt: 0
+    })
+  ]),
+
+  /**
+   * 加载并校验书签列表（首次未初始化时写入默认书签）
    * @returns {Array} 合法的书签数组（最新在前）
    */
   loadBookmarks: () => {
-    const raw = Storage.get(Storage.KEYS.BOOKMARKS, []);
+    const raw = Storage.get(Storage.KEYS.BOOKMARKS, null);
+    if (raw === null) {
+      const defaults = Storage.DEFAULT_BOOKMARKS.map(item => ({
+        id: item.id,
+        title: item.title,
+        url: item.url,
+        createdAt: item.createdAt
+      }));
+      Storage.saveBookmarks(defaults);
+      return defaults;
+    }
     if (!Array.isArray(raw)) return [];
     return raw.filter(item => {
       return item && typeof item === 'object'
