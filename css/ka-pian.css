@@ -1,67 +1,144 @@
 /* ===================================
-   ka-pian.css - 主页卡片管理（2026-12-01 新增）
+   ka-pian.css - 主页卡片管理
    - 主页 #filterPage 卡片排序（flex order）
-   - 设置页卡片管理面板 .card-mgr
-   - 编辑 / 号码选择弹层 .card-mgr-modal
+   - 设置页卡片管理面板 .card-mgr（对齐 .ios-section / --nav-glass-* 毛玻璃体系）
+   - 编辑 / 按钮自定义 / 号码选择弹层 .card-mgr-modal
    红线：不使用 :hover，仅用 :active 做点击反馈
    =================================== */
 
 /* ---------- 主页：卡片排序（flex order） ---------- */
 #filterPage{display:flex;flex-direction:column;}
-/* .btn-bar 固定最前，"我的筛选方案"次之，"号码排除"倒数第二，免责声明固定最底部；中间管理卡片按 order 排序 */
 #filterPage > .btn-bar{order:-2;}
 #mod-saved{order:-1;}
 #mod-exclude{order:999;}
 #filterPage > .disclaimer{order:10000;}
 
-/* ---------- 设置页：卡片管理面板 ---------- */
-.card-mgr{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow-xs);padding:18px;margin-bottom:28px;}
-#profileMinePanel .settings-sections > .card-mgr{margin:28px 0;}
-#profileMinePanel .settings-scroll > .card-mgr{width:calc(100% - 40px);max-width:696px;margin:0 auto 28px;}
-.card-mgr-head{display:flex;flex-direction:column;gap:4px;margin-bottom:16px;}
-.card-mgr-head h3{font-size:16px;font-weight:600;color:var(--text);line-height:1.4;}
-.card-mgr-desc{font-size:12px;color:var(--sub-text);line-height:1.5;margin:0;}
-.card-mgr-head .btn{margin-top:10px;align-self:flex-start;}
+/* ---------- 设置页：卡片管理面板（统一毛玻璃风格） ---------- */
+.card-mgr-section{margin-top:28px;}
+.card-mgr{
+  background:var(--nav-glass-bg);
+  -webkit-backdrop-filter:blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));
+  backdrop-filter:blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));
+  border:1px solid var(--nav-glass-border);
+  border-radius:var(--radius-lg);
+  box-shadow:0 4px 24px var(--nav-glass-shadow), 0 0 0 0.5px var(--nav-glass-border);
+  overflow:hidden;
+  padding:0;
+  transition:background-color var(--anim-normal) var(--ease-out);
+}
 
-/* ---------- 折叠条（默认折叠态只占一行标题） ---------- */
-.card-mgr-toggle{width:100%;min-height:44px;border:none;background:transparent;padding:0;display:flex;align-items:center;justify-content:space-between;cursor:pointer;touch-action:manipulation;color:var(--text);}
-.card-mgr-toggle-text{display:flex;align-items:center;gap:8px;min-width:0;}
-.card-mgr-toggle-title{font-size:16px;font-weight:600;line-height:1.4;}
-.card-mgr-toggle-arrow{font-size:14px;color:var(--sub-text);transition:transform .2s;}
-.card-mgr-toggle:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:8px;}
-.card-mgr.collapsed .card-mgr-head{margin-bottom:0;}
+/* ---------- 折叠标题行（左图标 + 文字，箭头右对齐） ---------- */
+.card-mgr-toggle{
+  width:100%;
+  min-height:58px;
+  border:none;
+  background:transparent;
+  padding:12px 16px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  cursor:pointer;
+  touch-action:manipulation;
+  color:var(--text);
+  font-family:inherit;
+}
+.card-mgr-toggle:active{background:rgba(120,120,128,.12);}
+.card-mgr-toggle:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;border-radius:16px;}
+.card-mgr-toggle-title{font-size:16px;font-weight:500;line-height:1.35;text-align:left;}
+.card-mgr-summary{
+  margin-left:auto;
+  font-size:12px;
+  color:var(--sub-text);
+  white-space:nowrap;
+}
+.card-mgr-toggle-arrow{
+  font-size:12px;
+  color:var(--sub-text);
+  opacity:.75;
+  transform:rotate(-90deg);
+  transition:transform .2s ease;
+}
+.card-mgr:not(.collapsed) .card-mgr-toggle-arrow{transform:rotate(0deg);}
 .card-mgr.collapsed .card-mgr-list{display:none;}
-.card-mgr.collapsed .card-mgr-toggle-arrow{transform:rotate(-90deg);}
 
-.card-mgr-list{display:flex;flex-direction:column;gap:10px;}
-.card-mgr-item{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;}
+/* ---------- 展开态操作栏 ---------- */
+.card-mgr-toolbar{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:12px 16px;
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+}
+.card-mgr-toolbar .btn-ghost{margin-left:auto;}
+
+/* ---------- 扁平 iOS 列表与分隔行 ---------- */
+.card-mgr-list{display:flex;flex-direction:column;padding:0;}
+.card-mgr-item{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px;
+  padding:11px 16px;
+  background:transparent;
+  border:none;
+  border-radius:0;
+  transition:opacity .15s;
+}
+.card-mgr-item:not(:last-child)::after{
+  content:"";
+  position:absolute;
+  left:16px;
+  right:0;
+  bottom:0;
+  height:1px;
+  background:var(--border);
+}
+.card-mgr-item.is-hidden{opacity:.55;}
 .card-mgr-item-main{display:flex;align-items:center;gap:8px;min-width:0;flex:1;}
 .card-mgr-name{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.card-mgr-badge{font-size:10px;padding:3px 8px;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--sub-text);flex-shrink:0;}
+.card-mgr-badge{font-size:10px;padding:3px 8px;border-radius:999px;background:var(--bg-secondary);border:1px solid var(--border);color:var(--sub-text);flex-shrink:0;}
 .card-mgr-badge.badge-custom{background:var(--primary-bg);border-color:var(--primary-bg);color:#fff;}
 .card-mgr-item-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;flex-shrink:0;}
-.card-mgr-iconbtn{width:36px;height:36px;border:1px solid var(--border);background:var(--card);color:var(--text-secondary);border-radius:10px;font-size:14px;cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;}
+
+.card-mgr-iconbtn{
+  width:34px;
+  height:34px;
+  border:1px solid var(--border);
+  background:var(--bg-secondary);
+  color:var(--text-secondary);
+  border-radius:10px;
+  font-size:13px;
+  cursor:pointer;
+  touch-action:manipulation;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
 .card-mgr-iconbtn:active{opacity:.6;}
+.card-mgr-iconbtn:disabled{opacity:.3;cursor:default;}
 .card-mgr-iconbtn:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 
-/* 迷你开关（自包含，不依赖现有 .switch） */
-.switch-sm{position:relative;display:inline-block;width:40px;height:24px;flex-shrink:0;}
+/* 迷你开关（统一 iOS 绿色） */
+.switch-sm{position:relative;display:inline-block;width:42px;height:26px;flex-shrink:0;}
 .switch-sm input{opacity:0;width:0;height:0;}
-.switch-sm .slider{position:absolute;inset:0;background:var(--border);border:1px solid var(--border);border-radius:24px;transition:background-color .2s;cursor:pointer;}
-.switch-sm .slider:before{content:"";position:absolute;height:18px;width:18px;left:2px;top:2px;background:#fff;border-radius:50%;box-shadow:var(--shadow-xs);transition:transform .2s;}
-.switch-sm input:checked + .slider{background:var(--primary);border-color:var(--primary);}
+.switch-sm .slider{position:absolute;inset:0;background:rgba(120,120,128,.32);border:none;border-radius:26px;transition:background-color .2s;cursor:pointer;}
+.switch-sm .slider:before{content:"";position:absolute;height:22px;width:22px;left:2px;top:2px;background:#fff;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .2s;}
+.switch-sm input:checked + .slider{background:#34C759;}
 .switch-sm input:checked + .slider:before{transform:translateX(16px);}
 .switch-sm input:focus-visible + .slider{outline:2px solid var(--primary);outline-offset:2px;}
 
-/* 通用按钮（自包含） */
+/* 通用按钮 */
 .card-mgr .btn,
-.card-mgr-modal .btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:36px;border:1px solid transparent;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;touch-action:manipulation;transition:opacity .15s;}
+.card-mgr-modal .btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:36px;border:1px solid transparent;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;touch-action:manipulation;transition:opacity .15s;}
 .card-mgr .btn:active,
-.card-mgr-modal .btn:active{opacity:.6;}
+.card-mgr-modal .btn:active{opacity:.65;}
 .card-mgr .btn:focus-visible,
 .card-mgr-modal .btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .card-mgr .btn-primary,
-.card-mgr-modal .btn-primary{background:var(--primary-bg);color:#fff;}
+.card-mgr-modal .btn-primary{background:var(--primary-bg, #007AFF);color:#fff;}
 .card-mgr .btn-ghost,
 .card-mgr-modal .btn-ghost{background:var(--bg-secondary);border-color:var(--border);color:var(--text);}
 .card-mgr .btn-sm,
@@ -70,49 +147,77 @@
 .card-mgr-modal .btn-xs{min-height:32px;padding:5px 9px;font-size:11px;}
 
 /* ---------- 弹层 ---------- */
-.card-mgr-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:9999;padding:16px;}
+.card-mgr-modal{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.5);
+  -webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:9999;
+  padding:16px;
+}
 .card-mgr-modal.active{display:flex;}
-.card-mgr-modal-box{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow-xl);width:100%;max-width:440px;max-height:88vh;overflow:auto;display:flex;flex-direction:column;}
-.card-mgr-modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid var(--border);}
-.card-mgr-modal-head h3{font-size:16px;font-weight:600;color:var(--text);}
-.card-mgr-close{width:36px;height:36px;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text-secondary);font-size:15px;cursor:pointer;border-radius:10px;}
+.card-mgr-modal-box{
+  background:var(--nav-glass-bg, var(--card));
+  border:1px solid var(--nav-glass-border, var(--border));
+  -webkit-backdrop-filter:blur(28px) saturate(180%);
+  backdrop-filter:blur(28px) saturate(180%);
+  border-radius:22px;
+  box-shadow:var(--shadow-xl);
+  width:100%;
+  max-width:440px;
+  max-height:88vh;
+  overflow:auto;
+  display:flex;
+  flex-direction:column;
+}
+.card-mgr-modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--border);}
+.card-mgr-modal-head h3{font-size:16px;font-weight:600;color:var(--text);margin:0;}
+.card-mgr-close{width:34px;height:34px;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text-secondary);font-size:14px;cursor:pointer;border-radius:10px;}
 .card-mgr-close:active{opacity:.6;}
 .card-mgr-close:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
-.card-mgr-modal-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--border);}
+.card-mgr-modal-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--border);}
 
 /* ---------- 编辑表单 ---------- */
-.card-mgr-form{padding:16px;display:flex;flex-direction:column;gap:14px;}
+.card-mgr-form{padding:16px 18px;display:flex;flex-direction:column;gap:14px;}
 .cmf-field{display:flex;flex-direction:column;gap:5px;}
 .cmf-field > span{font-size:12px;color:var(--sub-text);}
-.cmf-field input{width:100%;padding:10px 11px;border:1px solid var(--border);border-radius:10px;background:var(--bg-secondary);color:var(--text);font-size:14px;}
+.cmf-field input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--bg-secondary);color:var(--text);font-size:14px;font-family:inherit;}
 .cmf-field input:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .cmf-field em{font-size:11px;color:var(--sub-text);font-style:normal;}
 .cmf-fieldset{border:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;}
 .cmf-fieldset legend{font-size:12px;color:var(--sub-text);padding:0;margin-bottom:2px;}
 .cmf-btns{display:flex;flex-wrap:wrap;gap:8px;}
-.cmf-btn-check{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text);cursor:pointer;padding:7px 10px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:10px;}
+.cmf-btn-check{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text);cursor:pointer;padding:7px 10px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:10px;}
 .cmf-btn-check input{margin:0;}
 .cmf-tags{display:flex;flex-direction:column;gap:8px;margin-bottom:8px;}
 .cmf-tag-row{display:flex;align-items:center;gap:8px;}
 .cmf-tag-value{flex:1;min-width:0;padding:9px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg-secondary);color:var(--text);font-size:13px;}
+.cmf-advanced{border-top:1px solid var(--border);padding-top:10px;}
+.cmf-advanced summary{font-size:12px;color:var(--sub-text);cursor:pointer;user-select:none;}
+.cmf-error{min-height:16px;font-size:12px;color:var(--danger, #FF3B30);line-height:1.4;}
+.cmf-error:empty{display:none;}
 
 /* ---------- 号码选择 ---------- */
 .card-mgr-presets{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px 16px 4px;}
 .card-mgr-presets > span{font-size:12px;color:var(--sub-text);margin-right:2px;}
 .card-mgr-numgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;padding:8px 16px 12px;}
 .cmf-num{aspect-ratio:1/1;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text);border-radius:10px;font-size:13px;cursor:pointer;touch-action:manipulation;}
-.cmf-num.on{background:var(--primary-bg);color:#fff;border-color:var(--primary-bg);}
+.cmf-num.on{background:var(--primary-bg, #007AFF);color:#fff;border-color:var(--primary-bg, #007AFF);}
 .cmf-num:active{opacity:.7;}
 .cmf-num:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .cmf-num-count{margin-right:auto;font-size:12px;color:var(--sub-text);}
 
-@media (max-width:480px){
-  #profileMinePanel .settings-scroll > .card-mgr{width:calc(100% - 32px);}
+@media (max-width:360px){
+  .card-mgr-item-actions{width:100%;}
 }
 
-@media (max-width:360px){
-  #profileMinePanel .settings-scroll > .card-mgr{width:calc(100% - 24px);padding:14px;}
-  .card-mgr-item-actions{width:100%;}
+@media (prefers-reduced-transparency:reduce){
+  .card-mgr,
+  .card-mgr-modal-box{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;}
 }
 
 @media (prefers-reduced-motion:reduce){

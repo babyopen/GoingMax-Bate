@@ -137,11 +137,14 @@
 }
 
 .ios-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  box-shadow: var(--shadow-xs);
+  background: var(--nav-glass-bg);
+  -webkit-backdrop-filter: blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));
+  backdrop-filter: blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));
+  border: 1px solid var(--nav-glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 4px 24px var(--nav-glass-shadow), 0 0 0 0.5px var(--nav-glass-border);
   overflow: hidden;
+  transition: background-color var(--anim-normal) var(--ease-out);
 }
 
 .ios-row {
@@ -427,6 +430,58 @@
   display: none;
 }
 
+/* ========== 预留选项折叠区 ========== */
+.ios-reserved-details {
+  margin: 0;
+}
+
+.ios-reserved-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 16px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.ios-reserved-summary::-webkit-details-marker {
+  display: none;
+}
+
+.ios-reserved-summary:active {
+  background: var(--bg-secondary);
+}
+
+.ios-reserved-arrow {
+  flex-shrink: 0;
+  color: var(--sub-text);
+  font-size: 12px;
+  transform: rotate(-90deg);
+  transition: transform var(--anim-fast) var(--ease-out);
+}
+
+.ios-reserved-details[open] .ios-reserved-arrow {
+  transform: rotate(0deg);
+}
+
+.ios-reserved-body {
+  border-top: 1px solid var(--border);
+}
+
+/* ========== 关于版本号 ========== */
+.ios-about-value {
+  flex-shrink: 0;
+  color: var(--sub-text);
+  font-size: calc(14px * var(--settings-scale));
+  font-variant-numeric: tabular-nums;
+}
+
+/* 按需隐藏自定义背景图行 */
+.ios-row[hidden] {
+  display: none;
+}
+
 /* ========== 未保存状态栏（已移除双悬浮条） ========== */
 .settings-savebar {
   display: none !important;
@@ -606,5 +661,14 @@
 
   .settings-btn:active {
     transform: none;
+  }
+}
+
+/* ========== 减少透明度 ========== */
+@media (prefers-reduced-transparency: reduce) {
+  .ios-card {
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

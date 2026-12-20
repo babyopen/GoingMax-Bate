@@ -23,7 +23,7 @@ const ViewCardManager = {
     ViewCardManager._renderCustom(page, cards);
   },
 
-  /** 内置卡片：显隐 + 排序 */
+  /** 内置卡片：显隐 + 排序 + 可选按钮显隐覆盖 */
   _applyBuiltin: (cards) => {
     cards.forEach(card => {
       if (card.type !== 'builtin') return;
@@ -31,6 +31,18 @@ const ViewCardManager = {
       if (!el) return;
       el.style.display = card.visible === false ? 'none' : '';
       el.style.order = String(card.order);
+      if (card.buttons && typeof card.buttons === 'object') {
+        BusinessCardManager.BUTTON_DEFS.forEach(def => {
+          const btn = el.querySelector('.card-header [data-action="' + def.action + '"]');
+          if (!btn) return;
+          btn.style.display = card.buttons[def.key] === false ? 'none' : '';
+        });
+      } else {
+        BusinessCardManager.BUTTON_DEFS.forEach(def => {
+          const btn = el.querySelector('.card-header [data-action="' + def.action + '"]');
+          if (btn) btn.style.display = '';
+        });
+      }
     });
   },
 

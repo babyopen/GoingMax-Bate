@@ -98,7 +98,7 @@ body::before{
   width:100vw;height:100vh;height:100dvh;
   overflow:hidden;
   z-index:100;
-  background:var(--app-bg, var(--bg));
+  background:transparent;
 }
 #settingsPage .zodiac-tab-panel iframe{
   width:100%;height:100%;
@@ -570,15 +570,10 @@ body::before{
 .analysis-tab-panel,
 .zodiac-tab-panel{
   display:none;
-  animation:fadeIn 0.25s var(--ease-out);
 }
 .analysis-tab-panel.active,
 .zodiac-tab-panel.active{
   display:block;
-}
-@keyframes fadeIn{
-  from{opacity:0;transform:translateY(4px)}
-  to{opacity:1;transform:translateY(0)}
 }
 
 /* ========== 高优先级：响应式微调（不影响原有断点） ========== */

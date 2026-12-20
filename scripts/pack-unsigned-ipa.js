@@ -48,14 +48,17 @@ const allIpas = fs.readdirSync(buildDir)
   .filter((name) => name.toLowerCase().endsWith('.ipa'))
   .map((name) => {
     const fullPath = path.join(buildDir, name);
+    const lower = name.toLowerCase();
     return {
       fullPath,
       name,
-      isUnsigned: name.toLowerCase().includes('unsigned'),
+      isNative: lower.includes('native'),
+      isUnsigned: lower.includes('unsigned'),
       mtimeMs: fs.statSync(fullPath).mtimeMs
     };
   })
   .sort((a, b) => {
+    if (a.isNative !== b.isNative) return a.isNative ? -1 : 1;
     if (a.isUnsigned !== b.isUnsigned) return a.isUnsigned ? 1 : -1;
     return b.mtimeMs - a.mtimeMs;
   });

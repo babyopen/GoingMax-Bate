@@ -352,6 +352,7 @@ const ViewAuth = {
   _editorFootHtml: () => {
     const submitLabel = BusinessAuth.isLocalMode() ? '保存到本机' : '保存并同步';
     return '<div class="account-modal-foot">'
+      + '<button type="button" class="btn account-btn-danger" data-action="accountSignOut">退出登录</button>'
       + '<button type="button" class="btn account-btn-ghost" data-action="accountCloseEditor">取消</button>'
       + '<button type="button" class="btn account-btn-primary" data-action="accountSaveProfile">' + submitLabel + '</button>'
       + '</div>';
@@ -480,6 +481,7 @@ const ViewAuth = {
   confirmSignOut: () => {
     GIONGBETA_CONFIRM_MODAL.show('确定退出当前账号？退出后需重新登录才能使用', async (ok) => {
       if (!ok) return;
+      ViewAuth.closeEditor();
       await BusinessAuth.signOut();
       ViewAuth._isSignUp = false;
       ViewAuth.showGate(true);

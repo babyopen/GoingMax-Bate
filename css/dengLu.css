@@ -370,7 +370,11 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: none;
+}
+
+.apple-avatar:has(img) {
+  background: transparent;
 }
 
 .apple-avatar.rounded {
@@ -414,9 +418,10 @@
 
 .apple-account-chevron {
   flex-shrink: 0;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--sub-text);
   opacity: 0.7;
+  transform: rotate(-90deg);
 }
 
 /* ---------- 账号资料编辑弹窗 ---------- */
@@ -501,6 +506,13 @@
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
+}
+
+.account-btn-danger {
+  margin-right: auto;
+  border: 1px solid rgba(255, 59, 48, 0.35);
+  background: rgba(255, 59, 48, 0.12);
+  color: var(--danger, #FF3B30);
 }
 
 .account-btn-ghost {

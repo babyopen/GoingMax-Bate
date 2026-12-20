@@ -33,6 +33,8 @@ const BusinessQuickNav = {
    * 任何 toggle() 都会先清掉这个 pending，避免 setTimeout 反弹
    */
   _pendingToggle: null,
+  /** 记录各页面已恢复过的子 tab，避免切回页面时重复触发切换与重绘 */
+  _lastRestoredTab: {},
 
   /**
    * 底部导航 → 页面的子 tab 记忆配置
@@ -164,10 +166,13 @@ const BusinessQuickNav = {
     // 5. 更新当前底部导航索引
     BusinessQuickNav._currentBottomNavIndex = index;
 
-    // 6. 恢复对应页面的子 tab
-    if (memItem && typeof Storage !== 'undefined' && Storage.getLastTab) {
+    // 6. 恢复对应页面的子 tab（未变化时跳过，避免重复切换抖动）
+    if (memItem && memItem.page && typeof Storage !== 'undefined' && Storage.getLastTab) {
       const lastTab = Storage.getLastTab(memItem.page);
-      if (lastTab) memItem.restore(lastTab);
+      if (lastTab && BusinessQuickNav._lastRestoredTab[memItem.page] !== lastTab) {
+        BusinessQuickNav._lastRestoredTab[memItem.page] = lastTab;
+        memItem.restore(lastTab);
+      }
     }
   }
 };

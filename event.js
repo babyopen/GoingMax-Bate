@@ -587,11 +587,22 @@ const EventBinder = {
       // ============================================================
       else if(action === 'settingsToggle') {
         const settingPath = actionBtn.dataset.setting;
-        BusinessSettings.update(settingPath, BusinessSettings.getValue(settingPath) !== true);
+        const nextVal = BusinessSettings.getValue(settingPath) !== true;
+        BusinessSettings.update(settingPath, nextVal);
         // 2026-11-30：开关类控件点击即确认并保存，不再需要二次确认
         const committed = BusinessSettings.commitField(settingPath);
         ViewSettings.onDraftChanged();
-        if(!committed.ok) Toast.show(committed.message);
+        if(!committed.ok) {
+          Toast.show(committed.message);
+        } else if(settingPath === 'notifications.drawAlert' && typeof NativeBridge !== 'undefined') {
+          if(nextVal && typeof NativeBridge.ensureNotificationPermission === 'function') {
+            NativeBridge.ensureNotificationPermission(true).then(function(granted) {
+              Toast.show(granted ? '已开启手机系统通知提醒' : '未获通知权限，请在系统设置中开启');
+            });
+          } else if(!nextVal && typeof NativeBridge.cancelAllLocalNotifications === 'function') {
+            NativeBridge.cancelAllLocalNotifications();
+          }
+        }
       }
       else if(action === 'settingsSave') EventBinder._saveSettings();
       else if(action === 'settingsDiscard') {
@@ -1103,11 +1114,11 @@ const EventBinder = {
    */
   _resetSettings: function() {
     if(typeof BusinessSettings === 'undefined' || typeof ViewSettings === 'undefined') return;
-    GIONGBETA_CONFIRM_MODAL.show('确定恢复所有设置为默认值？\n当前未保存的修改将丢失', function(ok) {
+    GIONGBETA_CONFIRM_MODAL.show('确定恢复默认偏好设置？\n账号登录信息与个人资料将被保留', function(ok) {
       if(!ok) return;
       const result = BusinessSettings.restoreDefaults();
       ViewSettings.onSaved();
-      Toast.show(result.ok ? '已恢复默认设置' : result.message);
+      Toast.show(result.ok ? '已恢复默认偏好设置' : result.message);
     });
   },
 

@@ -3,24 +3,32 @@
  * @namespace ViewSettings
  *
  * 职责：根据 BusinessSettings 的 schema 生成设置页 DOM，处理实时主题应用、
- *       未保存状态栏、字段错误提示与头像同步。
+ *       背景图片按需显示、预留项折叠、关于版本信息、字段错误提示与账号卡片同步。
  * 红线：不做业务计算、不绑定事件（统一由 event.js 通过 data-action 委托）
  * 依赖方向：视图层 → 业务层 → core
  */
 const ViewSettings = {
   HOST_ID: 'profileMinePanel',
 
+  /** 尚未接入真实逻辑的预留设置项（集中折叠到底部，保持主列表清爽） */
+  RESERVED_PATHS: [
+    'privacy.shareStats',
+    'locale.timezone',
+    'locale.dateFormat',
+    'general.autoRefresh',
+    'general.refreshInterval'
+  ],
+
   /**
-   * 设置项图标与底色（仅演示数据，保持 iOS 设置列表的彩色图标观感）
+   * 设置项图标与底色（均在本地 fontawesome.css 子集内）
    */
   FIELD_STYLES: {
-    'account.publicProfile': { icon: 'fa-solid fa-id-badge', color: '#FF9500' },
     'notifications.drawAlert': { icon: 'fa-solid fa-bell', color: '#FF3B30' },
     'notifications.sound': { icon: 'fa-solid fa-volume-high', color: '#FF2D55' },
     'notifications.vibration': { icon: 'fa-solid fa-mobile-screen', color: '#AF52DE' },
     'notifications.marketing': { icon: 'fa-solid fa-bullhorn', color: '#007AFF' },
     'privacy.hideExcluded': { icon: 'fa-solid fa-eye-slash', color: '#5856D6' },
-    'privacy.blurBackground': { icon: 'fa-solid fa-circle-half-stroke', color: '#5AC8FA' },
+    'privacy.blurBackground': { icon: 'fa-solid fa-lock', color: '#5AC8FA' },
     'privacy.shareStats': { icon: 'fa-solid fa-chart-simple', color: '#34C759' },
     'privacy.keepHistory': { icon: 'fa-solid fa-clock-rotate-left', color: '#FF9500' },
     'appearance.theme': { icon: 'fa-solid fa-circle-half-stroke', color: '#007AFF' },
@@ -48,17 +56,15 @@ const ViewSettings = {
     host.classList.add('settings-panel-root');
     host.innerHTML = ViewSettings._buildShellHtml();
     ViewSettings.applyAppearance(BusinessSettings.getDraft());
-    ViewSettings.refreshChrome();
     // 2026-12-01：挂载主页卡片管理面板（设置页内独立模块）
     ViewCardMgrPanel.mount(host);
   },
 
   /**
-   * 草稿变化后同步界面（值、头像、状态栏、主题）
+   * 草稿变化后同步界面（值、头像、主题、背景图输入行显隐）
    */
   onDraftChanged: function() {
     ViewSettings.refreshValues();
-    ViewSettings.refreshChrome();
     ViewSettings.applyAppearance(BusinessSettings.getDraft());
   },
 
@@ -67,7 +73,6 @@ const ViewSettings = {
    * @param {string} path - 设置项路径
    */
   onFieldInput: function(path) {
-    ViewSettings.refreshChrome();
     ViewSettings.applyAppearance(BusinessSettings.getDraft());
     if(path === 'account.nickname') ViewSettings._syncAvatar();
     ViewSettings.setFieldError(path, '');
@@ -78,7 +83,6 @@ const ViewSettings = {
    */
   onSaved: function() {
     ViewSettings.refreshValues();
-    ViewSettings.refreshChrome();
     ViewSettings.setFieldErrors([]);
     ViewSettings.applyAppearance(BusinessSettings.getSaved());
   },
@@ -94,12 +98,7 @@ const ViewSettings = {
   },
 
   /**
-   * 刷新未保存状态栏
-   */
-  refreshChrome: function() {},
-
-  /**
-   * 应用外观设置（主题 / 强调色 / 字号）
+   * 应用外观设置（主题 / 强调色 / 字号 / 背景模式）
    * @param {Object} values - 设置快照
    */
   applyAppearance: function(values) {
@@ -112,6 +111,7 @@ const ViewSettings = {
     }
     // 应用底色渐变方案：none 时移除属性回退到纯色 --bg
     ViewSettings._applyBgGradient(appearance.bgGradient, appearance.bgImageUrl);
+    ViewSettings._syncBgImageRowVisibility(appearance.bgGradient);
     const host = document.getElementById(ViewSettings.HOST_ID);
     if(!host) return;
     host.dataset.accent = appearance.accent || 'blue';
@@ -126,14 +126,10 @@ const ViewSettings = {
   _applyBgGradient: function(bgGradient, bgImageUrl) {
     const root = document.documentElement;
     if(bgGradient === 'custom') {
-      // 自定义图片模式：url 优先，附加半透明白/黑蒙版保证前景文字可读性
       const url = String(bgImageUrl || '').trim();
       if(url) {
-        // 通过实际 --bg 颜色亮度判断深/浅色主题（覆盖系统深色自动检测）
-        // 计算 --bg 的相对亮度，< 0.5 视为深色
         const bgColor = getComputedStyle(root).getPropertyValue('--bg').trim();
         const isDark = ViewSettings._isDarkColor(bgColor);
-        // 深色主题用深色蒙版（0.35），浅色用浅色蒙版（0.25）——保证文字对比度 ≥ 4.5:1 同时让图片清晰可见
         const overlay = isDark ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.25)';
         root.setAttribute('data-app-bg', 'custom');
         root.style.setProperty('--app-bg',
@@ -141,7 +137,6 @@ const ViewSettings = {
           + 'url("' + url.replace(/"/g, '\\"') + '") center/cover no-repeat fixed');
         return;
       }
-      // 无 URL 时回退到纯色
       root.removeAttribute('data-app-bg');
       root.style.removeProperty('--app-bg');
       return;
@@ -152,6 +147,18 @@ const ViewSettings = {
     } else {
       root.removeAttribute('data-app-bg');
     }
+  },
+
+  /**
+   * @private
+   * 根据背景模式按需显示自定义背景图片输入与上传行
+   * @param {string} bgGradient - 当前渐变模式
+   */
+  _syncBgImageRowVisibility: function(bgGradient) {
+    const show = bgGradient === 'custom';
+    document.querySelectorAll('[data-bg-image-row="1"]').forEach(function(el) {
+      el.hidden = !show;
+    });
   },
 
   /**
@@ -177,10 +184,9 @@ const ViewSettings = {
         g = parseInt(rgbMatch[2], 10);
         b = parseInt(rgbMatch[3], 10);
       } else {
-        return false; // 无法识别时默认按浅色处理
+        return false;
       }
     }
-    // 相对亮度（W3C 简化版）
     const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
     return luminance < 0.5;
   },
@@ -238,6 +244,8 @@ const ViewSettings = {
       + '<p class="settings-subtitle">管理账号、外观与使用偏好</p></header>'
       + '<div class="settings-sections">'
       + sections
+      + ViewSettings._buildReservedSectionHtml()
+      + ViewSettings._buildAboutSectionHtml()
       + ViewSettings._buildResetSectionHtml()
       + '</div></div>'
       + '</div>';
@@ -246,16 +254,68 @@ const ViewSettings = {
   /**
    * @private
    * @param {Object} category - 分类定义
-   * @returns {string} 分组卡片 HTML
+   * @returns {string} 分组卡片 HTML（跳过尚未启用的预留项，集中收进底部折叠区）
    */
   _buildSectionHtml: function(category) {
     if(category.id === 'account') return ViewSettings._buildAccountSectionHtml(category);
-    const rows = BusinessSettings.getFields(category.id).map(function(field) {
+    const fields = BusinessSettings.getFields(category.id).filter(function(field) {
+      return ViewSettings.RESERVED_PATHS.indexOf(field.path) < 0;
+    });
+    if(!fields.length) return '';
+    const rows = fields.map(function(field) {
       return ViewSettings._buildRowHtml(field);
     }).join('');
     return '<section class="ios-section" aria-labelledby="settings-section-' + category.id + '">'
       + ViewSettings._buildSectionHeaderHtml(category)
       + '<div class="ios-card">' + rows + '</div></section>';
+  },
+
+  /**
+   * @private
+   * @returns {string} 尚未启用的预留功能折叠分组
+   */
+  _buildReservedSectionHtml: function() {
+    const fields = ViewSettings.RESERVED_PATHS.map(function(path) {
+      return BusinessSettings.getField(path);
+    }).filter(Boolean);
+    if(!fields.length) return '';
+    const rows = fields.map(function(field) {
+      return ViewSettings._buildRowHtml(field);
+    }).join('');
+    return '<section class="ios-section" aria-labelledby="settings-section-reserved">'
+      + '<div class="ios-card">'
+      + '<details class="ios-reserved-details">'
+      + '<summary class="ios-reserved-summary" id="settings-section-reserved">'
+      + '<span class="ios-icon" style="color:#8E8E93" aria-hidden="true"><i class="fa-solid fa-gear"></i></span>'
+      + '<span class="ios-row-content">'
+      + '<span class="ios-label">预留选项（尚未启用）</span>'
+      + '<span class="ios-description">含匿名统计、时区、日期格式、自动刷新等 ' + fields.length + ' 项</span>'
+      + '</span>'
+      + '<i class="fa-solid fa-chevron-down ios-reserved-arrow" aria-hidden="true"></i>'
+      + '</summary>'
+      + '<div class="ios-reserved-body">' + rows + '</div>'
+      + '</details></div></section>';
+  },
+
+  /**
+   * @private
+   * @returns {string} 关于与版本信息分组
+   */
+  _buildAboutSectionHtml: function() {
+    const version = (typeof CONFIG !== 'undefined' && CONFIG.VERSION) ? CONFIG.VERSION : '';
+    const label = version ? ('v' + version) : '未知版本';
+    return '<section class="ios-section" aria-labelledby="settings-section-about">'
+      + '<div class="ios-section-head">'
+      + '<h2 class="ios-section-title" id="settings-section-about">关于</h2></div>'
+      + '<div class="ios-card">'
+      + '<div class="ios-row">'
+      + '<span class="ios-icon" style="color:#8E8E93" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>'
+      + '<div class="ios-row-content">'
+      + '<span class="ios-label">MiniMax</span>'
+      + '<span class="ios-description">当前应用版本</span>'
+      + '</div>'
+      + '<span class="ios-about-value">' + Utils.escapeHtml(label) + '</span>'
+      + '</div></div></section>';
   },
 
   /**
@@ -282,22 +342,13 @@ const ViewSettings = {
   /**
    * @private
    * @param {Object} category - 账号分类定义
-   * @returns {string} 账号卡片（Apple 账户风格 + 其余账号设置 + 退出登录）
+   * @returns {string} 账号卡片（仅保留 Apple 账户风格主行；退出登录位于编辑弹窗）
    */
   _buildAccountSectionHtml: function(category) {
-    const rows = BusinessSettings.getFields('account').filter(function(field) {
-      return field.path !== 'account.nickname' && field.path !== 'account.email';
-    }).map(function(field) {
-      return ViewSettings._buildRowHtml(field);
-    }).join('');
-    const signOutRow = '<button type="button" class="ios-row ios-row--danger" data-action="accountSignOut">'
-      + '退出登录</button>';
     return '<section class="ios-section" aria-labelledby="settings-section-account">'
       + ViewSettings._buildSectionHeaderHtml(category)
       + '<div class="ios-card">'
       + ViewSettings._buildHeroHtml()
-      + rows
-      + signOutRow
       + '</div></section>';
   },
 
@@ -326,7 +377,7 @@ const ViewSettings = {
       + '<span class="apple-account-name">' + Utils.escapeHtml(profile.nickname) + '</span>'
       + '<span class="apple-account-sub">' + Utils.escapeHtml(profile.subtitle) + '</span>'
       + '</div>'
-      + '<i class="fa-solid fa-chevron-right apple-account-chevron" aria-hidden="true"></i>'
+      + '<i class="fa-solid fa-chevron-down apple-account-chevron" aria-hidden="true"></i>'
       + '</button>';
   },
 
@@ -337,7 +388,7 @@ const ViewSettings = {
   _buildResetSectionHtml: function() {
     return '<section class="ios-section ios-section--reset"><div class="ios-card">'
       + '<button type="button" class="ios-row ios-row--danger" data-action="settingsResetAll">'
-      + '恢复所有设置</button>'
+      + '恢复默认偏好设置</button>'
       + '</div></section>';
   },
 
@@ -351,7 +402,10 @@ const ViewSettings = {
     if(field.type === 'text' || field.type === 'email') {
       let row = ViewSettings._buildTextRow(field);
       if(field.path === 'appearance.bgImageUrl') {
-        row += '<div class="ios-row ios-row--action">'
+        const showCustom = BusinessSettings.getValue('appearance.bgGradient') === 'custom';
+        const hiddenAttr = showCustom ? '' : ' hidden';
+        row = row.replace('<div class="ios-row ios-row--value">', '<div class="ios-row ios-row--value" data-bg-image-row="1"' + hiddenAttr + '>');
+        row += '<div class="ios-row ios-row--action" data-bg-image-row="1"' + hiddenAttr + '>'
           + '<span class="ios-row-spacer"></span>'
           + '<button type="button" class="btn-mini" data-action="settingsUploadBgImage" aria-label="从本地上传背景图片">'
           + '<i class="fa-solid fa-upload" aria-hidden="true"></i> 上传图片</button>'
@@ -421,6 +475,7 @@ const ViewSettings = {
       + ' data-setting-input="' + field.path + '" autocomplete="off"'
       + ' aria-label="' + Utils.escapeHtml(field.label) + '"'
       + ' aria-describedby="settings-desc-' + field.path + '">'
+      + '<span class="ios-field-error" data-error-for="' + field.path + '" role="alert"></span>'
       + '</div>';
   },
 
@@ -458,10 +513,8 @@ const ViewSettings = {
    * @private
    */
   _syncAvatar: function() {
-    const avatar = document.querySelector('[data-settings-avatar]');
-    if(!avatar) return;
-    const name = String(BusinessSettings.getValue('account.nickname') || '').trim();
-    avatar.textContent = name ? name.slice(0, 1) : '访';
+    // 复用完整的账号卡片渲染，避免 textContent 覆盖用户上传的头像图片
+    ViewSettings.refreshAccountCard();
   },
 
   /**

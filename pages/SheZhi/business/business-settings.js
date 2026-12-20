@@ -59,10 +59,6 @@ const BusinessSettings = {
       }
     },
     {
-      path: 'account.publicProfile', category: 'account', type: 'switch',
-      label: '公开个人资料', desc: '允许其他用户查看你的昵称', default: false
-    },
-    {
       path: 'notifications.drawAlert', category: 'notifications', type: 'switch',
       label: '开奖结果提醒', desc: '新一期开奖后弹出提醒（浏览器已授权时同步发系统通知）', default: true
     },
@@ -457,6 +453,10 @@ const BusinessSettings = {
   restoreDefaults: () => {
     BusinessSettings.init();
     const defaults = BusinessSettings.buildDefaults();
+    // 保留当前账号资料字段，恢复默认仅重置应用偏好
+    if (BusinessSettings._saved && BusinessSettings._saved.account) {
+      defaults.account = Utils.deepClone(BusinessSettings._saved.account);
+    }
     let written = false;
     try {
       written = Storage.set(Storage.KEYS.USER_SETTINGS, {

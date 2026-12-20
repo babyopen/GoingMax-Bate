@@ -62,14 +62,20 @@ function sha256Hex(text) {
     }
   }
   const bitLength = bytes.length * 8;
+  // 填充：追加 0x80，补零至长度 ≡ 56 (mod 64)，再追加 8 字节大端位长度
   bytes.push(0x80);
   while (bytes.length % 64 !== 56) bytes.push(0);
-  for (let i = 7; i >= 0; i--) bytes.push(0);
+  const hiBits = Math.floor(bitLength / 4294967296);
+  const loBits = bitLength % 4294967296;
   bytes.push(
-    (bitLength >>> 24) & 0xff,
-    (bitLength >>> 16) & 0xff,
-    (bitLength >>> 8) & 0xff,
-    bitLength & 0xff
+    (hiBits >>> 24) & 0xff,
+    (hiBits >>> 16) & 0xff,
+    (hiBits >>> 8) & 0xff,
+    hiBits & 0xff,
+    (loBits >>> 24) & 0xff,
+    (loBits >>> 16) & 0xff,
+    (loBits >>> 8) & 0xff,
+    loBits & 0xff
   );
 
   const w = new Array(64);
@@ -117,7 +123,8 @@ function sha256Hex(text) {
     H[6] = (H[6] + g) | 0;
     H[7] = (H[7] + h) | 0;
   }
-  return H.map(x => ((x >>> 0) & 0xffffffff).toString(16).padStart(8, '0')).join('');
+  // 用 >>> 0 转成无符号 32 位；不能写 & 0xffffffff（位运算会转 int32 导致负数输出）
+  return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
 }
 
 const BusinessAuth = {

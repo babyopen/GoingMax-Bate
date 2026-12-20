@@ -25,6 +25,95 @@ const NativeBridge = {
     return fallback;
   },
 
+  /**
+   * 获取原生本地通知插件实例（Web 预览不可用时返回 null）
+   * @private
+   */
+  _getLocalNotifications: function() {
+    try {
+      if (typeof capacitorLocalNotifications !== 'undefined' && capacitorLocalNotifications.LocalNotifications) {
+        return capacitorLocalNotifications.LocalNotifications;
+      }
+    } catch (_) {}
+    return null;
+  },
+
+  /**
+   * 检查或请求系统通知权限（兼容原生 LocalNotifications 与浏览器 Notification）
+   * @param {boolean} [interactive=false] - true 时主动弹出授权提示框
+   * @returns {Promise<boolean>} 是否已授权
+   */
+  ensureNotificationPermission: function(interactive) {
+    const plugin = NativeBridge._getLocalNotifications();
+    if (plugin) {
+      return Promise.resolve(plugin.checkPermissions())
+        .then(function(res) {
+          if (res && res.display === 'granted') return true;
+          if (!interactive) return false;
+          return Promise.resolve(plugin.requestPermissions()).then(function(next) {
+            return !!(next && next.display === 'granted');
+          });
+        })
+        .catch(function() { return false; });
+    }
+    if (typeof Notification !== 'undefined') {
+      if (Notification.permission === 'granted') return Promise.resolve(true);
+      if (interactive && typeof Notification.requestPermission === 'function') {
+        return Promise.resolve(Notification.requestPermission())
+          .then(function(p) { return p === 'granted'; })
+          .catch(function() { return false; });
+      }
+    }
+    return Promise.resolve(false);
+  },
+
+  /**
+   * 发送手机本地系统通知（尊重 sound 偏好）
+   * @param {string} title - 通知标题
+   * @param {string} body - 通知内容
+   */
+  sendLocalNotification: function(title, body) {
+    const plugin = NativeBridge._getLocalNotifications();
+    if (plugin) {
+      NativeBridge.ensureNotificationPermission(false).then(function(granted) {
+        if (!granted) return;
+        const id = Math.floor(Date.now() % 2147483000);
+        const item = {
+          id: id,
+          title: String(title || 'MiniMax'),
+          body: String(body || ''),
+          schedule: { at: new Date(Date.now() + 200) }
+        };
+        if (!NativeBridge._isNotifEnabled('sound', true)) {
+          item.sound = '';
+        }
+        Promise.resolve(plugin.schedule({ notifications: [item] })).catch(function() {});
+      });
+      return;
+    }
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        new Notification(String(title || 'MiniMax'), { body: String(body || '') });
+      }
+    } catch (_) {}
+  },
+
+  /**
+   * 取消已排程的本地通知（关闭开奖提醒开关时调用）
+   */
+  cancelAllLocalNotifications: function() {
+    const plugin = NativeBridge._getLocalNotifications();
+    if (!plugin) return;
+    Promise.resolve(plugin.getPending())
+      .then(function(res) {
+        const list = (res && Array.isArray(res.notifications)) ? res.notifications : [];
+        if (list.length > 0) {
+          return plugin.cancel({ notifications: list.map(function(n) { return { id: n.id }; }) });
+        }
+      })
+      .catch(function() {});
+  },
+
   lightImpact: function() {
     if (!NativeBridge._isNotifEnabled('vibration', true)) return;
     try {
@@ -91,12 +180,7 @@ const NativeBridge = {
 
     NativeBridge.playAlertSound();
     NativeBridge.lightImpact();
-
-    try {
-      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        new Notification('Gemini 开奖提醒', { body: msg });
-      }
-    } catch (_) {}
+    NativeBridge.sendLocalNotification('MiniMax 开奖提醒', msg);
   },
 
   /**

@@ -84,14 +84,73 @@ const BusinessCardManager = {
     return BusinessCardManager._cards.find(c => c.id === id) || null;
   },
 
-  /** 切换卡片显隐（内置 / 自定义通用） */
+  /** 切换卡片显隐（内置 / 自定义通用）；隐藏时同步清理该卡片残留的已选条件 */
   toggleVisible: (id) => {
     const card = BusinessCardManager.getCard(id);
-    if (!card) return false;
-    card.visible = card.visible === false;
+    if (!card) return { ok: false, clearedCount: 0 };
+    const willShow = card.visible === false;
+    card.visible = willShow;
+    let clearedCount = 0;
+    if (!willShow) {
+      clearedCount = BusinessCardManager.clearCardState(card);
+    }
     BusinessCardManager._save();
     BusinessCardManager.applyToRuntime();
-    return true;
+    return { ok: true, visible: willShow, clearedCount };
+  },
+
+  /** 清理指定卡片对应的选中/锁定/标记状态（支持多分组逗号分隔） */
+  clearCardState: (card) => {
+    if (!card || !card.group) return 0;
+    const s = StateManager._state;
+    const groups = String(card.group).split(',').map(g => g.trim()).filter(Boolean);
+    let cleared = 0;
+    groups.forEach(g => {
+      if (Array.isArray(s.selected && s.selected[g]) && s.selected[g].length > 0) {
+        cleared += s.selected[g].length;
+        s.selected[g] = [];
+      }
+      if (s.locked && g in s.locked) delete s.locked[g];
+      if (s.marked && g in s.marked) delete s.marked[g];
+      if (s.markCount && g in s.markCount) delete s.markCount[g];
+    });
+    return cleared;
+  },
+
+  /** 更新内置卡片的操作按钮显隐配置 */
+  updateBuiltinButtons: (id, buttons) => {
+    BusinessCardManager.init();
+    const card = BusinessCardManager._cards.find(c => c.id === id);
+    if (!card || card.type !== 'builtin') return { ok: false, message: '内置卡片不存在' };
+    card.buttons = Object.assign(
+      { lock: true, mark: true, select: true, invert: true, batch: true, clear: true },
+      buttons || {}
+    );
+    BusinessCardManager._save();
+    return { ok: true, card };
+  },
+
+  /** 一键恢复内置卡片默认顺序、显隐与按钮配置（保留自定义卡片并排在末尾） */
+  resetToDefault: () => {
+    BusinessCardManager.init();
+    const builtinMap = {};
+    BusinessCardManager.BUILTIN_CARDS.forEach(def => { builtinMap[def.id] = def; });
+    const nextBuiltins = BusinessCardManager.BUILTIN_CARDS.map(def => ({
+      id: def.id,
+      name: def.name,
+      type: 'builtin',
+      group: def.group,
+      order: def.order,
+      visible: true
+    }));
+    const customs = BusinessCardManager._cards
+      .filter(c => c.type === 'custom' && !builtinMap[c.id])
+      .sort((a, b) => a.order - b.order)
+      .map((c, idx) => Object.assign({}, c, { order: nextBuiltins.length + idx }));
+    BusinessCardManager._cards = nextBuiltins.concat(customs);
+    BusinessCardManager._save();
+    BusinessCardManager.applyToRuntime();
+    return { ok: true, count: nextBuiltins.length };
   },
 
   /** 调整顺序：direction -1 上移 / +1 下移（与相邻卡片交换 order） */
@@ -304,14 +363,21 @@ const BusinessCardManager = {
     const cards = [];
     BusinessCardManager.BUILTIN_CARDS.forEach(def => {
       const saved = byId[def.id];
-      cards.push({
+      const item = {
         id: def.id,
         name: def.name,
         type: 'builtin',
         group: def.group,
         order: saved && typeof saved.order === 'number' ? saved.order : def.order,
         visible: saved ? saved.visible !== false : true
-      });
+      };
+      if (saved && saved.buttons && typeof saved.buttons === 'object') {
+        item.buttons = Object.assign(
+          { lock: true, mark: true, select: true, invert: true, batch: true, clear: true },
+          saved.buttons
+        );
+      }
+      cards.push(item);
     });
     stored.forEach(c => {
       if (!c || c.type !== 'custom' || !c.id) return;
