@@ -69,10 +69,37 @@ const BusinessCardManager = {
     BusinessCardManager.applyToRuntime();
   },
 
-  /** 获取全部卡片（按 order 升序） */
+  /** 稳定归一化卡片 order 为连续 0..n-1 */
+  _normalizeOrder: (list) => {
+    const target = Array.isArray(list) ? list : BusinessCardManager._cards;
+    if (!Array.isArray(target)) return [];
+    const ranked = target.map((card, idx) => ({ card, idx }));
+    ranked.sort((a, b) => {
+      const oa = typeof a.card.order === 'number' && !isNaN(a.card.order) ? a.card.order : a.idx;
+      const ob = typeof b.card.order === 'number' && !isNaN(b.card.order) ? b.card.order : b.idx;
+      if (oa !== ob) return oa - ob;
+      if (a.idx !== b.idx) return a.idx - b.idx;
+      return String(a.card.id || '').localeCompare(String(b.card.id || ''));
+    });
+    const normalized = ranked.map((entry, idx) => {
+      entry.card.order = idx;
+      return entry.card;
+    });
+    if (target === BusinessCardManager._cards) {
+      BusinessCardManager._cards = normalized;
+    }
+    return normalized;
+  },
+
+  /** 获取全部卡片（按 order 升序，稳定排序） */
   getCards: () => {
     BusinessCardManager.init();
-    return BusinessCardManager._cards.slice().sort((a, b) => a.order - b.order);
+    return BusinessCardManager._cards.slice().sort((a, b) => {
+      const oa = typeof a.order === 'number' && !isNaN(a.order) ? a.order : 0;
+      const ob = typeof b.order === 'number' && !isNaN(b.order) ? b.order : 0;
+      if (oa !== ob) return oa - ob;
+      return String(a.id || '').localeCompare(String(b.id || ''));
+    });
   },
 
   /** 获取可见卡片（按 order 升序） */
@@ -153,18 +180,17 @@ const BusinessCardManager = {
     return { ok: true, count: nextBuiltins.length };
   },
 
-  /** 调整顺序：direction -1 上移 / +1 下移（与相邻卡片交换 order） */
+  /** 调整顺序：direction -1 上移 / +1 下移（重排并归一化连续 order，避免重复 order 导致交换失效） */
   moveCard: (id, direction) => {
-    const list = BusinessCardManager.getCards();
+    const list = BusinessCardManager._normalizeOrder(BusinessCardManager.getCards());
     const idx = list.findIndex(c => c.id === id);
     if (idx < 0) return false;
     const target = idx + direction;
     if (target < 0 || target >= list.length) return false;
-    const a = list[idx];
-    const b = list[target];
-    const tmp = a.order;
-    a.order = b.order;
-    b.order = tmp;
+    const moved = list.splice(idx, 1)[0];
+    list.splice(target, 0, moved);
+    list.forEach((c, i) => { c.order = i; });
+    BusinessCardManager._cards = list;
     BusinessCardManager._save();
     BusinessCardManager.applyToRuntime();
     return true;
@@ -253,6 +279,7 @@ const BusinessCardManager = {
     const card = BusinessCardManager._cards[idx];
     if (card.type !== 'custom') return false;
     BusinessCardManager._cards.splice(idx, 1);
+    BusinessCardManager._normalizeOrder();
     DataQuery.removeCustomAttrMap(card.group);
     BusinessCardManager._registeredGroups = BusinessCardManager._registeredGroups.filter(g => g !== card.group);
     BusinessCardManager._save();
@@ -394,7 +421,7 @@ const BusinessCardManager = {
         tags: normalized.tags
       });
     });
-    return cards;
+    return BusinessCardManager._normalizeOrder(cards);
   }
 };
 

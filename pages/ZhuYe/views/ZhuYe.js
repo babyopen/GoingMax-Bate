@@ -39,7 +39,7 @@ const ViewFilter = {
     pages.forEach(function(pageId, i) {
       const pageEl = document.getElementById(pageId);
       if(pageEl) {
-        pageEl.style.display = i === index ? 'block' : 'none';
+        pageEl.style.display = i === index ? (pageId === 'filterPage' ? 'flex' : 'block') : 'none';
         pageEl.classList.toggle('active', i === index);
       }
     });

@@ -17,6 +17,7 @@ const ViewCardManager = {
   applyToHome: () => {
     const page = document.getElementById('filterPage');
     if (!page) return;
+    if (page.style.display === 'block') page.style.display = 'flex';
     BusinessCardManager.init();
     const cards = BusinessCardManager.getCards();
     ViewCardManager._applyBuiltin(cards);

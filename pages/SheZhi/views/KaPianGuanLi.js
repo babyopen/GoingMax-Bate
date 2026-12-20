@@ -590,12 +590,14 @@ const ViewCardMgrPanel = {
       }
     },
     cardMgrMoveUp: (el) => {
-      BusinessCardManager.moveCard(el.getAttribute('data-id'), -1);
-      ViewCardMgrPanel._refreshHome(false);
+      if (BusinessCardManager.moveCard(el.getAttribute('data-id'), -1)) {
+        ViewCardMgrPanel._refreshHome(false);
+      }
     },
     cardMgrMoveDown: (el) => {
-      BusinessCardManager.moveCard(el.getAttribute('data-id'), 1);
-      ViewCardMgrPanel._refreshHome(false);
+      if (BusinessCardManager.moveCard(el.getAttribute('data-id'), 1)) {
+        ViewCardMgrPanel._refreshHome(false);
+      }
     },
     cardMgrEdit: (el) => ViewCardMgrPanel.openEditor(el.getAttribute('data-id')),
     cardMgrEditBuiltin: (el) => ViewCardMgrPanel.openBuiltinEditor(el.getAttribute('data-id')),

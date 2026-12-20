@@ -86,7 +86,7 @@ const _TAIL_MAP = Object.freeze((function() {
 // CONFIG 主对象（只读常量）
 // ============================================================
 const CONFIG = Object.freeze({
-  VERSION: '2.8.11',
+  VERSION: '2.8.12',
   DATA_VERSION: 1,
   API: Object.freeze({
     HISTORY: 'https://history.macaumarksix.com/history/macaujc2/y/',
