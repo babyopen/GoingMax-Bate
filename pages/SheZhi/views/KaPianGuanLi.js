@@ -32,18 +32,32 @@ const ViewCardMgrPanel = {
     root.className = 'card-mgr';
     const list = document.getElementById(ViewCardMgrPanel.LIST_ID);
     if (list) list.remove();
-    // 插入到设置内容区顶部（设置标题之后、各设置分组之前），进入设置即可见
-    const sections = container.querySelector('.settings-sections');
-    if (sections && sections.parentNode) {
-      sections.parentNode.insertBefore(root, sections);
-    } else {
-      const body = container.querySelector('[data-settings-body]');
-      if (body) body.insertBefore(root, body.firstChild);
-      else container.appendChild(root);
-    }
+    ViewCardMgrPanel._insertRoot(root, container);
     ViewCardMgrPanel.renderRoot();
     ViewCardMgrPanel.renderList();
     ViewCardMgrPanel.ensureModals();
+  },
+
+  /**
+   * @private
+   * 把管理面板插入设置页：优先放在「账号设置」分组之后，其次设置内容区顶部，最后追加到容器
+   * @param {HTMLElement} root - 管理面板根节点
+   * @param {HTMLElement} container - 设置页容器
+   */
+  _insertRoot: (root, container) => {
+    const sections = container.querySelector('.settings-sections');
+    const accountSection = sections && sections.querySelector('[aria-labelledby="settings-section-account"]');
+    if (sections && accountSection) {
+      sections.insertBefore(root, accountSection.nextSibling);
+      return;
+    }
+    if (sections && sections.parentNode) {
+      sections.parentNode.insertBefore(root, sections);
+      return;
+    }
+    const body = container.querySelector('[data-settings-body]');
+    if (body) body.insertBefore(root, body.firstChild);
+    else container.appendChild(root);
   },
 
   /** 渲染模块头部容器（折叠条 + 展开后的说明与新建按钮） */

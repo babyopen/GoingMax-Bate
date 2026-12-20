@@ -31,7 +31,12 @@ const Storage = {
     USER_SETTINGS: 'userSettings',
     // 2026-12-01 新增：主页卡片管理配置
     //   结构: { version: number, cards: [{ id, name, type, group, visible, order, buttons, tags }] }
-    HOME_CARDS: 'homeCards'
+    HOME_CARDS: 'homeCards',
+    // 2026-12-19 新增：Supabase 登录会话
+    AUTH_SESSION: 'authSession',
+    // 2026-12-20 新增：本地登录账号表（本地模式下自建账号，密码仅做哈希后存本机）
+    //   结构: { version: number, accounts: [{ id, email, passwordHash, createdAt, nickname }] }
+    LOCAL_ACCOUNTS: 'localAccounts'
   }),
 
   /**

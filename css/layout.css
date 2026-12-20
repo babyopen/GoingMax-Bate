@@ -36,9 +36,9 @@ body::before{
   }
 }
 
-/* 固定顶部展示区 */
-.top-box{position:fixed;top:0;left:0;right:0;background-color:var(--bg);background:var(--app-bg, var(--bg));z-index:99;padding:calc(10px + var(--safe-top)) 16px 10px;overflow:hidden}
-.top-card{background:var(--card);border-radius:var(--radius-lg);padding:16px;box-shadow:var(--shadow);height:var(--top-card-height)}
+/* 固定顶部展示区（透明容器 + 液态毛玻璃卡片，与主页卡片统一） */
+.top-box{position:fixed;top:0;left:0;right:0;background:transparent;z-index:99;padding:calc(10px + var(--safe-top)) 16px 10px;overflow:hidden}
+.top-card{background:var(--nav-glass-bg);-webkit-backdrop-filter:blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));backdrop-filter:blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));border:1px solid var(--nav-glass-border);border-radius:var(--radius-lg);padding:16px;box-shadow:0 4px 24px var(--nav-glass-shadow), 0 0 0 0.5px var(--nav-glass-border);height:var(--top-card-height)}
 .top-title{font-size:13px;color:var(--sub-text);display:flex;justify-content:space-between;margin-bottom:8px}
 .top-nums{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:160px;overflow-y:auto;overflow-x:hidden;padding-right:4px}
 .top-nums::-webkit-scrollbar{width:4px}
@@ -339,24 +339,22 @@ body::before{
 /* ========== 顶部固定栏优化 ========== */
 .top-box{
   position:fixed;top:0;left:0;right:0;
-  background-color:var(--bg);
-  background:var(--app-bg, var(--bg));
+  background:transparent;
   z-index:99;
-  /* v2.0.9：顶部栏增强阴影 */
-  box-shadow:0 1px 0 var(--border);
+  box-shadow:none;
   padding:calc(12px + var(--safe-top)) calc(16px + var(--safe-right)) 12px calc(16px + var(--safe-left));
   overflow:hidden;
-  /* v2.0.9：色彩过渡 */
   transition:background-color var(--anim-normal) var(--ease-out);
 }
 .top-card{
-  background:var(--card);
-  border-radius:var(--radius-xl);
+  background:var(--nav-glass-bg);
+  -webkit-backdrop-filter:blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));
+  backdrop-filter:blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));
+  border:1px solid var(--nav-glass-border);
+  border-radius:var(--radius-lg);
   padding:18px;
-  /* v2.0.9：阴影更精致 */
-  box-shadow:0 4px 20px rgba(0,0,0,0.06);
+  box-shadow:0 4px 24px var(--nav-glass-shadow), 0 0 0 0.5px var(--nav-glass-border);
   height:var(--top-card-height);
-  /* v2.0.9：色彩过渡 */
   transition:background-color var(--anim-normal) var(--ease-out),
              box-shadow var(--anim-normal) var(--ease-out);
 }

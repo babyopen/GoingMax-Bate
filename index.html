@@ -38,6 +38,8 @@
 <link rel="stylesheet" href="css/sheZhi.css">
 <!-- 2026-12-01 新增：主页卡片管理（设置面板 + 主页排序） -->
 <link rel="stylesheet" href="css/ka-pian.css">
+<!-- 2026-12-19 新增：登录门禁与 Apple 账户风格资料样式 -->
+<link rel="stylesheet" href="css/dengLu.css">
 
 <!-- 图标层：FontAwesome 开源图标库（替代所有图片图标） -->
 <!-- 2026-12-12 启动优化：改为本地化资源，消除外网 CDN 阻塞 -->
@@ -906,6 +908,8 @@
 <script src="pages/LiuLan/business/business-bookmark.js"></script>
 <!-- 2026-11-30 新增：系统设置业务层（schema / 校验 / 持久化，依赖 storage/utils） -->
 <script src="pages/SheZhi/business/business-settings.js"></script>
+<!-- 2026-12-19 新增：认证业务层（本地账号 / Supabase 双模式，依赖 storage/utils） -->
+<script src="pages/SheZhi/business/business-auth.js"></script>
 <!-- 2026-12-01 新增：主页卡片管理业务层（配置 / CRUD / 注入 DataQuery 映射，依赖 data-query/state/storage） -->
 <script src="pages/SheZhi/business/business-card-manager.js"></script>
 <!-- 方案分组管理（2026-06-20 新增，依赖 business-main.js 之后挂载到 Business 命名空间） -->
@@ -962,6 +966,8 @@
 <script src="pages/SheZhi/views/SheZhi.js"></script>
 <!-- 2026-12-01 新增：设置页卡片管理面板视图层（依赖 business-card-manager / card-manager 主页视图，须在 event.js 之前） -->
 <script src="pages/SheZhi/views/KaPianGuanLi.js"></script>
+<!-- 2026-12-19 新增：登录门禁与账号资料编辑视图层 -->
+<script src="pages/SheZhi/views/DengLu.js"></script>
 <!-- 2026-07-04 新增：书签视图层（依赖 view-profile 与 business-bookmark） -->
 <script src="pages/LiuLan/views/ShuQian.js"></script>
 <script src="pages/ZiLiao/views/TongJi.js"></script>

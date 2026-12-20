@@ -271,9 +271,18 @@ const ViewSettings = {
   },
 
   /**
+   * 刷新账号设置顶部卡片（登录、退出、编辑资料后调用）
+   */
+  refreshAccountCard: function() {
+    const hero = document.querySelector('[data-settings-account-hero]');
+    if (!hero) return;
+    hero.outerHTML = ViewSettings._buildHeroHtml();
+  },
+
+  /**
    * @private
    * @param {Object} category - 账号分类定义
-   * @returns {string} 账号卡片（头像 + 昵称/邮箱 + 其余账号设置）
+   * @returns {string} 账号卡片（Apple 账户风格 + 其余账号设置 + 退出登录）
    */
   _buildAccountSectionHtml: function(category) {
     const rows = BusinessSettings.getFields('account').filter(function(field) {
@@ -281,37 +290,44 @@ const ViewSettings = {
     }).map(function(field) {
       return ViewSettings._buildRowHtml(field);
     }).join('');
+    const signOutRow = '<button type="button" class="ios-row ios-row--danger" data-action="accountSignOut">'
+      + '退出登录</button>';
     return '<section class="ios-section" aria-labelledby="settings-section-account">'
       + ViewSettings._buildSectionHeaderHtml(category)
       + '<div class="ios-card">'
       + ViewSettings._buildHeroHtml()
       + rows
+      + signOutRow
       + '</div></section>';
   },
 
   /**
    * @private
-   * @returns {string} 个人资料主行
+   * @returns {string} Apple 账户风格个人资料主行
    */
   _buildHeroHtml: function() {
-    const name = String(BusinessSettings.getValue('account.nickname') || '');
-    const email = String(BusinessSettings.getValue('account.email') || '');
-    const initial = name.trim() ? name.trim().slice(0, 1) : '访';
-    return '<div class="ios-row ios-row--hero">'
-      + '<div class="ios-avatar" data-settings-avatar aria-hidden="true">'
-      + Utils.escapeHtml(initial) + '</div>'
-      + '<div class="ios-hero-info">'
-      + '<label class="ios-hero-field"><span class="ios-hero-label">昵称</span>'
-      + '<input class="ios-hero-name" type="text" value="' + Utils.escapeHtml(name) + '"'
-      + ' placeholder="点击设置昵称" maxlength="20" autocomplete="off"'
-      + ' data-setting-input="account.nickname" aria-label="昵称">'
-      + '<span class="ios-field-error" data-error-for="account.nickname" role="alert"></span></label>'
-      + '<label class="ios-hero-field"><span class="ios-hero-label">邮箱</span>'
-      + '<input class="ios-hero-mail" type="email" value="' + Utils.escapeHtml(email) + '"'
-      + ' placeholder="添加邮箱，用于接收通知" maxlength="64" autocomplete="off"'
-      + ' data-setting-input="account.email" aria-label="邮箱">'
-      + '<span class="ios-field-error" data-error-for="account.email" role="alert"></span></label>'
-      + '</div></div>';
+    const profile = (typeof BusinessAuth !== 'undefined' && BusinessAuth.getDisplayProfile)
+      ? BusinessAuth.getDisplayProfile()
+      : {
+          nickname: String(BusinessSettings.getValue('account.nickname') || '访客用户'),
+          subtitle: String(BusinessSettings.getValue('account.email') || 'MiniMax 账户'),
+          avatarUrl: '',
+          avatarShape: 'circle',
+          initial: '访'
+        };
+    const avatarInner = profile.avatarUrl
+      ? '<img src="' + Utils.escapeHtml(profile.avatarUrl) + '" alt="用户头像">'
+      : Utils.escapeHtml(profile.initial || '访');
+    const shapeClass = profile.avatarShape === 'rounded' ? ' rounded' : '';
+    return '<button type="button" class="ios-row ios-row--apple-account" data-action="accountOpenEditor" data-settings-account-hero aria-label="编辑账号与个人资料">'
+      + '<div class="apple-avatar' + shapeClass + '" data-settings-avatar aria-hidden="true">'
+      + avatarInner + '</div>'
+      + '<div class="apple-account-meta">'
+      + '<span class="apple-account-name">' + Utils.escapeHtml(profile.nickname) + '</span>'
+      + '<span class="apple-account-sub">' + Utils.escapeHtml(profile.subtitle) + '</span>'
+      + '</div>'
+      + '<i class="fa-solid fa-chevron-right apple-account-chevron" aria-hidden="true"></i>'
+      + '</button>';
   },
 
   /**

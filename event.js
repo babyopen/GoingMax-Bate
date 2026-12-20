@@ -337,6 +337,14 @@ const EventBinder = {
         return;
       }
 
+      // 2026-12-19：登录门禁与账户资料编辑统一分发给 ViewAuth
+      if(action.indexOf('auth') === 0 || action.indexOf('account') === 0){
+        if (typeof ViewAuth !== 'undefined' && ViewAuth.handle) {
+          ViewAuth.handle(action, actionBtn);
+        }
+        return;
+      }
+
       // 分组操作（符合分层规范：事件层负责DOM查询，核心层只处理数据）
       if(action === CONFIG.ACTIONS.RESET_GROUP) groups.forEach(g => StateManager.resetGroup(g));
       else if(action === CONFIG.ACTIONS.SELECT_GROUP) {

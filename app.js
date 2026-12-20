@@ -146,6 +146,25 @@ async function initApp() {
     // 16. 隐藏加载遮罩
     Render.hideLoading();
 
+    // 16.1 登录门禁检查（未登录显示全屏登录页，必须登录后才能使用）
+    if (typeof BusinessAuth !== 'undefined' && typeof ViewAuth !== 'undefined') {
+      BusinessAuth.init();
+      ViewAuth.mountGate();
+      if (!BusinessAuth.isAuthenticated()) {
+        ViewAuth.showGate(true);
+      } else {
+        ViewAuth.showGate(false);
+        BusinessAuth.restoreSession().then((res) => {
+          if (!res || !res.authenticated) {
+            ViewAuth.showGate(true);
+            if (res && res.error) ViewAuth.setError(res.error);
+          } else if (typeof ViewSettings !== 'undefined' && ViewSettings.refreshAccountCard) {
+            ViewSettings.refreshAccountCard();
+          }
+        }).catch(() => {});
+      }
+    }
+
     // 17. 同步顶部版本号显示（2026-06-28 用户需求：迭代版本号）
     //   index.html 中 .top-title 最后一个 span 硬编码了版本号文本（受宪法保护不能改 HTML），
     //   此处用 CONFIG.VERSION 作为单一数据源在启动时动态注入，

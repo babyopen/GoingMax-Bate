@@ -86,7 +86,7 @@ const _TAIL_MAP = Object.freeze((function() {
 // CONFIG 主对象（只读常量）
 // ============================================================
 const CONFIG = Object.freeze({
-  VERSION: '2.8.7',
+  VERSION: '2.8.8',
   DATA_VERSION: 1,
   API: Object.freeze({
     HISTORY: 'https://history.macaumarksix.com/history/macaujc2/y/',
@@ -96,6 +96,15 @@ const CONFIG = Object.freeze({
       'https://macaumarksix.com/api/live2',
       'https://history.macaumarksix.com/api/live2'
     ])
+  }),
+  // 2026-12-20 新增：认证模式
+  //   'local'    = 本地登录（账号仅保存在本机，不上传云端）
+  //   'supabase' = Supabase 云端登录（需同时填入下方 SUPABASE 配置）
+  AUTH_MODE: 'local',
+  // 2026-12-19 新增：Supabase Auth 配置（请填入你的项目 URL 与 anon public key）
+  SUPABASE: Object.freeze({
+    URL: '',
+    ANON_KEY: ''
   }),
   // 2026-12-12 新增：直播时段相对开奖时刻的偏移（分钟）
   //   实际开奖时刻来自 LIVE2 接口的 openTime，此处定义直播窗口的相对关系

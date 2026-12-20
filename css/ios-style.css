@@ -369,7 +369,7 @@
   .绿色{background:radial-gradient(circle at 30% 30%, #85DE55, #2A7B14)}
 
   /* 深色下生肖金/银/铜牌边框 */
-  .db-card-item{box-shadow:0 4px 14px rgba(0,0,0,0.4) !important}
+  .db-card-item{box-shadow:none !important}
   .zodiac-static-card{box-shadow:0 4px 14px rgba(0,0,0,0.4) !important}
 
   /* 深色下筛选方案选中标签更醒目 */

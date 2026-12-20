@@ -1,0 +1,536 @@
+/* ===================================
+   dengLu.css - 登录门禁页 + Apple 账户风格卡片 + 资料编辑弹窗
+   =================================== */
+
+/* ---------- 全屏登录门禁 ---------- */
+.auth-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 顶部/底部预留安全区，避免灵动岛与 Home Indicator 遮挡输入框与按钮 */
+  padding: calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom));
+  background: var(--app-bg, var(--bg));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.auth-gate.hidden {
+  display: none;
+}
+
+.auth-gate-card {
+  width: 100%;
+  max-width: 400px;
+  /* margin:auto 让卡片在竖屏居中；内容超高时 flex 起点对齐，卡片不会被裁切 */
+  margin: auto;
+  padding: 26px 20px 22px;
+  border-radius: 24px;
+  background: var(--nav-glass-bg, var(--card));
+  border: 1px solid var(--nav-glass-border, var(--border));
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  color: var(--text);
+}
+
+/* 表单区：横屏时与品牌区并排（见下方 @media） */
+.auth-gate-form {
+  display: block;
+}
+
+.auth-brand {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.auth-brand-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 10px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #007AFF, #5856D6);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 24px rgba(0, 122, 255, 0.35);
+}
+
+.auth-brand-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  margin: 0;
+}
+
+.auth-brand-sub {
+  font-size: 13px;
+  color: var(--sub-text);
+  margin-top: 6px;
+  line-height: 1.45;
+}
+
+.auth-config-banner {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 149, 0, 0.14);
+  border: 1px solid rgba(255, 149, 0, 0.35);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.auth-config-banner code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.auth-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(120, 120, 128, 0.18);
+  margin-bottom: 14px;
+}
+
+.auth-seg-btn {
+  min-height: 36px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--sub-text);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.auth-seg-btn.active {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.auth-field-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sub-text);
+}
+
+.auth-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text);
+  /* 16px 是 iOS 的临界值：小于 16px 聚焦时页面会自动放大并错位 */
+  font-size: 16px;
+  line-height: 1.4;
+  font-family: inherit;
+  /* 去掉 iOS 默认圆角与内阴影，保证与设计稿一致 */
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.auth-input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.auth-error {
+  min-height: 18px;
+  font-size: 12px;
+  color: var(--danger);
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+
+.auth-submit-btn {
+  width: 100%;
+  min-height: 50px;
+  border: none;
+  border-radius: 14px;
+  background: var(--primary-bg, #007AFF);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.auth-submit-btn:active {
+  transform: scale(0.98);
+  opacity: 0.88;
+}
+
+.auth-submit-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.auth-switch-row {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--sub-text);
+}
+
+.auth-switch-link {
+  border: none;
+  background: transparent;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+
+/* ---------- 登录门禁：手机适配 ---------- */
+/* 窄屏（<= 360px）：压缩卡片内边距与字号，保证一屏内可完整显示 */
+@media (max-width: 360px) {
+  .auth-gate {
+    padding: calc(12px + var(--safe-top)) 10px calc(12px + var(--safe-bottom));
+  }
+  .auth-gate-card {
+    padding: 20px 16px 18px;
+    border-radius: 20px;
+  }
+  .auth-brand {
+    margin-bottom: 16px;
+  }
+  .auth-brand-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 21px;
+    border-radius: 14px;
+    margin-bottom: 8px;
+  }
+  .auth-brand-title {
+    font-size: 20px;
+  }
+  .auth-brand-sub {
+    font-size: 12px;
+  }
+  .auth-field {
+    margin-bottom: 10px;
+  }
+}
+
+/* 矮屏（横屏手机）：品牌区与表单区并排，避免纵向溢出导致顶部被裁切 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .auth-gate {
+    padding: calc(10px + var(--safe-top)) 12px calc(10px + var(--safe-bottom));
+    align-items: flex-start;
+  }
+  .auth-gate-card {
+    max-width: 720px;
+    padding: 18px 20px;
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) minmax(260px, 1.2fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .auth-brand {
+    margin-bottom: 0;
+    text-align: left;
+  }
+  .auth-brand-icon {
+    margin: 0 0 8px;
+  }
+  .auth-brand-sub {
+    font-size: 12px;
+  }
+  /* 并排后卡片高度由表单决定，品牌区居中贴合 */
+  .auth-brand {
+    align-self: center;
+  }
+}
+
+/* 极矮屏（横屏小屏）：进一步压缩，保证输入框与登录按钮完整可见 */
+@media (orientation: landscape) and (max-height: 400px) {
+  .auth-gate-card {
+    padding: 14px 16px;
+    gap: 14px;
+  }
+  .auth-brand-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+    border-radius: 12px;
+  }
+  .auth-brand-title {
+    font-size: 18px;
+  }
+  .auth-brand-sub {
+    display: none;
+  }
+  .auth-input {
+    min-height: 42px;
+    padding: 8px 12px;
+  }
+  .auth-submit-btn {
+    min-height: 44px;
+  }
+  /* 提示条在矮屏改为单行省略，把空间让给输入框 */
+  .auth-config-banner {
+    margin-bottom: 10px;
+    padding: 7px 10px;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* 矮屏竖屏（如 320×480）：隐藏提示条与副标题，保证表单完整可见 */
+@media (max-height: 520px) and (orientation: portrait) {
+  .auth-gate-card {
+    padding: 18px 16px 16px;
+  }
+  .auth-brand {
+    margin-bottom: 14px;
+  }
+  .auth-brand-icon {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+    border-radius: 13px;
+    margin-bottom: 6px;
+  }
+  .auth-brand-title {
+    font-size: 19px;
+  }
+  .auth-brand-sub {
+    display: none;
+  }
+  .auth-config-banner {
+    margin-bottom: 10px;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+}
+
+/* ---------- 设置页：Apple 账户风格卡片 ---------- */
+.ios-row--apple-account {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
+  padding: 16px;
+  gap: 16px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ios-row--apple-account:active {
+  background: rgba(120, 120, 128, 0.12);
+}
+
+.ios-row--apple-account:not(:last-child)::after {
+  left: 92px;
+}
+
+.apple-avatar {
+  flex-shrink: 0;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FF375F, #BF5AF2);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.apple-avatar.rounded {
+  border-radius: 16px;
+}
+
+.apple-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.apple-account-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.apple-account-name {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.apple-account-sub {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--sub-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.apple-account-chevron {
+  flex-shrink: 0;
+  font-size: 14px;
+  color: var(--sub-text);
+  opacity: 0.7;
+}
+
+/* ---------- 账号资料编辑弹窗 ---------- */
+.account-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.account-modal.active {
+  display: flex;
+}
+
+.account-modal-box {
+  width: 100%;
+  max-width: 420px;
+  max-height: 88vh;
+  overflow-y: auto;
+  border-radius: 24px;
+  background: var(--nav-glass-bg, var(--card));
+  border: 1px solid var(--nav-glass-border, var(--border));
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: var(--shadow-xl);
+  color: var(--text);
+}
+
+.account-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.account-modal-head h3 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.account-modal-body {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.account-avatar-editor {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.account-avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.account-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.account-modal-foot .btn {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.account-btn-ghost {
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text);
+}
+
+.account-btn-primary {
+  border: none;
+  background: var(--primary-bg, #007AFF);
+  color: #fff;
+}
+
+.account-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text);
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.account-readonly-id {
+  font-size: 12px;
+  color: var(--sub-text);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(120, 120, 128, 0.12);
+}

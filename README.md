@@ -133,8 +133,8 @@ cd android
 │   │   └── business/       #   business-zodiac-*.js ×7、business-ultimate、business-giong、
 │   │                       #   business-sliding-window ×2、business-impossible
 │   ├── SheZhi/             # 设置
-│   │   ├── views/          #   SheZhi.js、KaPianGuanLi.js、WoDe.js
-│   │   └── business/       #   business-settings.js
+│   │   ├── views/          #   SheZhi.js、KaPianGuanLi.js、DengLu.js、WoDe.js
+│   │   └── business/       #   business-settings.js、business-auth.js
 │   └── LiuLan/             # 浏览（书签）
 │       ├── views/          #   ShuQian.js
 │       └── business/       #   business-bookmark.js
@@ -179,6 +179,19 @@ cd android
 3. **受保护契约**：`core/config.js` / `core/state.js` / `core/storage.js` 可变更，但需检查引用并验证旧数据兼容
 4. **事件统一**：交互使用 `data-action`，事件集中在 `event.js`，禁止内联事件与 hover 交互
 5. **静态资源本地化**：图标库等资源走 `webfonts/` + `css/` 本地文件，第三方 JS 库走 `vendor/`，避免外网 CDN 阻塞首屏；新增图标时需同步更新 `css/fontawesome.css` 与字体子集
+
+## 登录与账号
+
+应用启动时若未登录会显示全屏登录门禁（`#authGate`）。认证模式由 `core/config.js` 的 `CONFIG.AUTH_MODE` 决定：
+
+| 模式 | 说明 |
+|---|---|
+| `local`（默认） | 本地登录：邮箱 + 密码，首次登录在本机自动建号；密码经加盐 SHA-256 多轮迭代后存入 `localAccounts`，账号与资料仅存本机，不上传云端 |
+| `supabase` | Supabase 云端登录：邮箱 / 手机号 + 密码，支持注册；需在 `CONFIG.SUPABASE` 填入 `URL` 与 `ANON_KEY` |
+
+- 登录门禁与账号资料编辑视图：`pages/SheZhi/views/DengLu.js`；认证业务：`pages/SheZhi/business/business-auth.js`
+- 本地会话存放于 `authSession`，本地账号表存放于 `localAccounts`（键名见 `core/storage.js` 的 `Storage.KEYS`）
+- 设置页「账号」分组可编辑昵称 / 头像 / 副标题展示方式；本地模式下资料写回本机账号表，重新登录后仍保留
 
 ## 文档
 

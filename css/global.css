@@ -658,6 +658,17 @@ body.low-performance-mode .quick-nav{
 }
 
 body.low-performance-mode .card,
+body.low-performance-mode .analysis-card,
+body.low-performance-mode .db-card,
+body.low-performance-mode .top-card{
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  background:var(--card) !important;
+}
+
+body.low-performance-mode .card,
+body.low-performance-mode .analysis-card,
+body.low-performance-mode .db-card,
 body.low-performance-mode .top-card,
 body.low-performance-mode .btn-mini,
 body.low-performance-mode .tag,
@@ -680,7 +691,10 @@ body.low-performance-mode .exclude-tag{
    背景色加深保证文字对比度不依赖毛玻璃背后的内容。 */
 @media (prefers-reduced-transparency: reduce) {
   .quick-nav,
+  .card,
+  .analysis-card,
   .db-card,
+  .top-card,
   .back-top-btn,
   .modal-overlay,
   .batch-modal,
@@ -704,7 +718,10 @@ body.low-performance-mode .exclude-tag{
    文本色饱和度提升 20%。 */
 @media (prefers-contrast: more) {
   .quick-nav,
+  .card,
+  .analysis-card,
   .db-card,
+  .top-card,
   .back-top-btn,
   .modal-overlay,
   .batch-modal,
@@ -727,6 +744,6 @@ body.low-performance-mode .exclude-tag{
   }
 }
 
-/* ========== 2026-12-19：对齐 iOS 27 Liquid Glass 规范 ==========
-   液态玻璃仅用于悬浮导航与控制层（底部胶囊、弹窗、顶栏渐隐），
-   不应用于内容层卡片/列表/底色，避免「玻璃叠玻璃」浑浊并提升滚动帧率。 */
+/* ========== 2026-12-19：统一卡片毛玻璃风格 ==========
+   所有卡片（.card / .analysis-card / .db-card）统一在 css/card.css 中使用
+   --nav-glass-* 液态毛玻璃变量，并保留低性能/降低透明度/高对比度降级。 */

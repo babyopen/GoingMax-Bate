@@ -16,6 +16,7 @@
 
 /* ---------- 设置页：卡片管理面板 ---------- */
 .card-mgr{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow-xs);padding:18px;margin-bottom:28px;}
+#profileMinePanel .settings-sections > .card-mgr{margin:28px 0;}
 #profileMinePanel .settings-scroll > .card-mgr{width:calc(100% - 40px);max-width:696px;margin:0 auto 28px;}
 .card-mgr-head{display:flex;flex-direction:column;gap:4px;margin-bottom:16px;}
 .card-mgr-head h3{font-size:16px;font-weight:600;color:var(--text);line-height:1.4;}

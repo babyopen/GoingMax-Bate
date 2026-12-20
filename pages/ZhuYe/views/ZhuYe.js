@@ -290,28 +290,13 @@ const ViewFilter = {
   },
 
   /**
-   * 给主页生肖卡片(#mod-zodiac) 施加 CSS 液态玻璃质感
-   * - 不改 index.html 已有 DOM / 不改只读 CSS：动态注入 <style> + 加 class
-   * - 复用 --nav-glass-* token，深浅色自动跟随
-   * - 含 low-performance / reduced-transparency / contrast 无障碍降级
-   * 幂等：多次调用只注入一次样式、只加一次 class
+   * 兼容保留：所有卡片已统一在 css/card.css 中使用 --nav-glass-* 液态毛玻璃样式，
+   * 不再仅对 #mod-zodiac 单独注入 #zodiac-glass-style。
    */
   applyZodiacGlass: () => {
+    const legacy = document.getElementById('zodiac-glass-style');
+    if (legacy) legacy.remove();
     const card = document.getElementById('mod-zodiac');
-    if (!card || card.classList.contains('zodiac-glass')) return;
-    if (!document.getElementById('zodiac-glass-style')) {
-      const s = document.createElement('style');
-      s.id = 'zodiac-glass-style';
-      s.textContent =
-        '#mod-zodiac.zodiac-glass{background:var(--nav-glass-bg);' +
-        '-webkit-backdrop-filter:blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));' +
-        'backdrop-filter:blur(var(--nav-glass-blur)) saturate(var(--nav-glass-saturate));' +
-        'border:1px solid var(--nav-glass-border);box-shadow:0 4px 24px var(--nav-glass-shadow),0 0 0 0.5px var(--nav-glass-border);}' +
-        'body.low-performance-mode #mod-zodiac.zodiac-glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--card)!important;}' +
-        '@media (prefers-reduced-transparency:reduce){#mod-zodiac.zodiac-glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--card)!important;}}' +
-        '@media (prefers-contrast:more){#mod-zodiac.zodiac-glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--card)!important;border:1px solid var(--text)!important;}}';
-      document.head.appendChild(s);
-    }
-    card.classList.add('zodiac-glass');
+    if (card) card.classList.remove('zodiac-glass');
   }
 };
