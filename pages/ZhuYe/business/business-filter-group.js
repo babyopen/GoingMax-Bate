@@ -209,9 +209,24 @@ const FilterGroup = {
     const rawId = Storage.get(Storage.KEYS.CURRENT_GROUP_ID, null);
     const validId = rawId && validList.some(g => g.id === rawId) ? rawId : null;
     // 确保存在默认分组（始终为第一个）
-    const finalList = FilterGroup._ensureDefaultGroup(validList);
+    let finalList = FilterGroup._ensureDefaultGroup(validList);
     const finalId = validId && finalList.some(g => g.id === validId) ? validId : finalList[0].id;
+    // 防丢数据迁移（2026-12-20 止血批）：旧版无分组用户的方案只存在 SAVED_FILTERS，
+    // 已由 Storage.loadSavedFilters() 载入 state。若所有分组的方案均为空而旧方案非空，
+    // 说明方案尚未迁入分组（或已升级但被空默认分组遮住），迁入默认分组而非被空快照覆盖。
+    // 删除方案的操作会同步更新 SAVED_FILTERS，故「全分组空 + 旧方案非空」不会是主动删空的常态。
+    const legacyFilters = StateManager._state.savedFilters;
+    let migrated = false;
+    if (Array.isArray(legacyFilters) && legacyFilters.length > 0
+      && finalList.every(g => !Array.isArray(g.savedFilters) || g.savedFilters.length === 0)) {
+      finalList = finalList.map((g, i) => (i === 0
+        ? Object.assign({}, g, { savedFilters: Utils.deepClone(legacyFilters) })
+        : g));
+      migrated = true;
+    }
     StateManager.setState({ filterGroups: finalList, currentGroupId: finalId }, false);
+    // 迁移结果立即落盘，避免应用被杀时只存在内存、旧方案再次被遮住
+    if (migrated) FilterGroup._persistGroups();
   },
 
   /**

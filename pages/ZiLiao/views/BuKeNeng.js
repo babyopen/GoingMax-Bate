@@ -59,7 +59,7 @@ const ViewImpossible = {
 
     self._bizLoading = new Promise(function(resolve, reject) {
       const s = document.createElement('script');
-      s.src = 'pages/ZiLiao/business/business-impossible.js?v=2.6.3';
+      s.src = 'pages/ZiLiao/business/business-impossible.js?v=' + ((typeof CONFIG !== 'undefined' && CONFIG.VERSION) || '');
       s.async = true;
       s.onload = function() {
         self._bizLoaded = true;
@@ -87,7 +87,7 @@ const ViewImpossible = {
 
     self._modalLoadingPromise = new Promise(function(resolve, reject) {
       const s = document.createElement('script');
-      s.src = 'platform/web/modals/impossible-backtrack-modal.js?v=2.6.3';
+      s.src = 'platform/web/modals/impossible-backtrack-modal.js?v=' + ((typeof CONFIG !== 'undefined' && CONFIG.VERSION) || '');
       s.async = true;
       s.onload = function() {
         self._modalLoaded = true;

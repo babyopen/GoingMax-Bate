@@ -1138,7 +1138,9 @@ const EventBinder = {
       input.style.display = 'none';
       document.body.appendChild(input);
     }
-    input.onchange = function() {
+    // 复用同一 input：先移除上次监听再绑定，避免 addEventListener 累积重复触发
+    if(input._bgImageChangeHandler) input.removeEventListener('change', input._bgImageChangeHandler);
+    input._bgImageChangeHandler = function() {
       const file = input.files && input.files[0];
       input.value = ''; // 清空以便下次能选同一文件
       if(!file) return;
@@ -1178,6 +1180,7 @@ const EventBinder = {
       };
       reader.readAsDataURL(file);
     };
+    input.addEventListener('change', input._bgImageChangeHandler);
     input.click();
   },
 

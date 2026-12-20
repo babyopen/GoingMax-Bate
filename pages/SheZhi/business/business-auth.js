@@ -131,8 +131,24 @@ const BusinessAuth = {
   _session: null,
   _loaded: false,
 
-  /** 本地密码哈希迭代次数（提高暴力破解成本） */
+  /** 旧版本地密码哈希迭代次数（仅用于校验历史账号，登录成功后自动升级） */
   LOCAL_HASH_ITERATIONS: 1000,
+
+  /** PBKDF2-HMAC-SHA256 迭代次数（crypto.subtle 可用时，2026-12-20 清理批） */
+  PBKDF2_ITERATIONS: 600000,
+
+  /** 无 crypto.subtle 时的纯 JS 迭代 SHA-256 次数（file:// 等非安全上下文兜底） */
+  FALLBACK_HASH_ITERATIONS: 20000,
+
+  /** 新建本地账号密码最小长度（已有账号登录不受此限制） */
+  MIN_PASSWORD_LENGTH: 8,
+
+  /** 本地会话有效期：90 天 */
+  LOCAL_SESSION_TTL_MS: 90 * 24 * 60 * 60 * 1000,
+
+  /** 连续登录失败锁定：5 次锁 5 分钟 */
+  MAX_FAILED_ATTEMPTS: 5,
+  LOCKOUT_MS: 5 * 60 * 1000,
 
   /** 本地账号表结构版本 */
   LOCAL_ACCOUNTS_VERSION: 1,
@@ -187,31 +203,107 @@ const BusinessAuth = {
     });
   },
 
-  /** 生成随机盐值 */
-  _makeSalt: () => {
-    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    let salt = '';
-    for (let i = 0; i < 16; i++) {
-      salt += chars[Math.floor(Math.random() * chars.length)];
+  /** 密码学安全随机十六进制串（盐/令牌/id 共用；无 getRandomValues 时降级 Math.random） */
+  _randomHex: (byteCount) => {
+    const bytes = new Uint8Array(byteCount);
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < byteCount; i++) bytes[i] = Math.floor(Math.random() * 256);
     }
-    return salt;
+    return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
   },
 
-  /** 计算密码哈希（加盐 + 多轮迭代） */
-  _hashPassword: (password, salt) => {
+  /** 生成随机盐值（16 字节） */
+  _makeSalt: () => BusinessAuth._randomHex(16),
+
+  /** 纯 JS 迭代 SHA-256（历史算法，iterations 由账号记录决定） */
+  _hashPasswordIterated: (password, salt, iterations) => {
     let digest = sha256Hex(salt + '::' + String(password));
-    for (let i = 1; i < BusinessAuth.LOCAL_HASH_ITERATIONS; i++) {
+    for (let i = 1; i < iterations; i++) {
       digest = sha256Hex(salt + '::' + digest);
     }
     return digest;
   },
 
+  /**
+   * 计算新密码哈希：优先 PBKDF2-HMAC-SHA256（crypto.subtle），
+   * 非安全上下文无 subtle 时降级纯 JS 迭代 SHA-256。
+   * @returns {Promise<{hash: string, hashAlgo: string, hashIterations: number}>}
+   */
+  _hashPasswordNew: async (password, salt) => {
+    if (typeof crypto !== 'undefined' && crypto.subtle && crypto.subtle.importKey) {
+      try {
+        const enc = new TextEncoder();
+        const key = await crypto.subtle.importKey('raw', enc.encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+        const bits = await crypto.subtle.deriveBits(
+          { name: 'PBKDF2', salt: enc.encode(salt), iterations: BusinessAuth.PBKDF2_ITERATIONS, hash: 'SHA-256' },
+          key, 256
+        );
+        const hash = Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('');
+        return { hash, hashAlgo: 'pbkdf2-sha256', hashIterations: BusinessAuth.PBKDF2_ITERATIONS };
+      } catch (e) {
+        // subtle 异常时降级纯 JS，不阻断登录
+      }
+    }
+    return {
+      hash: BusinessAuth._hashPasswordIterated(password, salt, BusinessAuth.FALLBACK_HASH_ITERATIONS),
+      hashAlgo: 'sha256-iter',
+      hashIterations: BusinessAuth.FALLBACK_HASH_ITERATIONS
+    };
+  },
+
+  /** 按账号记录的算法/迭代次数校验密码（兼容历史账号） */
+  _verifyPassword: async (password, account) => {
+    const algo = account.hashAlgo || 'sha256-iter';
+    const iterations = Number(account.hashIterations) || BusinessAuth.LOCAL_HASH_ITERATIONS;
+    if (algo === 'pbkdf2-sha256') {
+      if (typeof crypto === 'undefined' || !crypto.subtle || !crypto.subtle.importKey) return false;
+      try {
+        const enc = new TextEncoder();
+        const key = await crypto.subtle.importKey('raw', enc.encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+        const bits = await crypto.subtle.deriveBits(
+          { name: 'PBKDF2', salt: enc.encode(account.salt), iterations, hash: 'SHA-256' },
+          key, 256
+        );
+        const hash = Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('');
+        return BusinessAuth._timingSafeEqual(hash, account.passwordHash);
+      } catch (e) {
+        return false;
+      }
+    }
+    const hash = BusinessAuth._hashPasswordIterated(password, account.salt, iterations);
+    return BusinessAuth._timingSafeEqual(hash, account.passwordHash);
+  },
+
+  /** 常量时间字符串比较（避免逐字短路泄露） */
+  _timingSafeEqual: (a, b) => {
+    const sa = String(a || '');
+    const sb = String(b || '');
+    let diff = sa.length ^ sb.length;
+    const len = Math.max(sa.length, sb.length);
+    for (let i = 0; i < len; i++) {
+      diff |= (sa.charCodeAt(i) || 0) ^ (sb.charCodeAt(i) || 0);
+    }
+    return diff === 0;
+  },
+
+  /** 账号哈希是否低于当前强度（登录成功后透明升级） */
+  _needsHashUpgrade: (account) => {
+    const algo = account.hashAlgo || 'sha256-iter';
+    const iterations = Number(account.hashIterations) || BusinessAuth.LOCAL_HASH_ITERATIONS;
+    if (typeof crypto !== 'undefined' && crypto.subtle && crypto.subtle.importKey) {
+      return algo !== 'pbkdf2-sha256' || iterations < BusinessAuth.PBKDF2_ITERATIONS;
+    }
+    return algo === 'sha256-iter' && iterations < BusinessAuth.FALLBACK_HASH_ITERATIONS;
+  },
+
   /** 本地会话构造：与云端会话结构保持一致，便于上层统一读取 */
   _buildLocalSession: (account) => {
     const session = {
-      accessToken: 'local_' + account.id,
+      accessToken: 'local_' + BusinessAuth._randomHex(32),
       refreshToken: '',
-      expiresAt: Number.MAX_SAFE_INTEGER,
+      expiresAt: Date.now() + BusinessAuth.LOCAL_SESSION_TTL_MS,
       user: {
         id: account.id,
         email: account.email,
@@ -227,7 +319,7 @@ const BusinessAuth = {
   },
 
   /** 本地登录：账号不存在时自动创建，已存在则校验密码 */
-  _localSignIn: ({ identifier, password }) => {
+  _localSignIn: async ({ identifier, password }) => {
     const email = String(identifier || '').trim().toLowerCase();
     if (!email) return { ok: false, error: '请输入邮箱地址' };
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -235,24 +327,52 @@ const BusinessAuth = {
     }
     const pwd = String(password || '');
     if (!pwd) return { ok: false, error: '请输入密码' };
-    if (pwd.length < 6) return { ok: false, error: '密码至少需要 6 位' };
 
     const table = BusinessAuth._getLocalAccounts();
     const existing = table.accounts.find(item => item.email === email);
     if (existing) {
-      if (BusinessAuth._hashPassword(pwd, existing.salt) !== existing.passwordHash) {
+      if (existing.lockUntil && Date.now() < existing.lockUntil) {
+        const mins = Math.max(1, Math.ceil((existing.lockUntil - Date.now()) / 60000));
+        return { ok: false, error: '登录失败次数过多，请 ' + mins + ' 分钟后再试' };
+      }
+      const verified = await BusinessAuth._verifyPassword(pwd, existing);
+      if (!verified) {
+        existing.failedAttempts = (Number(existing.failedAttempts) || 0) + 1;
+        if (existing.failedAttempts >= BusinessAuth.MAX_FAILED_ATTEMPTS) {
+          existing.lockUntil = Date.now() + BusinessAuth.LOCKOUT_MS;
+          existing.failedAttempts = 0;
+        }
+        BusinessAuth._saveLocalAccounts(table);
         return { ok: false, error: '账号或密码错误，请检查后重试' };
       }
+      existing.failedAttempts = 0;
+      existing.lockUntil = 0;
+      // 历史弱哈希透明升级：校验通过后用当前强度重新加盐哈希
+      if (BusinessAuth._needsHashUpgrade(existing)) {
+        const newSalt = BusinessAuth._makeSalt();
+        const upgraded = await BusinessAuth._hashPasswordNew(pwd, newSalt);
+        existing.salt = newSalt;
+        existing.passwordHash = upgraded.hash;
+        existing.hashAlgo = upgraded.hashAlgo;
+        existing.hashIterations = upgraded.hashIterations;
+      }
+      BusinessAuth._saveLocalAccounts(table);
       const session = BusinessAuth._buildLocalSession(existing);
       return { ok: true, session: session, profile: BusinessAuth.getDisplayProfile(), created: false };
     }
 
+    if (pwd.length < BusinessAuth.MIN_PASSWORD_LENGTH) {
+      return { ok: false, error: '新账号密码至少需要 ' + BusinessAuth.MIN_PASSWORD_LENGTH + ' 位' };
+    }
     const salt = BusinessAuth._makeSalt();
+    const hashed = await BusinessAuth._hashPasswordNew(pwd, salt);
     const account = {
-      id: 'la_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+      id: 'la_' + BusinessAuth._randomHex(12),
       email: email,
       salt: salt,
-      passwordHash: BusinessAuth._hashPassword(pwd, salt),
+      passwordHash: hashed.hash,
+      hashAlgo: hashed.hashAlgo,
+      hashIterations: hashed.hashIterations,
       createdAt: Date.now(),
       user_metadata: {
         nickname: email.split('@')[0],
@@ -423,7 +543,7 @@ const BusinessAuth = {
       }
     }
     if (!pwd) return '请输入密码';
-    if (isSignUp && pwd.length < 6) return '注册密码至少需要 6 位';
+    if (isSignUp && pwd.length < BusinessAuth.MIN_PASSWORD_LENGTH) return '注册密码至少需要 ' + BusinessAuth.MIN_PASSWORD_LENGTH + ' 位';
     return '';
   },
 
@@ -540,13 +660,25 @@ const BusinessAuth = {
     const s = BusinessAuth.getSession();
     if (!s) return { ok: false, authenticated: false };
     if (BusinessAuth.isLocalMode()) {
-      // 本地模式：只需确认账号仍存在于本机账号表（账号表被清空则视为未登录）
+      // 本地模式：确认账号仍存在于本机账号表（账号表被清空则视为未登录）
       const email = s.user && s.user.email ? String(s.user.email).toLowerCase() : '';
       const table = BusinessAuth._getLocalAccounts();
       const exists = table.accounts.some(item => item.email === email);
       if (!exists) {
         BusinessAuth._clearSession();
         return { ok: false, authenticated: false, error: '本机账号不存在，请重新登录' };
+      }
+      // 会话过期检查；历史会话（永不过期/可预测令牌）透明迁移为随机令牌 + 90 天有效期
+      const isLegacySession = !s.expiresAt || s.expiresAt === Number.MAX_SAFE_INTEGER
+        || String(s.accessToken || '').indexOf('local_la_') === 0;
+      if (isLegacySession) {
+        s.accessToken = 'local_' + BusinessAuth._randomHex(32);
+        s.expiresAt = Date.now() + BusinessAuth.LOCAL_SESSION_TTL_MS;
+        BusinessAuth._session = s;
+        Storage.set(Storage.KEYS.AUTH_SESSION, s);
+      } else if (Date.now() >= s.expiresAt) {
+        BusinessAuth._clearSession();
+        return { ok: false, authenticated: false, error: '登录状态已过期，请重新登录' };
       }
       return { ok: true, authenticated: true };
     }
@@ -667,7 +799,7 @@ const BusinessAuth = {
     if (lower.includes('email not confirmed')) return '邮箱尚未验证，请先查收验证邮件';
     if (lower.includes('phone not confirmed')) return '手机号尚未验证，请先完成短信验证';
     if (lower.includes('user already registered') || lower.includes('already been registered')) return '该账号已注册，请直接登录';
-    if (lower.includes('password should be at least')) return '密码长度不符合要求（至少 6 位）';
+    if (lower.includes('password should be at least')) return '密码长度不符合要求（至少 ' + BusinessAuth.MIN_PASSWORD_LENGTH + ' 位）';
     if (lower.includes('signup is disabled') || lower.includes('signups not allowed')) return '当前项目已关闭自助注册';
     if (lower.includes('phone provider') || lower.includes('unsupported phone')) return 'Supabase 尚未开启手机号登录，请在控制台 Auth → Providers 中启用 Phone';
     if (lower.includes('rate limit') || lower.includes('too many requests')) return '操作过于频繁，请稍后再试';

@@ -1,7 +1,7 @@
 # Gemini 项目宪法
 
-- 版本：2.1
-- 生效日期：2026-11-30
+- 版本：2.2
+- 生效日期：2026-12-20
 - 适用范围：项目内全部 HTML、CSS、JavaScript、工程配置及 AI 辅助开发行为
 - 核心目标：在不破坏现有功能的前提下，让每一次修改都可理解、可检查、可验证、可回退
 
@@ -122,7 +122,7 @@
 app.js       ─→ event.js / views / business / platform/web / data / core
 event.js     ─→ views / business / platform/web / core
 views        ─→ business / platform/web / core
-business     ─→ data / core
+business     ─→ data / core（business/main 协调层例外，见 4.5）
 platform/web ─→ data / core
 data         ─→ core
 core         ─→ 不依赖上述上层模块
@@ -160,14 +160,17 @@ core         ─→ 不依赖上述上层模块
 - 负责数据获取、查询、清洗及数据结构转换。
 - 不直接渲染页面，不处理点击等交互。
 - 不放置只服务于某一种展示格式的 HTML 或样式逻辑。
+- 已知债务：`data/filter.js` 仍调用 Toast 并直接改 DOM 控件状态。修改该文件时不得扩大此类依赖，逐步把交互反馈上移到事件/视图层。
 
 ### 4.5 业务层 `business/` 与 `pages/*/business/`
 
 - 负责计算、筛选、统计、算法、数据组合及业务流程。
 - 可以接收视图或事件层传入的原始值，并返回数据结果。
-- 禁止 `document`、`querySelector`、`innerHTML`、元素 `style` 等 DOM 操作。
+- 禁止 `document`、`querySelector`、`innerHTML`、元素 `style` 等 DOM 操作（ESLint 强制）。
 - 非 DOM 浏览器 API 只有在确有必要时使用，不得借此间接操作页面。
 - 公共业务只放真实跨页能力，页面业务不得因历史习惯继续塞入根目录。
+- 分工定性（2026-12-20 澄清）：`business/common/` 与 `pages/*/business/` 是纯计算层，新代码不得调用 `View*`、`Render`、`Toast`，只返回数据结果，由事件层或协调层触发渲染与反馈；`business/main/` 是跨页协调层，允许调用视图渲染入口与 Toast 编排多页面流程，但仍禁止直接 DOM 操作，且新代码不得新增 HTML 字符串拼装，渲染结构归视图层。
+- 已知债务：`business/main/business-analysis-page.js` 仍拼装球体/历史列表等 HTML 字符串；`pages/ZhuYe/business/business-filter-group.js`、`pages/ZiLiao/business/business-zodiac-backtest.js`、`business-zodiac-miss.js` 仍直接调用视图/Toast。触及这些文件时只减不增，逐步迁移。
 
 ### 4.6 视图层 `views/` 与 `pages/*/views/`
 
@@ -217,8 +220,8 @@ core         ─→ 不依赖上述上层模块
 3. 注释解释原因和约束，不重复代码字面行为；保留仍有价值的历史说明，删除已失效说明。
 4. 不在本次修改中批量格式化无关文件。
 5. 新增全局对象、脚本或样式时，同时处理加载顺序、缓存版本和静态检查配置。
-6. 强制校验命令是 `npm run lint -- --max-warnings=0`，当前基线为 0 错误 0 警告；不得通过关闭规则、调高阈值或新增 `eslint-disable` 消除问题。
-7. 仓库当前不使用 `?v=` 查询参数刷新缓存；确需引入时必须集中说明并全量处理，不得只改个别引用造成版本不一致。
+6. 强制校验命令是 `npm run lint -- --max-warnings=0` 与 `npm test`，当前基线为 0 错误 0 警告、测试全过；不得通过关闭规则、调高阈值或新增 `eslint-disable` 消除问题。新增全局对象必须同步登记 `.eslintrc.js` 的 globals（`no-undef` 强制）。
+7. 缓存刷新机制集中为两处：构建产物 bundle 使用内容哈希文件名（`scripts/build-web.js`），动态加载脚本使用 `?v=` + `CONFIG.VERSION`。不得再引入硬编码版本号的 `?v=` 或其他分散的缓存戳。
 
 ## 第六章：受保护契约的变更
 

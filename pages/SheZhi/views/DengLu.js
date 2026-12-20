@@ -147,7 +147,7 @@ const ViewAuth = {
   /** 密码输入框 */
   _passwordFieldHtml: () => {
     const local = BusinessAuth.isLocalMode();
-    const placeholder = (local || ViewAuth._isSignUp) ? '至少 6 位字符' : '请输入密码';
+    const placeholder = (local || ViewAuth._isSignUp) ? '至少 8 位字符' : '请输入密码';
     const autocomplete = (local || ViewAuth._isSignUp) ? 'new-password' : 'current-password';
     return '<label class="auth-field">'
       + '<span class="auth-field-label">密码</span>'
@@ -391,7 +391,9 @@ const ViewAuth = {
   /** 选择并压缩本地头像图片 */
   uploadAvatar: () => {
     const input = ViewAuth._ensureFileInput();
-    input.onchange = () => {
+    // 复用同一 input：先移除上次监听再绑定，避免 addEventListener 累积重复触发
+    if (input._avatarChangeHandler) input.removeEventListener('change', input._avatarChangeHandler);
+    input._avatarChangeHandler = () => {
       const file = input.files && input.files[0];
       input.value = '';
       if (!file) return;
@@ -401,6 +403,7 @@ const ViewAuth = {
       }
       ViewAuth._readAvatarFile(file);
     };
+    input.addEventListener('change', input._avatarChangeHandler);
     input.click();
   },
 

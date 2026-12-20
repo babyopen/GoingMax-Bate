@@ -33,7 +33,7 @@ const ViewExclude = {
 
     self._impossibleLoaderPromise = new Promise(function(resolve, reject) {
       const s = document.createElement('script');
-      s.src = 'pages/ZiLiao/views/BuKeNeng.js';
+      s.src = 'pages/ZiLiao/views/BuKeNeng.js?v=' + ((typeof CONFIG !== 'undefined' && CONFIG.VERSION) || '');
       s.async = true;
       s.onload = function() {
         resolve();

@@ -20,13 +20,54 @@ const { execFileSync, execSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
 const noBump = args.includes('--no-bump');
+const allowTemplateDrift = args.includes('--allow-template-drift');
 const bumpMode = args.find((a) => ['major', 'minor', 'patch', 'build'].includes(a)) || 'patch';
 
-if (!noBump) {
-  execFileSync(process.execPath, [path.join(__dirname, 'bump-version.js'), bumpMode], {
-    cwd: ROOT,
-    stdio: 'inherit'
+// 预检（2026-12-20 地基批）：bump 之前先确认打包条件齐备，避免 bump 后失败留下脏工作区、
+// 重试再 bump 一次。任一预检失败直接中止，此时尚未修改任何版本文件。
+function preflight() {
+  if (process.platform !== 'darwin') {
+    throw new Error('pack-unsigned-ipa 需要 macOS（依赖 /usr/libexec/PlistBuddy），当前平台：' + process.platform);
+  }
+  if (!fs.existsSync('/usr/libexec/PlistBuddy')) {
+    throw new Error('未找到 /usr/libexec/PlistBuddy，请确认在 macOS 上运行');
+  }
+  ['unzip', 'zip'].forEach((cmd) => {
+    try {
+      execFileSync('which', [cmd], { stdio: 'pipe' });
+    } catch (e) {
+      throw new Error(`未找到命令 ${cmd}，请先安装`);
+    }
   });
+  const buildDir = path.join(ROOT, 'build');
+  if (!fs.existsSync(buildDir)) {
+    throw new Error('build/ 目录不存在（需要先有原生 IPA 模板）');
+  }
+  const hasIpa = fs.readdirSync(buildDir).some((name) => name.toLowerCase().endsWith('.ipa'));
+  if (!hasIpa) {
+    throw new Error('build/ 目录下未找到基础 IPA 模板');
+  }
+  // bump 脚本先 dry-run 校验版本一致性，避免 bump 中途失败
+  if (!noBump) {
+    execFileSync(process.execPath, [path.join(__dirname, 'bump-version.js'), bumpMode, '--dry-run'], {
+      cwd: ROOT,
+      stdio: 'inherit'
+    });
+  }
+}
+
+preflight();
+
+if (!noBump) {
+  try {
+    execFileSync(process.execPath, [path.join(__dirname, 'bump-version.js'), bumpMode], {
+      cwd: ROOT,
+      stdio: 'inherit'
+    });
+  } catch (e) {
+    console.error('[pack-ipa] bump 失败，版本文件可能已部分更新，请用 git status 检查后重试（勿直接重跑，以免重复 bump）');
+    throw e;
+  }
 }
 
 // 读取最新版本号和 Build 号
@@ -91,6 +132,29 @@ try {
   const srcPublic = path.join(ROOT, 'ios', 'App', 'App', 'public');
   fs.rmSync(dstPublic, { recursive: true, force: true });
   fs.cpSync(srcPublic, dstPublic, { recursive: true });
+
+  // 模板插件漂移检查：模板 IPA 的原生插件清单须与当前工程一致，
+  // 否则新插件（如 local-notifications）在未签名包里没有二进制、运行时静默失效
+  const templatePluginsPath = path.join(appDir, 'capacitor.plugins.json');
+  const projectPluginsPath = path.join(ROOT, 'ios', 'App', 'App', 'capacitor.plugins.json');
+  if (fs.existsSync(templatePluginsPath) && fs.existsSync(projectPluginsPath)) {
+    const pluginNames = (file) => {
+      try {
+        return JSON.parse(fs.readFileSync(file, 'utf8')).map((pl) => pl.name).sort();
+      } catch (e) {
+        return null;
+      }
+    };
+    const templatePlugins = pluginNames(templatePluginsPath);
+    const projectPlugins = pluginNames(projectPluginsPath);
+    if (templatePlugins && projectPlugins
+      && JSON.stringify(templatePlugins) !== JSON.stringify(projectPlugins)) {
+      const msg = '[pack-ipa] 模板 IPA 插件与当前工程不一致：模板=[' + templatePlugins.join(', ')
+        + ']，工程=[' + projectPlugins.join(', ') + ']。请先用 Xcode 原生重编译一个新模板 IPA';
+      if (!allowTemplateDrift) throw new Error(msg + '（确需继续请加 --allow-template-drift）');
+      console.warn(msg + '（已按 --allow-template-drift 继续）');
+    }
+  }
 
   // 同步 capacitor.config.json & config.xml（若存在）
   for (const name of ['capacitor.config.json', 'config.xml', 'capacitor.plugins.json']) {

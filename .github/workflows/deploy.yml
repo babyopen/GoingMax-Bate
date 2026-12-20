@@ -24,13 +24,33 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # 部署门禁：lint 零警告 + Web 构建成功才允许发布
+      - name: Lint (zero warnings)
+        run: npm run lint -- --max-warnings=0
+
+      - name: Test
+        run: npm test
+
+      - name: Build web assets
+        run: npm run build:web
+
       - name: Setup Pages
         uses: actions/configure-pages@v4
 
+      # 只发布构建产物 www/，不公开托管整个仓库（.trae、android、ios、scripts 等）
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: 'www'
 
       - name: Deploy to GitHub Pages
         id: deployment

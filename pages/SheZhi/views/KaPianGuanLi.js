@@ -35,6 +35,14 @@ const ViewCardMgrPanel = {
     section.className = 'ios-section card-mgr-section';
     section.setAttribute('aria-labelledby', 'settings-section-cards');
 
+    ViewCardMgrPanel._insertSection(container, section);
+    ViewCardMgrPanel.renderRoot();
+    ViewCardMgrPanel.renderList();
+    ViewCardMgrPanel.ensureModals();
+  },
+
+  /** 把管理面板插入设置页：优先紧跟「账号设置」分组之后 */
+  _insertSection: (container, section) => {
     const sections = container.querySelector('.settings-sections');
     const accountSection = sections && sections.querySelector('[aria-labelledby="settings-section-account"]');
     if (sections && accountSection) {
@@ -46,10 +54,6 @@ const ViewCardMgrPanel = {
       if (body) body.insertBefore(section, body.firstChild);
       else container.appendChild(section);
     }
-
-    ViewCardMgrPanel.renderRoot();
-    ViewCardMgrPanel.renderList();
-    ViewCardMgrPanel.ensureModals();
   },
 
   /** 渲染分组头 + 毛玻璃卡片容器 */
@@ -111,10 +115,7 @@ const ViewCardMgrPanel = {
     arrow.className = 'fa-solid fa-chevron-down card-mgr-toggle-arrow';
     arrow.setAttribute('aria-hidden', 'true');
 
-    toggle.appendChild(icon);
-    toggle.appendChild(title);
-    toggle.appendChild(summary);
-    toggle.appendChild(arrow);
+    toggle.append(icon, title, summary, arrow);
     return toggle;
   },
 
@@ -181,26 +182,30 @@ const ViewCardMgrPanel = {
     const name = document.createElement('span');
     name.className = 'card-mgr-name';
     name.textContent = card.name;
-    main.appendChild(name);
     const badge = document.createElement('span');
     badge.className = 'card-mgr-badge' + (card.type === 'custom' ? ' badge-custom' : '');
     badge.textContent = card.type === 'custom' ? '自定义' : '内置';
-    main.appendChild(badge);
-    item.appendChild(main);
+    main.append(name, badge);
+    item.append(main, ViewCardMgrPanel._buildItemActions(card, idx, total));
+    return item;
+  },
 
+  /** 构建列表项右侧操作区（开关 + 排序 + 编辑/删除） */
+  _buildItemActions: (card, idx, total) => {
     const actions = document.createElement('div');
     actions.className = 'card-mgr-item-actions';
-    actions.appendChild(ViewCardMgrPanel._buildSwitch(card));
-    actions.appendChild(ViewCardMgrPanel._buildIconBtn('cardMgrMoveUp', card.id, '↑', '上移', idx === 0));
-    actions.appendChild(ViewCardMgrPanel._buildIconBtn('cardMgrMoveDown', card.id, '↓', '下移', idx === total - 1));
+    actions.append(
+      ViewCardMgrPanel._buildSwitch(card),
+      ViewCardMgrPanel._buildIconBtn('cardMgrMoveUp', card.id, '↑', '上移', idx === 0),
+      ViewCardMgrPanel._buildIconBtn('cardMgrMoveDown', card.id, '↓', '下移', idx === total - 1)
+    );
     if (card.type === 'custom') {
       actions.appendChild(ViewCardMgrPanel._buildIconBtn('cardMgrEdit', card.id, '✎', '编辑'));
       actions.appendChild(ViewCardMgrPanel._buildIconBtn('cardMgrDelete', card.id, '✕', '删除'));
     } else {
       actions.appendChild(ViewCardMgrPanel._buildIconBtn('cardMgrEditBuiltin', card.id, '✎', '自定义按钮'));
     }
-    item.appendChild(actions);
-    return item;
+    return actions;
   },
 
   /** 显隐开关（iOS 绿色） */
@@ -333,11 +338,9 @@ const ViewCardMgrPanel = {
       const on = d.buttons && d.buttons[def.key];
       html += '<label class="cmf-btn-check"><input type="checkbox" data-action="cardMgrToggleBtn" data-key="' + def.key + '"' + (on ? ' checked' : '') + '><span>' + def.label + '</span></label>';
     });
-    html += '</div></fieldset>';
-    html += '<fieldset class="cmf-fieldset"><legend>标签与号码</legend>';
+    html += '</div></fieldset><fieldset class="cmf-fieldset"><legend>标签与号码</legend>';
     html += '<div class="cmf-tags" id="cmf-tags"></div>';
-    html += '<button type="button" class="btn btn-ghost btn-sm" data-action="cardMgrAddTag">+ 添加标签</button>';
-    html += '</fieldset>';
+    html += '<button type="button" class="btn btn-ghost btn-sm" data-action="cardMgrAddTag">+ 添加标签</button></fieldset>';
     html += '<details class="cmf-advanced"><summary>高级设置（分组标识）</summary>';
     html += '<label class="cmf-field" style="margin-top:8px"><span>分组标识</span><input id="cmf-group" value="' + Utils.escapeHtml(d.group) + '"><em>系统自动生成，一般无需修改</em></label>';
     html += '</details>';

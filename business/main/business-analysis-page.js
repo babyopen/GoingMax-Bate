@@ -18,6 +18,82 @@ Object.assign(Business, {
   },
 
   /**
+   * 严格校验并清洗一条远程/缓存历史数据（防脏数据与 HTML 注入，2026-12-20 止血批）
+   * 白名单规则：期号纯数字；7 个号码均为 1-49 整数且不重复；
+   * 波色不信任接口，按号码重新推导；生肖只保留合法生肖（繁转简），其余置空；
+   * openTime 只保留标准日期时间格式。任一核心字段不合格整条丢弃。
+   * @param {Object} item - 原始数据项
+   * @returns {Object|null} 清洗后的 { expect, openCode, wave, zodiac, openTime? }
+   */
+  _sanitizeHistoryItem: (item) => {
+    if(!item || typeof item !== 'object') return null;
+    const expect = String(item.expect == null ? '' : item.expect).trim();
+    if(!/^\d{1,12}$/.test(expect)) return null;
+    const rawCodes = String(item.openCode || '').split(',');
+    if(rawCodes.length !== 7) return null;
+    const nums = [];
+    for(let i = 0; i < rawCodes.length; i++) {
+      const s = rawCodes[i].trim();
+      if(!/^\d{1,2}$/.test(s)) return null;
+      const n = Number(s);
+      if(n < 1 || n > 49 || nums.indexOf(n) !== -1) return null;
+      nums.push(n);
+    }
+    const tradMap = (CONFIG.ANALYSIS && CONFIG.ANALYSIS.ZODIAC_TRAD_TO_SIMP) || {};
+    const zodAll = (CONFIG.ANALYSIS && CONFIG.ANALYSIS.ZODIAC_ALL) || [];
+    const rawZod = String(item.zodiac || '').split(',');
+    const zod = nums.map((_, i) => {
+      const raw = String(rawZod[i] || '').trim();
+      const z = tradMap[raw] || raw;
+      return zodAll.indexOf(z) !== -1 ? z : '';
+    });
+    const clean = {
+      expect: expect,
+      openCode: nums.map(n => String(n).padStart(2, '0')).join(','),
+      wave: nums.map(n => Business.getColor(n)).join(','),
+      zodiac: zod.join(',')
+    };
+    const openTime = String(item.openTime || '').trim();
+    if(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}$/.test(openTime)) clean.openTime = openTime;
+    return clean;
+  },
+
+  /**
+   * 清洗历史数据列表：逐条校验、按期号去重、降序排列、封顶保留最近 1000 期
+   * @param {Array} list - 原始列表
+   * @returns {Array} 清洗后的列表（[0] 最新）
+   */
+  _sanitizeHistoryList: (list) => {
+    if(!Array.isArray(list)) return [];
+    const map = new Map();
+    list.forEach(item => {
+      const clean = Business._sanitizeHistoryItem(item);
+      if(clean) map.set(Number(clean.expect), clean);
+    });
+    return Array.from(map.values())
+      .sort((a, b) => Number(b.expect) - Number(a.expect))
+      .slice(0, 1000);
+  },
+
+  /**
+   * 合并新旧历史数据（防跨年整表覆盖丢数据，2026-12-20 止血批）
+   * 以期号为键合并，后传入的列表优先；结果清洗、降序、封顶 1000 期。
+   * @param {...Array} lists - 旧到新排列的列表
+   * @returns {Array} 合并后的列表
+   */
+  _mergeHistoryLists: (...lists) => {
+    const map = new Map();
+    lists.forEach(list => {
+      Business._sanitizeHistoryList(list).forEach(item => {
+        map.set(Number(item.expect), item);
+      });
+    });
+    return Array.from(map.values())
+      .sort((a, b) => Number(b.expect) - Number(a.expect))
+      .slice(0, 1000);
+  },
+
+  /**
    * 仅把 historyCache 写入 state（数据层，无 DOM），不渲染任何视图
    * 2026-07-04 新增：把 loadHistoryCache 的"渲染"职责剥离，缩短启动同步链路
    * @private
@@ -26,12 +102,17 @@ Object.assign(Business, {
     const cache = Storage.getHistoryCache();
     const currentHistoryData = BusinessCommonData.getHistoryData(StateManager._state);
     const currentLatestExpect = currentHistoryData.length ? Number(currentHistoryData[0].expect || 0) : 0;
-    const cacheLatestExpect = cache && cache.data && cache.data.length ? Number(cache.data[0].expect || 0) : 0;
+    // 缓存同样过白名单清洗；发现脏数据时回写清洗结果，避免每次启动重复渲染脏数据
+    const cleanCache = cache ? Business._sanitizeHistoryList(cache.data) : [];
+    if(cache && cleanCache.length !== cache.data.length) {
+      Storage.saveHistoryCache(cleanCache);
+    }
+    const cacheLatestExpect = cleanCache.length ? Number(cleanCache[0].expect || 0) : 0;
 
-    if(cache && cache.data && cache.data.length > 0 && cacheLatestExpect > currentLatestExpect) {
+    if(cleanCache.length > 0 && cacheLatestExpect > currentLatestExpect) {
       const newAnalysis = {
         ...StateManager._state.analysis,
-        historyData: cache.data,
+        historyData: cleanCache,
         historyTimestamp: cache.timestamp || 0
       };
       // v2.7.0 性能优化：historyData 引用变更，必须清空分析快照缓存
@@ -100,7 +181,8 @@ Object.assign(Business, {
   refreshHistory: async (silentUpdate = false) => {
     const state = StateManager._state;
     const cache = Storage.getHistoryCache();
-    const cacheLatestExpect = cache && cache.data && cache.data.length ? Number(cache.data[0].expect || 0) : 0;
+    const cleanCache = cache ? Business._sanitizeHistoryList(cache.data) : [];
+    const cacheLatestExpect = cleanCache.length ? Number(cleanCache[0].expect || 0) : 0;
     const currentHistoryData = BusinessCommonData.getHistoryData(state);
     const currentLatestExpect = currentHistoryData.length ? Number(currentHistoryData[0].expect || 0) : 0;
 
@@ -142,44 +224,34 @@ Object.assign(Business, {
         if(!silentUpdate) Toast.show('已是最新数据（304）');
         return;
       }
+      // HTTP 错误直接走 catch 兜底缓存，不把错误响应当数据解析（2026-12-20 止血批）
+      if(!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
+      if(!data || !Array.isArray(data.data)) throw new Error('历史数据格式异常');
       // v2.7.0 优化：保存 ETag
       const etag = res.headers && res.headers.get ? res.headers.get('ETag') : null;
-      let rawData = data.data || [];
 
-      rawData = rawData.filter(item => {
-        const expect = item.expect || '';
-        const openCode = item.openCode || '';
-        return expect && openCode && openCode.split(',').length === 7;
-      });
-
-      const uniqueMap = new Map();
-      rawData.forEach(item => {
-        const expectNum = Number(item.expect || 0);
-        if(expectNum && !isNaN(expectNum)) {
-          uniqueMap.set(expectNum, item);
-        }
-      });
-
-      const sortedData = Array.from(uniqueMap.values()).sort((a, b) => {
-        return Number(b.expect || 0) - Number(a.expect || 0);
-      });
-
+      // 白名单清洗 + 与缓存/当前数据按期号合并（跨年不丢旧数据；全脏数据时保留旧数据不覆盖）
+      const sortedData = Business._sanitizeHistoryList(data.data);
+      const mergedData = Business._mergeHistoryLists(cleanCache, currentHistoryData, sortedData);
       const newLatestExpect = sortedData.length ? Number(sortedData[0].expect || 0) : 0;
+      const mergedLatestExpect = mergedData.length ? Number(mergedData[0].expect || 0) : 0;
+      const currentClean = Business._sanitizeHistoryList(currentHistoryData);
+      const mergedChanged = JSON.stringify(mergedData) !== JSON.stringify(currentClean);
       // v2.7.0 优化：写入 fetch 元数据
       Storage.saveHistoryFetchMeta({
         lastFetchTime: Date.now(),
         lastEtag: etag,
-        lastLatestExpect: newLatestExpect,
+        lastLatestExpect: mergedLatestExpect,
         lastSuccess: true
       });
 
-      if(newLatestExpect > currentLatestExpect) {
+      if(mergedChanged && mergedData.length > 0) {
         const now = Date.now();
-        Storage.saveHistoryCache(sortedData);
+        Storage.saveHistoryCache(mergedData);
         const newAnalysis = {
           ...StateManager._state.analysis,
-          historyData: sortedData,
+          historyData: mergedData,
           historyTimestamp: now
         };
         // v2.7.0 性能优化：historyData 引用变更，必须清空分析快照缓存
@@ -188,20 +260,20 @@ Object.assign(Business, {
         Business.renderZodiacPrediction();
         Business.initZodiacBacktest();
         Business.initGiongTab();
-        const latestItem = sortedData[0];
+        const latestItem = mergedData[0];
         if(latestItem) Business.renderLatest(latestItem);
         Business.renderHistory();
         Business.renderFullAnalysis();
         Business.renderZodiacAnalysis();
         // 仅当已有旧期数且检测到更新期号时触发开奖提醒（避免首次空缓存冷启动误报）
-        if(currentLatestExpect > 0 && latestItem && typeof NativeBridge !== 'undefined' && typeof NativeBridge.notifyDrawResult === 'function') {
+        if(currentLatestExpect > 0 && newLatestExpect > currentLatestExpect && latestItem && typeof NativeBridge !== 'undefined' && typeof NativeBridge.notifyDrawResult === 'function') {
           NativeBridge.notifyDrawResult(latestItem);
         }
         if(!silentUpdate) Toast.show('数据加载成功');
       } else if(cacheLatestExpect > currentLatestExpect) {
         const newAnalysis = {
           ...state.analysis,
-          historyData: cache.data,
+          historyData: cleanCache,
           historyTimestamp: cache.timestamp || 0
         };
         // v2.7.0 性能优化：historyData 引用变更，必须清空分析快照缓存
@@ -210,7 +282,7 @@ Object.assign(Business, {
         Business.renderZodiacPrediction();
         Business.initZodiacBacktest();
         Business.initGiongTab();
-        const latestItem2 = cache.data[0];
+        const latestItem2 = cleanCache[0];
         if(latestItem2) Business.renderLatest(latestItem2);
         Business.renderHistory();
         Business.renderFullAnalysis();
@@ -228,14 +300,14 @@ Object.assign(Business, {
         lastSuccess: false
       });
       if(cacheLatestExpect > currentLatestExpect) {
-        const newAnalysis = { ...state.analysis, historyData: cache.data };
+        const newAnalysis = { ...state.analysis, historyData: cleanCache };
         // v2.7.0 性能优化：historyData 引用变更，必须清空分析快照缓存
         BusinessCommonData.invalidateAnalysisCache();
         StateManager.setState({ analysis: newAnalysis }, false);
         Business.renderZodiacPrediction();
         Business.initZodiacBacktest();
         Business.initGiongTab();
-        const latestItem3 = cache.data[0];
+        const latestItem3 = cleanCache[0];
         if(latestItem3) Business.renderLatest(latestItem3);
         Business.renderHistory();
         Business.renderFullAnalysis();
@@ -317,7 +389,8 @@ Object.assign(Business, {
     }
     html += '<div class="ball-sep">+</div>' + Business.buildBall(codeArr[6], s.wave, zodArr[6]);
 
-    ViewAnalysis.renderLatest({ ballsHtml: html, expect: item.expect || '--' });
+    const expectText = /^\d{1,12}$/.test(String(item.expect || '')) ? String(item.expect) : '--';
+    ViewAnalysis.renderLatest({ ballsHtml: html, expect: expectText });
   },
 
   /**
@@ -347,10 +420,15 @@ Object.assign(Business, {
     for (const wx in NUM_WUXING) {
       if (NUM_WUXING[wx].indexOf(n) !== -1) { wuxing = wx; break; }
     }
-    const zodiacLabel = wuxing ? (zodiac + '/' + wuxing) : zodiac;
+    // 纵深防御：拼 HTML 前再过一遍白名单，不透传任何原始字符串（2026-12-20 止血批）
+    const numText = (Number.isInteger(n) && n >= 1 && n <= 49) ? String(n).padStart(2, '0') : '--';
+    const colorText = ['red', 'blue', 'green'].indexOf(color) !== -1 ? color : Business.getColor(n);
+    const zodAll = (CONFIG.ANALYSIS && CONFIG.ANALYSIS.ZODIAC_ALL) || [];
+    const zodText = zodAll.indexOf(zodiac) !== -1 ? zodiac : '-';
+    const zodiacLabel = wuxing ? (zodText + '/' + wuxing) : zodText;
     return `
     <div class="ball-item">
-      <div class="ball ${color}">${num}</div>
+      <div class="ball ${colorText}">${numText}</div>
       <div class="ball-zodiac">${zodiacLabel}</div>
     </div>`;
   },
@@ -376,7 +454,8 @@ Object.assign(Business, {
       let balls = '';
       for(let i = 0; i < 6; i++) balls += Business.buildBall(codeArr[i], waveArr[i], zodArr[i]);
       balls += '<div class="ball-sep">+</div>' + Business.buildBall(codeArr[6], waveArr[6], zodArr[6]);
-      return '<div class="history-item"><div class="history-expect">第' + (item.expect || '') + '期</div><div class="ball-group">' + balls + '</div></div>';
+      const expectText = /^\d{1,12}$/.test(String(item.expect || '')) ? String(item.expect) : '--';
+      return '<div class="history-item"><div class="history-expect">第' + expectText + '期</div><div class="ball-group">' + balls + '</div></div>';
     }).join('');
 
     const loadMoreVisible = state.analysis.showCount < BusinessCommonData.getHistoryData(state).length;
@@ -811,7 +890,7 @@ Object.assign(Business, {
       const targetText = activeTailsStr + '｜特码 ' + teNum;
 
       html += '<div class="tail-backtest-period-row ' + hitCls + '">';
-      html += '<span class="tail-backtest-period-label">' + expect + '期</span>';
+      html += '<span class="tail-backtest-period-label">' + (/^\d{1,12}$/.test(String(expect || '')) ? String(expect) : '--') + '期</span>';
       html += '<span class="tail-backtest-period-target">' + targetText + '</span>';
       html += '<span class="tail-backtest-period-flag">' + hitText + '</span>';
       html += '</div>';

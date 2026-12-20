@@ -33,19 +33,49 @@ const BusinessBookmark = {
    * @param {string} raw - 原始输入
    * @returns {string|null} 合法 URL；非法返回 null
    */
+  /** 是否为本机/局域网/保留地址（书签 iframe 不应触达内网，2026-12-20 清理批） */
+  _isPrivateHost: (hostname) => {
+    const host = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+    if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return true;
+    if (host.indexOf(':') !== -1) {
+      // IPv6：回环/链路本地/唯一本地
+      return host === '::1' || host.startsWith('fe8') || host.startsWith('fe9')
+        || host.startsWith('fea') || host.startsWith('feb')
+        || host.startsWith('fc') || host.startsWith('fd');
+    }
+    const m = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (m) {
+      const a = Number(m[1]);
+      const b = Number(m[2]);
+      return a === 0 || a === 10 || a === 127 || a >= 224
+        || (a === 172 && b >= 16 && b <= 31)
+        || (a === 192 && b === 168)
+        || (a === 169 && b === 254)
+        || (a === 100 && b >= 64 && b <= 127);
+    }
+    return false;
+  },
+
   normalizeUrl: (raw) => {
     if (typeof raw !== 'string') return null;
     const url = raw.trim();
     if (!url) return null;
-    // 自动补全协议
+    // 仅 https：无协议自动补全，http 输入自动升级为 https（与 CSP frame-src https: 对齐）
     let full = url;
-    if (!/^https?:\/\//i.test(full)) {
+    if (/^http:\/\//i.test(full)) {
+      full = 'https://' + full.slice(7);
+    } else if (!/^https:\/\//i.test(full)) {
+      // 拒绝 javascript:/data:/file: 等非 http(s) 协议头
+      if (/^[a-z][a-z0-9+.-]*:/i.test(full)) return null;
       full = 'https://' + full;
     }
     try {
       const u = new URL(full);
-      // 必须有 hostname
+      // 必须有 hostname、含点、且不是内网地址；不保留内嵌凭据
       if (!u.hostname || u.hostname.indexOf('.') < 0) return null;
+      if (BusinessBookmark._isPrivateHost(u.hostname)) return null;
+      u.username = '';
+      u.password = '';
       return u.toString();
     } catch (e) {
       return null;
@@ -90,7 +120,7 @@ const BusinessBookmark = {
 
   /**
    * 校验是否允许打开书签（iframe 受 sandbox 限制时仍可通过此函数判断）
-   * 仅做基础校验：url 字符串非空 + 可被 URL 解析
+   * 校验：公网 https URL（拦截 http、内网地址与非 http(s) 协议）
    * @param {string} url
    * @returns {boolean}
    */
@@ -98,7 +128,9 @@ const BusinessBookmark = {
     if (typeof url !== 'string' || !url.trim()) return false;
     try {
       const u = new URL(url);
-      return !!u.hostname;
+      // 仅允许公网 https（历史 http/内网书签在此拦截，视图层给出提示）
+      return u.protocol === 'https:' && !!u.hostname
+        && !BusinessBookmark._isPrivateHost(u.hostname);
     } catch (e) {
       return false;
     }

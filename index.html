@@ -26,7 +26,7 @@
      - style-src 保留 'unsafe-inline'：项目大量使用行内 style 属性（CSS 自定义属性写入）
      - connect-src 放行开奖数据与直播源；media-src 放行直播流；frame-src 供浏览页 iframe
      - object-src 'none' / base-uri 'none' / form-action 'none'：阻断插件嵌入与 base 劫持 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' blob: https: http:; connect-src 'self' blob: https: http:; font-src 'self' data:; frame-src https: http:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' blob: https:; font-src 'self' data:; frame-src https:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>MiniMax</title>
 <!-- 样式层：统一设计系统 → 全局变量/组件 → 卡片组件 → 布局响应式 → iOS适配 -->
 <link rel="stylesheet" href="css/design-tokens.css">
@@ -61,7 +61,7 @@
   <div class="top-card">
     <div class="top-title">
       <span>符合条件：<span id="resultCount" aria-live="polite">0</span> 个</span>
-      <span>v2.8.0</span>
+      <span>v2.8.11</span>
     </div>
     <div id="resultNums" class="top-nums" role="list"></div>
   </div>
@@ -888,14 +888,6 @@
 <script src="business/common/business-common-data.js"></script>
 <!-- 业务层通用工具 - 热门号码回测（v2.6.0 新增） -->
 <script src="business/common/business-hot-backtest.js"></script>
-<!-- 业务层模块化拆分（v2.0.9 新增） -->
-<script src="pages/ZhuYe/business/business-exclude.js"></script>
-<script src="pages/GuangBo/business/business-analysis.js"></script>
-<script src="pages/ZhuYe/business/business-filter.js"></script>
-<!-- 视图辅助工具（v2.0.9 新增：从视图层抽取业务计算） -->
-<script src="business/main/business-view-helper.js"></script>
-<!-- 视图层通用工具 - Giong 综合分析（2026-06-24 新增） -->
-<script src="views/TongYong/TongYongGiong.js"></script>
 <!-- 快捷导航 + 底部导航统一管理（2026-06-13 拆分自 business-main.js），需在 business-main.js 之前加载 -->
 <script src="business/main/business-quick-nav.js"></script>
 <script src="business/main/business-cross-exclusion.js"></script>

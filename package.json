@@ -20,7 +20,8 @@
     "lint:fix": "eslint . --fix",
     "lint:business": "eslint \"business/**/*.js\" \"pages/**/business/**/*.js\"",
     "lint:views": "eslint \"views/**/*.js\" \"pages/**/views/**/*.js\"",
-    "lint:event": "eslint event.js"
+    "lint:event": "eslint event.js",
+    "test": "node --test tests/*.test.js"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.0",

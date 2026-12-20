@@ -341,7 +341,7 @@ const ViewBookmark = {
    */
   openInIframe: function(url, title, bookmarkId) {
     if (!BusinessBookmark.isOpenableUrl(url)) {
-      Toast.show('网址无效，无法打开');
+      Toast.show('网址无效或非 https 公网地址，无法打开');
       return;
     }
     const wrap = document.getElementById('bookmarkIframeWrap');
