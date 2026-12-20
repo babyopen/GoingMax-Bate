@@ -109,7 +109,10 @@ test('书签 URL：https-only、http 自动升级、内网与危险协议拒绝'
   assert.strictEqual(Bookmark.normalizeUrl('https://localhost:8080/'), null);
   assert.strictEqual(Bookmark.normalizeUrl('https://user:pass@example.com/'), 'https://example.com/', '内嵌凭据被剥除');
   assert.strictEqual(Bookmark.isOpenableUrl('https://example.com/'), true);
-  assert.strictEqual(Bookmark.isOpenableUrl('http://example.com/'), false, '历史 http 书签拦截');
+  assert.strictEqual(Bookmark.isOpenableUrl('http://example.com/'), false, 'isOpenableUrl 仍只认 https');
+  assert.strictEqual(Bookmark.resolveOpenUrl('http://macaujc.com/'), 'https://macaujc.com/', '历史 http 书签升级打开');
+  assert.strictEqual(Bookmark.resolveOpenUrl('https://macaujc.com/'), 'https://macaujc.com/');
+  assert.strictEqual(Bookmark.resolveOpenUrl('http://192.168.1.1/'), null, '内网仍拦截');
   assert.strictEqual(Bookmark.isOpenableUrl('https://172.16.0.1/'), false);
   assert.strictEqual(Bookmark.isOpenableUrl('https://[::1]/'), false);
 });

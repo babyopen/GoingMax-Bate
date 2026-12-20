@@ -124,6 +124,14 @@ const BusinessBookmark = {
    * @param {string} url
    * @returns {boolean}
    */
+  /**
+   * 解析可打开的书签 URL：历史 http 书签自动升级 https 后打开，
+   * 内网/非 http(s) 地址返回 null（2026-12-20 修复浏览页打不开）
+   * @param {string} url
+   * @returns {string|null}
+   */
+  resolveOpenUrl: (url) => BusinessBookmark.normalizeUrl(url),
+
   isOpenableUrl: (url) => {
     if (typeof url !== 'string' || !url.trim()) return false;
     try {

@@ -340,17 +340,17 @@ const ViewBookmark = {
    * @param {number|string} [bookmarkId] - 书签 ID，用于识别"重复点击同一书签"以触发刷新
    */
   openInIframe: function(url, title, bookmarkId) {
-    if (!BusinessBookmark.isOpenableUrl(url)) {
-      Toast.show('网址无效或非 https 公网地址，无法打开');
+    // 历史 http 书签自动升级 https 打开；内网/非法地址才拦截
+    url = BusinessBookmark.resolveOpenUrl(url);
+    if (!url) {
+      Toast.show('网址无效或非公网地址，无法打开');
       return;
     }
     const wrap = document.getElementById('bookmarkIframeWrap');
     const iframe = document.getElementById('bookmarkIframe');
     if (!wrap || !iframe) return;
 
-    // 重复点击同一书签时强制刷新 iframe
-    // 通过 about:blank 中转 + requestAnimationFrame 确保浏览器真正重新加载页面
-    //（赋相同 src 不会触发 reload，用 ID 识别；挂起状态说明是切页后回来，直接复用实例不刷新）
+    // 重复点击同一书签强制刷新（about:blank 中转确保 reload；挂起状态直接复用实例）
     const isRepeat = (bookmarkId !== undefined && bookmarkId !== null
       && ViewBookmark._currentBookmarkId !== undefined
       && String(ViewBookmark._currentBookmarkId) === String(bookmarkId)
@@ -693,10 +693,11 @@ const ViewBookmark = {
       + '<button type="button" data-action="refreshBookmarkIframe" aria-label="刷新" style="width:36px;height:36px;border:none;border-radius:50%;background:rgba(0,0,0,0.45);color:#fff;font-size:17px;cursor:pointer;">&#8635;</button>'
       + '<button type="button" data-action="closeBookmarkIframe" aria-label="关闭" style="width:36px;height:36px;border:none;border-radius:50%;background:rgba(0,0,0,0.45);color:#fff;font-size:19px;cursor:pointer;">&times;</button>'
       + '</div>'
-      // 2026-12-19 安全加固：书签 iframe 加载用户输入的外部网址，必须与宿主隔离。
-      //   sandbox 不含 allow-same-origin → iframe 成为不透明源，无法读取宿主 localStorage、
-      //   无法调用 Capacitor 原生桥接；referrerpolicy 避免把 App 内部地址带给外部站点。
-      + '<iframe id="bookmarkIframe" title="书签浏览" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" style="width:100%;height:100%;border:none;background:#fff;"></iframe>'
+      // 书签 iframe 加载用户输入的外部网址，必须与宿主隔离。
+      //   allow-same-origin 让外部站点能用自己域名的 localStorage/cookie（跨域隔离仍在，
+      //   读不到宿主数据、调不了 Capacitor 桥）；不给则 SPA 站点启动读存储抛错白屏
+      //   （2026-12-20 macaujc.com 实测修复）。referrerpolicy 避免带出 App 内部地址。
+      + '<iframe id="bookmarkIframe" title="书签浏览" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" style="width:100%;height:100%;border:none;background:#fff;"></iframe>'
       + '</div>';
     return html;
   },
