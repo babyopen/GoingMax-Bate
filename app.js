@@ -183,11 +183,58 @@ async function initApp() {
 }
 
 /**
- * 原生返回键的统一处理（入口层组装：内嵌 iframe → 底部标签 → 交还系统）
+ * 判断弹窗元素当前是否处于可见状态
+ * @param {HTMLElement|null} el - 弹窗根元素
+ * @returns {boolean} 是否可见
+ */
+function _isModalElementVisible(el) {
+  if (!el || !el.isConnected) return false;
+  const style = window.getComputedStyle(el);
+  if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * 原生返回键的统一处理（入口层组装：弹窗 → 内嵌 iframe → 底部标签 → 交还系统）
  * @returns {boolean} true 表示已消费返回键
  */
 function handleNativeBack() {
-  // 1) 浏览页内嵌 iframe 正在显示：优先关闭 iframe
+  // 1) 优先关闭当前可见的全局弹窗（按顶层交互优先级）
+  const modalCandidates = [
+    typeof GIONGBETA_CONFIRM_MODAL !== 'undefined' ? GIONGBETA_CONFIRM_MODAL : null,
+    typeof GIONGBETA_INPUT_MODAL !== 'undefined' ? GIONGBETA_INPUT_MODAL : null,
+    typeof LiveModal !== 'undefined' ? LiveModal : null,
+    typeof ImpossibleBacktrackModal !== 'undefined' ? ImpossibleBacktrackModal : null,
+    typeof LevelPredictModal !== 'undefined' ? LevelPredictModal : null,
+    typeof UnrecSourceModal !== 'undefined' ? UnrecSourceModal : null,
+    typeof ZodiacStatModal !== 'undefined' ? ZodiacStatModal : null,
+    typeof ZoneChangeModal !== 'undefined' ? ZoneChangeModal : null
+  ];
+  for (let i = 0; i < modalCandidates.length; i++) {
+    const modalObj = modalCandidates[i];
+    if (modalObj && modalObj._modal && typeof modalObj.hide === 'function' && _isModalElementVisible(modalObj._modal)) {
+      modalObj.hide();
+      return true;
+    }
+  }
+
+  // 1.1) 静态 DOM 弹窗（尾数回测、批量选择）
+  const tailModal = document.getElementById('tailBacktestModal');
+  if (tailModal && _isModalElementVisible(tailModal)) {
+    tailModal.style.display = 'none';
+    return true;
+  }
+  const batchModal = document.getElementById('batchModal');
+  if (batchModal && _isModalElementVisible(batchModal)) {
+    const closeBtn = batchModal.querySelector('[data-action="closeBatchModal"]');
+    if (closeBtn) closeBtn.click();
+    else batchModal.classList.remove('show', 'active');
+    return true;
+  }
+
+  // 2) 浏览页内嵌 iframe 正在显示：优先关闭 iframe
   const wrap = document.getElementById('bookmarkIframeWrap');
   if (wrap && wrap.style.display === 'block') {
     if (typeof ViewBookmark !== 'undefined' && ViewBookmark.closeIframe) {
@@ -195,7 +242,7 @@ function handleNativeBack() {
       return true;
     }
   }
-  // 2) 非主页标签：退回上一个底部标签
+  // 3) 非主页标签：退回上一个底部标签
   if (typeof BusinessQuickNav !== 'undefined' && BusinessQuickNav._currentBottomNavIndex > 0) {
     const target = BusinessQuickNav._currentBottomNavIndex - 1;
     if (typeof Business !== 'undefined' && Business.switchBottomNav) {
@@ -203,7 +250,7 @@ function handleNativeBack() {
     }
     return true;
   }
-  // 3) 已在主页：交还系统（退出应用）
+  // 4) 已在主页：交还系统（退出应用）
   return false;
 }
 
