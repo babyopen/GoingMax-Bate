@@ -618,6 +618,11 @@ const EventBinder = {
         Toast.show('已撤销未保存的修改');
       }
       else if(action === 'settingsResetAll') EventBinder._resetSettings();
+      else if(action === 'settingsCheckUpdate') {
+        if (typeof NativeBridge !== 'undefined' && typeof NativeBridge.checkForUpdate === 'function') {
+          NativeBridge.checkForUpdate();
+        }
+      }
       // 2026-12-09：自定义背景图片上传 / 清除
       else if(action === 'settingsUploadBgImage') EventBinder._uploadBgImage();
       else if(action === 'settingsClearBgImage') {

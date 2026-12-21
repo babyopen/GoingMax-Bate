@@ -101,6 +101,8 @@ const CONFIG = Object.freeze({
       'https://history.macaumarksix.com/api/live2'
     ])
   }),
+  // 应用更新检查接口（GitHub 最新 Release）
+  UPDATE_API_URL: 'https://api.github.com/repos/babyopen/GoingMax-Bate/releases/latest',
   // 2026-12-20 新增：认证模式
   //   'local'    = 本地登录（账号仅保存在本机，不上传云端）
   //   'supabase' = Supabase 云端登录（需同时填入下方 SUPABASE 配置）

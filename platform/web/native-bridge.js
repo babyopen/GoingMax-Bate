@@ -205,6 +205,88 @@ const NativeBridge = {
   },
 
   /**
+   * 比较两个语义化版本号（a > b 返回 1，a < b 返回 -1，相等返回 0）
+   * @private
+   */
+  _compareVersions: function(a, b) {
+    const pa = String(a || '').replace(/^v/i, '').split('.').map(function(n) { return parseInt(n, 10) || 0; });
+    const pb = String(b || '').replace(/^v/i, '').split('.').map(function(n) { return parseInt(n, 10) || 0; });
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+      const na = pa[i] || 0;
+      const nb = pb[i] || 0;
+      if (na > nb) return 1;
+      if (na < nb) return -1;
+    }
+    return 0;
+  },
+
+  /**
+   * 从配置的 Release API 地址检查应用更新（CONFIG.UPDATE_API_URL）
+   * Android 优先打开 .apk 下载链接；iOS 或无 APK 资源时打开 Release 发布页
+   */
+  checkForUpdate: function() {
+    const current = (typeof CONFIG !== 'undefined' && CONFIG.VERSION) ? String(CONFIG.VERSION) : '0.0.0';
+    const apiUrl = (typeof CONFIG !== 'undefined' && CONFIG.UPDATE_API_URL) ? String(CONFIG.UPDATE_API_URL).trim() : '';
+    const showToast = function(msg) {
+      if (typeof Toast !== 'undefined' && typeof Toast.show === 'function') Toast.show(msg);
+    };
+    if (!apiUrl) {
+      showToast('尚未配置更新源地址（CONFIG.UPDATE_API_URL）');
+      return Promise.resolve(null);
+    }
+    if (typeof fetch !== 'function') {
+      showToast('当前环境不支持在线检查更新');
+      return Promise.resolve(null);
+    }
+    showToast('正在检查更新...');
+    return fetch(apiUrl, { headers: { Accept: 'application/vnd.github+json' } })
+      .then(function(res) {
+        if (res.status === 404) {
+          showToast('暂未找到已发布的版本');
+          return null;
+        }
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function(release) {
+        if (!release) return null;
+        const latest = String(release.tag_name || '').replace(/^v/i, '').trim();
+        if (!latest || NativeBridge._compareVersions(latest, current) <= 0) {
+          showToast('当前已是最新版本 v' + current);
+          return { hasUpdate: false, current: current, latest: latest || current };
+        }
+        const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '');
+        const assets = Array.isArray(release.assets) ? release.assets : [];
+        const apkAsset = assets.find(function(a) { return a && /\.apk$/i.test(a.name || ''); });
+        const downloadUrl = (isAndroid && apkAsset && apkAsset.browser_download_url)
+          ? apkAsset.browser_download_url
+          : (release.html_url || '');
+        const tip = isAndroid && apkAsset
+          ? ('发现新版本 v' + latest + '（当前 v' + current + '）\n是否立即下载 Android 安装包？')
+          : ('发现新版本 v' + latest + '（当前 v' + current + '）\n是否打开发布页下载？');
+        const openDownload = function() {
+          if (downloadUrl && typeof window !== 'undefined' && typeof window.open === 'function') {
+            window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+          }
+        };
+        if (typeof GIONGBETA_CONFIRM_MODAL !== 'undefined' && typeof GIONGBETA_CONFIRM_MODAL.show === 'function') {
+          GIONGBETA_CONFIRM_MODAL.show(tip, function(ok) {
+            if (ok) openDownload();
+          });
+        } else {
+          showToast('发现新版本 v' + latest);
+          openDownload();
+        }
+        return { hasUpdate: true, current: current, latest: latest, url: downloadUrl };
+      })
+      .catch(function() {
+        showToast('检查更新失败，请检查网络后重试');
+        return null;
+      });
+  },
+
+  /**
    * 注册原生返回键处理器（由入口层组装具体行为，平台层不感知页面业务）
    * @param {Function} handler - 返回 true 表示已消费返回键
    */
