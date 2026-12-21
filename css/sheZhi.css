@@ -469,12 +469,41 @@
   border-top: 1px solid var(--border);
 }
 
-/* ========== 关于版本号 ========== */
+/* ========== 关于版本号 & 可点击操作行 ========== */
 .ios-about-value {
   flex-shrink: 0;
   color: var(--sub-text);
   font-size: calc(14px * var(--settings-scale));
   font-variant-numeric: tabular-nums;
+}
+
+.ios-row--link {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--anim-fast) var(--ease-out);
+}
+
+.ios-row--link:active {
+  background: var(--bg-secondary);
+}
+
+.ios-row--link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.ios-row-arrow {
+  flex-shrink: 0;
+  color: var(--sub-text);
+  font-size: 12px;
+  transform: rotate(-90deg);
 }
 
 /* 按需隐藏自定义背景图行 */

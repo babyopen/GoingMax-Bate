@@ -316,13 +316,13 @@ const ViewSettings = {
       + '</div>'
       + '<span class="ios-about-value">' + Utils.escapeHtml(label) + '</span>'
       + '</div>'
-      + '<button type="button" class="ios-row ios-row--value" data-action="settingsCheckUpdate" aria-label="检查应用更新" style="width:100%;text-align:left;cursor:pointer;">'
+      + '<button type="button" class="ios-row ios-row--link" data-action="settingsCheckUpdate" aria-label="检查应用更新">'
       + '<span class="ios-icon" style="color:#007AFF" aria-hidden="true"><i class="fa-solid fa-arrows-rotate"></i></span>'
       + '<div class="ios-row-content">'
       + '<span class="ios-label">检查更新</span>'
       + '<span class="ios-description">从 GitHub Releases 检查最新版本</span>'
       + '</div>'
-      + '<i class="fa-solid fa-chevron-right ios-chevron" aria-hidden="true"></i>'
+      + '<i class="fa-solid fa-chevron-down ios-row-arrow" aria-hidden="true"></i>'
       + '</button>'
       + '</div></section>';
   },
