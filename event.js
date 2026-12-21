@@ -529,6 +529,13 @@ const EventBinder = {
           ViewBookmark.closeIframe();
         }
       }
+      // 在系统浏览器中打开当前书签 URL（应对禁止 iframe 嵌入或 Android WebView 拦截）
+      else if(action === 'openBookmarkExternal') {
+        const extUrl = (typeof ViewBookmark !== 'undefined' && ViewBookmark._currentUrl) ? ViewBookmark._currentUrl : '';
+        if (extUrl && typeof window !== 'undefined' && typeof window.open === 'function') {
+          window.open(extUrl, '_blank', 'noopener,noreferrer');
+        }
+      }
       // 2026-08-14 新增：刷新当前 iframe 页面（悬浮图标按钮触发）
       else if(action === 'refreshBookmarkIframe') {
         if (typeof ViewBookmark !== 'undefined' && ViewBookmark.refreshIframe) {

@@ -690,6 +690,7 @@ const ViewBookmark = {
     html += '<div id="browserBookmarkList" style="display:flex;flex-direction:column;gap:14px;padding:0 12px 20px;"></div>';
     html += '<div id="bookmarkIframeWrap" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:950;background:var(--bg,#fff);">'
       + '<div style="position:absolute;top:calc(10px + var(--safe-top));right:12px;z-index:2;display:flex;gap:8px;">'
+      + '<button type="button" data-action="openBookmarkExternal" aria-label="外部浏览器打开" title="外部浏览器打开" style="width:36px;height:36px;border:none;border-radius:50%;background:rgba(0,0,0,0.45);color:#fff;font-size:16px;cursor:pointer;">&#8599;</button>'
       + '<button type="button" data-action="refreshBookmarkIframe" aria-label="刷新" style="width:36px;height:36px;border:none;border-radius:50%;background:rgba(0,0,0,0.45);color:#fff;font-size:17px;cursor:pointer;">&#8635;</button>'
       + '<button type="button" data-action="closeBookmarkIframe" aria-label="关闭" style="width:36px;height:36px;border:none;border-radius:50%;background:rgba(0,0,0,0.45);color:#fff;font-size:19px;cursor:pointer;">&times;</button>'
       + '</div>'
