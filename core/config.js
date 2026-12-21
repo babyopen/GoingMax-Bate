@@ -28,6 +28,10 @@ const _LIUHE = Object.freeze({
   '马':'丑','羊':'子','猴':'巳','鸡':'寅','狗':'未','猪':'午'
 });
 
+// 家禽 / 野兽单一数据源（传统 6/6 口径，供 CONFIG.JIAQIN/YESHOU 与 CONFIG.ANALYSIS 共用）
+const _JIAQIN = Object.freeze(['马','牛','羊','鸡','狗','猪']);
+const _YESHOU = Object.freeze(['鼠','虎','兔','龙','蛇','猴']);
+
 // 春节公历日期表（2025-2030，单一数据源，供生肖映射与 CONFIG.SPRING_FESTIVAL 共用）
 const _SPRING_FESTIVAL = Object.freeze({
   2025:'2025-01-29',2026:'2026-02-17',2027:'2027-02-06',
@@ -133,8 +137,8 @@ const CONFIG = Object.freeze({
   SPRING_FESTIVAL: _SPRING_FESTIVAL,
 
   // ========== 分类配置 ==========
-  JIAQIN: Object.freeze(['马','牛','羊','鸡','狗','猪']),
-  YESHOU: Object.freeze(['鼠','虎','兔','龙','蛇','猴']),
+  JIAQIN: _JIAQIN,
+  YESHOU: _YESHOU,
   NUMBER_GROUPS: Object.freeze(['head','tail','sum','num']),
 
   // ========== 号码映射（全局统一来源） ==========
@@ -167,8 +171,8 @@ const CONFIG = Object.freeze({
   // ========== 分析模块配置 ==========
   ANALYSIS: Object.freeze({
     ZODIAC_ALL: Object.freeze(['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪']),
-    HOME_ZODIAC: Object.freeze(['鼠','牛','兔','马','羊','鸡','狗','猪']),
-    WILD_ZODIAC: Object.freeze(['虎','龙','蛇','猴']),
+    HOME_ZODIAC: _JIAQIN,
+    WILD_ZODIAC: _YESHOU,
     ZODIAC_TRAD_TO_SIMP: Object.freeze({
       '鼠':'鼠','牛':'牛','虎':'虎','兔':'兔',
       '龍':'龙','龙':'龙','蛇':'蛇','馬':'马','马':'马',
