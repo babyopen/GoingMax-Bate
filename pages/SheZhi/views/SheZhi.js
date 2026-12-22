@@ -45,6 +45,15 @@ const ViewSettings = {
     'general.reduceMotion': { icon: 'fa-solid fa-wind', color: '#AF52DE' }
   },
 
+  /** 折叠分组标题图标颜色 */
+  SECTION_COLORS: {
+    notifications: '#FF3B30',
+    privacy: '#5856D6',
+    appearance: '#AF52DE',
+    locale: '#007AFF',
+    general: '#34C759'
+  },
+
   /**
    * 挂载设置页（幂等）
    */
@@ -226,6 +235,8 @@ const ViewSettings = {
   focusField: function(path) {
     const input = document.querySelector('[data-setting-input="' + path + '"]');
     if(!input) return;
+    const details = input.closest('details');
+    if(details) details.open = true;
     input.scrollIntoView({ block: 'center' });
     input.focus({ preventScroll: true });
   },
@@ -265,9 +276,21 @@ const ViewSettings = {
     const rows = fields.map(function(field) {
       return ViewSettings._buildRowHtml(field);
     }).join('');
+    const color = ViewSettings.SECTION_COLORS[category.id] || '#8E8E93';
+    const icon = category.icon || 'fa-solid fa-gear';
     return '<section class="ios-section" aria-labelledby="settings-section-' + category.id + '">'
-      + ViewSettings._buildSectionHeaderHtml(category)
-      + '<div class="ios-card">' + rows + '</div></section>';
+      + '<div class="ios-card">'
+      + '<details class="ios-reserved-details">'
+      + '<summary class="ios-reserved-summary" id="settings-section-' + category.id + '">'
+      + '<span class="ios-icon" style="color:' + color + '" aria-hidden="true"><i class="' + Utils.escapeHtml(icon) + '"></i></span>'
+      + '<span class="ios-row-content">'
+      + '<span class="ios-label">' + Utils.escapeHtml(category.label) + '</span>'
+      + '<span class="ios-description">' + Utils.escapeHtml(category.desc) + '</span>'
+      + '</span>'
+      + '<i class="fa-solid fa-chevron-down ios-reserved-arrow" aria-hidden="true"></i>'
+      + '</summary>'
+      + '<div class="ios-reserved-body">' + rows + '</div>'
+      + '</details></div></section>';
   },
 
   /**
@@ -353,9 +376,8 @@ const ViewSettings = {
    * @param {Object} category - 账号分类定义
    * @returns {string} 账号卡片（仅保留 Apple 账户风格主行；退出登录位于编辑弹窗）
    */
-  _buildAccountSectionHtml: function(category) {
-    return '<section class="ios-section" aria-labelledby="settings-section-account">'
-      + ViewSettings._buildSectionHeaderHtml(category)
+  _buildAccountSectionHtml: function() {
+    return '<section class="ios-section" aria-label="账号设置">'
       + '<div class="ios-card">'
       + ViewSettings._buildHeroHtml()
       + '</div></section>';

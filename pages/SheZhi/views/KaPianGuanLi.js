@@ -33,7 +33,7 @@ const ViewCardMgrPanel = {
     const section = document.createElement('section');
     section.id = ViewCardMgrPanel.ROOT_ID;
     section.className = 'ios-section card-mgr-section';
-    section.setAttribute('aria-labelledby', 'settings-section-cards');
+    section.setAttribute('aria-label', '主页卡片管理');
 
     ViewCardMgrPanel._insertSection(container, section);
     ViewCardMgrPanel.renderRoot();
@@ -44,7 +44,7 @@ const ViewCardMgrPanel = {
   /** 把管理面板插入设置页：优先紧跟「账号设置」分组之后 */
   _insertSection: (container, section) => {
     const sections = container.querySelector('.settings-sections');
-    const accountSection = sections && sections.querySelector('[aria-labelledby="settings-section-account"]');
+    const accountSection = sections && sections.querySelector('[aria-label="账号设置"], [aria-labelledby="settings-section-account"]');
     if (sections && accountSection) {
       sections.insertBefore(section, accountSection.nextSibling);
     } else if (sections && sections.parentNode) {
@@ -56,18 +56,12 @@ const ViewCardMgrPanel = {
     }
   },
 
-  /** 渲染分组头 + 毛玻璃卡片容器 */
+  /** 渲染毛玻璃卡片容器 */
   renderRoot: () => {
     const section = document.getElementById(ViewCardMgrPanel.ROOT_ID);
     if (!section) return;
     section.innerHTML = '';
     section.classList.toggle('collapsed', ViewCardMgrPanel._collapsed);
-
-    const head = document.createElement('div');
-    head.className = 'ios-section-head';
-    head.innerHTML = '<h2 class="ios-section-title" id="settings-section-cards">主页卡片管理</h2>'
-      + '<p class="ios-section-desc">控制主页卡片显示、排序、按钮与自定义卡片</p>';
-    section.appendChild(head);
 
     const card = document.createElement('div');
     card.className = 'ios-card card-mgr';
@@ -87,7 +81,7 @@ const ViewCardMgrPanel = {
     section.appendChild(card);
   },
 
-  /** 折叠 / 展开标题行（左侧图标 + 文字，右侧显示计数摘要 + 右对齐箭头） */
+  /** 折叠 / 展开标题行（左侧图标 + 标题/副标题，右侧显示计数摘要 + 右对齐箭头） */
   _buildToggleBtn: () => {
     const toggle = document.createElement('button');
     toggle.type = 'button';
@@ -95,27 +89,15 @@ const ViewCardMgrPanel = {
     toggle.setAttribute('data-action', 'cardMgrToggleCollapsed');
     toggle.setAttribute('aria-expanded', String(!ViewCardMgrPanel._collapsed));
     toggle.setAttribute('aria-controls', ViewCardMgrPanel.LIST_ID);
-
-    const icon = document.createElement('span');
-    icon.className = 'ios-icon';
-    icon.style.color = '#007AFF';
-    icon.setAttribute('aria-hidden', 'true');
-    icon.innerHTML = '<i class="fa-solid fa-sliders"></i>';
-
-    const title = document.createElement('span');
-    title.className = 'card-mgr-toggle-title';
-    title.textContent = ViewCardMgrPanel._collapsed ? '展开管理主页卡片' : '收起管理面板';
-
-    const summary = document.createElement('span');
-    summary.className = 'card-mgr-summary';
-    summary.id = 'cardMgrSummary';
-    summary.textContent = ViewCardMgrPanel._formatSummary();
-
-    const arrow = document.createElement('i');
-    arrow.className = 'fa-solid fa-chevron-down card-mgr-toggle-arrow';
-    arrow.setAttribute('aria-hidden', 'true');
-
-    toggle.append(icon, title, summary, arrow);
+    toggle.innerHTML = '<span class="ios-icon" style="color:#007AFF" aria-hidden="true">'
+      + '<i class="fa-solid fa-sliders"></i></span>'
+      + '<span class="ios-row-content">'
+      + '<span class="ios-label">主页卡片管理</span>'
+      + '<span class="ios-description">控制主页卡片显示、排序、按钮与自定义卡片</span>'
+      + '</span>'
+      + '<span class="card-mgr-summary" id="cardMgrSummary">'
+      + Utils.escapeHtml(ViewCardMgrPanel._formatSummary()) + '</span>'
+      + '<i class="fa-solid fa-chevron-down card-mgr-toggle-arrow" aria-hidden="true"></i>';
     return toggle;
   },
 
