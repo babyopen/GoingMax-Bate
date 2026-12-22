@@ -12,7 +12,7 @@ const ZoneChangeModal = {
 
     const modal = document.createElement('div');
     modal.id = 'zone-change-modal';
-    modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:var(--overlay);display:flex;align-items:center;justify-content:center;z-index:1001;opacity:0;visibility:hidden;transition:opacity 0.3s ease;backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-saturate));-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-saturate));';
+    modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:1001;opacity:0;visibility:hidden;transition:opacity 0.25s ease,visibility 0.25s ease;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);';
 
     const panel = document.createElement('div');
     panel.style.cssText = 'position:relative;background:var(--lg-bg);border-radius:20px;padding:20px;width:90%;max-width:380px;max-height:82vh;display:flex;flex-direction:column;box-shadow:var(--lg-inset-highlight),var(--lg-inset-shadow),var(--lg-outer-shadow);transform:scale(0.95);transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);overflow:hidden;border:0.5px solid var(--lg-border);backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-saturate));-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-saturate));';
