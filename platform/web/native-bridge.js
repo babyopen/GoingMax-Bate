@@ -240,13 +240,20 @@ const NativeBridge = {
       return Promise.resolve(null);
     }
     showToast('正在检查更新...');
-    return fetch(apiUrl, { headers: { Accept: 'application/vnd.github+json' } })
+    return fetch(apiUrl)
       .then(function(res) {
         if (res.status === 404) {
-          showToast('暂未找到已发布的版本');
+          showToast('暂未找到已发布的版本（或仓库为私有）');
           return null;
         }
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (res.status === 403) {
+          showToast('请求受限（可能触发 GitHub API 限流），请稍后再试');
+          return null;
+        }
+        if (!res.ok) {
+          showToast('检查更新失败（HTTP ' + res.status + '）');
+          return null;
+        }
         return res.json();
       })
       .then(function(release) {
@@ -280,8 +287,11 @@ const NativeBridge = {
         }
         return { hasUpdate: true, current: current, latest: latest, url: downloadUrl };
       })
-      .catch(function() {
-        showToast('检查更新失败，请检查网络后重试');
+      .catch(function(err) {
+        if (typeof console !== 'undefined' && console.warn) {
+          console.warn('[Update] 检查更新失败:', err);
+        }
+        showToast('检查更新失败，请检查网络或代理设置');
         return null;
       });
   },
