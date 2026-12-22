@@ -222,8 +222,93 @@ const NativeBridge = {
   },
 
   /**
+   * 获取热更新插件实例（Web 预览不可用时返回 null）
+   * @private
+   */
+  _getUpdater: function() {
+    try {
+      if (typeof window !== 'undefined' && window.capacitorCapacitorUpdater && window.capacitorCapacitorUpdater.CapacitorUpdater) {
+        return window.capacitorCapacitorUpdater.CapacitorUpdater;
+      }
+    } catch (_) {}
+    return null;
+  },
+
+  /**
+   * 启动完成通知热更新插件当前版本正常运行（防止被自动回滚）
+   */
+  notifyAppReady: function() {
+    const updater = NativeBridge._getUpdater();
+    if (!updater || typeof updater.notifyAppReady !== 'function') return;
+    try {
+      Promise.resolve(updater.notifyAppReady()).catch(function() {});
+    } catch (_) {}
+  },
+
+  /**
+   * 下载并立即应用 Web 热更新包（iOS / Android 均支持免重装更新）
+   * @private
+   */
+  _applyHotUpdate: function(updater, url, version, showToast) {
+    showToast('正在下载热更新 v' + version + '...');
+    return Promise.resolve(updater.download({ url: url, version: version }))
+      .then(function(bundle) {
+        showToast('正在应用更新...');
+        return updater.set(bundle);
+      })
+      .catch(function(err) {
+        if (typeof console !== 'undefined' && console.warn) {
+          console.warn('[Update] 热更新失败:', err);
+        }
+        showToast('热更新失败，请稍后重试或前往发布页下载');
+      });
+  },
+
+  /**
+   * 处理发现新版本后的更新动作（原生端有 web-bundle.zip 时优先热更新）
+   * @private
+   */
+  _handleNewRelease: function(release, current, latest, showToast) {
+    const assets = Array.isArray(release.assets) ? release.assets : [];
+    const webAsset = assets.find(function(a) { return a && /web-bundle\.zip$/i.test(a.name || ''); });
+    const updater = NativeBridge._getUpdater();
+    if (updater && webAsset && webAsset.browser_download_url) {
+      const tip = '发现新版本 v' + latest + '（当前 v' + current + '）\n是否直接在 App 内热更新？（无需重新安装）';
+      const runOta = function() {
+        NativeBridge._applyHotUpdate(updater, webAsset.browser_download_url, latest, showToast);
+      };
+      if (typeof GIONGBETA_CONFIRM_MODAL !== 'undefined' && typeof GIONGBETA_CONFIRM_MODAL.show === 'function') {
+        GIONGBETA_CONFIRM_MODAL.show(tip, function(ok) { if (ok) runOta(); });
+      } else {
+        runOta();
+      }
+      return { hasUpdate: true, mode: 'ota', current: current, latest: latest, url: webAsset.browser_download_url };
+    }
+    const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '');
+    const apkAsset = assets.find(function(a) { return a && /\.apk$/i.test(a.name || ''); });
+    const downloadUrl = (isAndroid && apkAsset && apkAsset.browser_download_url)
+      ? apkAsset.browser_download_url
+      : (release.html_url || '');
+    const tip = isAndroid && apkAsset
+      ? ('发现新版本 v' + latest + '（当前 v' + current + '）\n是否立即下载 Android 安装包？')
+      : ('发现新版本 v' + latest + '（当前 v' + current + '）\n是否打开发布页下载？');
+    const openDownload = function() {
+      if (downloadUrl && typeof window !== 'undefined' && typeof window.open === 'function') {
+        window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+      }
+    };
+    if (typeof GIONGBETA_CONFIRM_MODAL !== 'undefined' && typeof GIONGBETA_CONFIRM_MODAL.show === 'function') {
+      GIONGBETA_CONFIRM_MODAL.show(tip, function(ok) { if (ok) openDownload(); });
+    } else {
+      showToast('发现新版本 v' + latest);
+      openDownload();
+    }
+    return { hasUpdate: true, mode: 'download', current: current, latest: latest, url: downloadUrl };
+  },
+
+  /**
    * 从配置的 Release API 地址检查应用更新（CONFIG.UPDATE_API_URL）
-   * Android 优先打开 .apk 下载链接；iOS 或无 APK 资源时打开 Release 发布页
+   * 原生端若检测到 web-bundle.zip 则直接热更新；否则回退为 APK 下载或打开 Release 页
    */
   checkForUpdate: function() {
     const current = (typeof CONFIG !== 'undefined' && CONFIG.VERSION) ? String(CONFIG.VERSION) : '0.0.0';
@@ -242,18 +327,9 @@ const NativeBridge = {
     showToast('正在检查更新...');
     return fetch(apiUrl)
       .then(function(res) {
-        if (res.status === 404) {
-          showToast('暂未找到已发布的版本（或仓库为私有）');
-          return null;
-        }
-        if (res.status === 403) {
-          showToast('请求受限（可能触发 GitHub API 限流），请稍后再试');
-          return null;
-        }
-        if (!res.ok) {
-          showToast('检查更新失败（HTTP ' + res.status + '）');
-          return null;
-        }
+        if (res.status === 404) { showToast('暂未找到已发布的版本（或仓库为私有）'); return null; }
+        if (res.status === 403) { showToast('请求受限（可能触发 GitHub API 限流），请稍后再试'); return null; }
+        if (!res.ok) { showToast('检查更新失败（HTTP ' + res.status + '）'); return null; }
         return res.json();
       })
       .then(function(release) {
@@ -263,29 +339,7 @@ const NativeBridge = {
           showToast('当前已是最新版本 v' + current);
           return { hasUpdate: false, current: current, latest: latest || current };
         }
-        const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '');
-        const assets = Array.isArray(release.assets) ? release.assets : [];
-        const apkAsset = assets.find(function(a) { return a && /\.apk$/i.test(a.name || ''); });
-        const downloadUrl = (isAndroid && apkAsset && apkAsset.browser_download_url)
-          ? apkAsset.browser_download_url
-          : (release.html_url || '');
-        const tip = isAndroid && apkAsset
-          ? ('发现新版本 v' + latest + '（当前 v' + current + '）\n是否立即下载 Android 安装包？')
-          : ('发现新版本 v' + latest + '（当前 v' + current + '）\n是否打开发布页下载？');
-        const openDownload = function() {
-          if (downloadUrl && typeof window !== 'undefined' && typeof window.open === 'function') {
-            window.open(downloadUrl, '_blank', 'noopener,noreferrer');
-          }
-        };
-        if (typeof GIONGBETA_CONFIRM_MODAL !== 'undefined' && typeof GIONGBETA_CONFIRM_MODAL.show === 'function') {
-          GIONGBETA_CONFIRM_MODAL.show(tip, function(ok) {
-            if (ok) openDownload();
-          });
-        } else {
-          showToast('发现新版本 v' + latest);
-          openDownload();
-        }
-        return { hasUpdate: true, current: current, latest: latest, url: downloadUrl };
+        return NativeBridge._handleNewRelease(release, current, latest, showToast);
       })
       .catch(function(err) {
         if (typeof console !== 'undefined' && console.warn) {

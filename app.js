@@ -142,6 +142,7 @@ async function initApp() {
     //   入口层负责组装具体行为，平台层只提供分发通道
     NativeBridge.registerNativeBackHandler(handleNativeBack);
     NativeBridge.listenNativeBack();
+    NativeBridge.notifyAppReady();
 
     // 16. 隐藏加载遮罩
     Render.hideLoading();

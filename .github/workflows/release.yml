@@ -86,17 +86,18 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Prepare APK artifact
+      - name: Prepare APK & Web OTA artifacts
         run: |
           VERSION=$(node -p "require('./package.json').version")
           mkdir -p dist-release
           cp android/app/build/outputs/apk/debug/app-debug.apk "dist-release/MiniMax-${VERSION}-android-debug.apk"
+          (cd www && zip -qr "../dist-release/MiniMax-${VERSION}-web-bundle.zip" .)
 
-      - name: Upload Android APK
+      - name: Upload Android APK & Web OTA bundle
         uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: dist-release/*.apk
+          path: dist-release/*
 
   build-ios:
     runs-on: macos-latest

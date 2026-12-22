@@ -18,6 +18,9 @@
   "plugins": {
     "StatusBar": {
       "overlaysWebView": true
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false
     }
   }
 }
