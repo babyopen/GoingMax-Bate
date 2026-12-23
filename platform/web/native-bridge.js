@@ -246,12 +246,45 @@ const NativeBridge = {
   },
 
   /**
+   * 从 GitHub Release 资产中提取热更新包的 SHA-256 校验和
+   * 优先使用 API 返回的 asset.digest（sha256:...），否则回退下载同名 .sha256 文件
+   * @private
+   */
+  _resolveWebAssetChecksum: function(webAsset, assets) {
+    if (webAsset && typeof webAsset.digest === 'string') {
+      const match = /^sha256:([0-9a-f]{64})$/i.exec(webAsset.digest.trim());
+      if (match) return Promise.resolve(match[1].toLowerCase());
+    }
+    const shaName = (webAsset && webAsset.name) ? (webAsset.name + '.sha256') : '';
+    const shaAsset = shaName && Array.isArray(assets)
+      ? assets.find(function(a) { return a && a.name === shaName; })
+      : null;
+    if (shaAsset && shaAsset.browser_download_url && typeof fetch === 'function') {
+      return fetch(shaAsset.browser_download_url)
+        .then(function(res) { return res.ok ? res.text() : ''; })
+        .then(function(text) {
+          const match = /([0-9a-f]{64})/i.exec(String(text || ''));
+          return match ? match[1].toLowerCase() : '';
+        })
+        .catch(function() { return ''; });
+    }
+    return Promise.resolve('');
+  },
+
+  /**
    * 下载并立即应用 Web 热更新包（iOS / Android 均支持免重装更新）
    * @private
    */
-  _applyHotUpdate: function(updater, url, version, showToast) {
+  _applyHotUpdate: function(updater, webAsset, assets, version, showToast) {
+    const url = webAsset && webAsset.browser_download_url;
     showToast('正在下载热更新 v' + version + '...');
-    return Promise.resolve(updater.download({ url: url, version: version }))
+    return NativeBridge._resolveWebAssetChecksum(webAsset, assets)
+      .then(function(checksum) {
+        if (!checksum) {
+          throw new Error('缺少 SHA-256 校验和');
+        }
+        return updater.download({ url: url, version: version, checksum: checksum });
+      })
       .then(function(bundle) {
         showToast('正在应用更新...');
         return updater.set(bundle);
@@ -260,7 +293,9 @@ const NativeBridge = {
         if (typeof console !== 'undefined' && console.warn) {
           console.warn('[Update] 热更新失败:', err);
         }
-        showToast('热更新失败，请稍后重试或前往发布页下载');
+        const reason = err && err.message ? String(err.message).trim() : '';
+        const shortReason = reason.length > 80 ? reason.slice(0, 80) + '...' : reason;
+        showToast(shortReason ? ('热更新失败：' + shortReason) : '热更新失败，请稍后重试或前往发布页下载');
       });
   },
 
@@ -275,7 +310,7 @@ const NativeBridge = {
     if (updater && webAsset && webAsset.browser_download_url) {
       const tip = '发现新版本 v' + latest + '（当前 v' + current + '）\n是否直接在 App 内热更新？（无需重新安装）';
       const runOta = function() {
-        NativeBridge._applyHotUpdate(updater, webAsset.browser_download_url, latest, showToast);
+        NativeBridge._applyHotUpdate(updater, webAsset, assets, latest, showToast);
       };
       if (typeof GIONGBETA_CONFIRM_MODAL !== 'undefined' && typeof GIONGBETA_CONFIRM_MODAL.show === 'function') {
         GIONGBETA_CONFIRM_MODAL.show(tip, function(ok) { if (ok) runOta(); });
